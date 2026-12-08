@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Minesweeper — Windows 95 1:1 Recreation</title>
+  <style>
+    /* =========================================================================
+       WINDOWS 95 CLASSIC BEVELED UI & COLOR TOKENS
+       ========================================================================= */
+    :root {
+      --win-bg: #c0c0c0;
+      --win-light: #ffffff;
+      --win-shadow: #808080;
+      --win-dark: #404040;
+      --win-black: #000000;
+      --win-blue: #000080;
+      --win-blue-grad: #1084d0;
+      --led-bg: #000000;
+      --led-on: #ff0000;
+      --led-off: #4a0000;
+      --cell-size: 26px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background-color: #008080; /* Classic Windows 95 Teal Desktop */
+      font-family: 'MS Sans Serif', 'Tahoma', 'Segoe UI', Arial, sans-serif;
+      font-size: 12px;
+      color: #000000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 8px;
+      overflow-x: hidden;
+    }
+
+    /* Outer Classic Window Shell */
+    #win95-window {
+      background-color: var(--win-bg);
+      border-top: 3px solid var(--win-light);
+      border-left: 3px solid var(--win-light);
+      border-right: 3px solid var(--win-dark);
+      border-bottom: 3px solid var(--win-dark);
+      box-shadow:
+        inset 1px 1px 0 #dfdfdf,
+        inset -1px -1px 0 var(--win-shadow),
+        4px 6px 18px rgba(0, 0, 0, 0.45);
+      padding: 3px;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Classic Blue Title Bar */
+    .title-bar {
+      background: linear-gradient(90deg, var(--win-blue) 0%, var(--win-blue-grad) 100%);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.3px;
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+
+    .title-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .title-icon {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+
+    .window-controls {
+      display: flex;
+      gap: 2px;
+    }
+
+    .win-ctrl-btn {
+      width: 16px;
+      height: 14px;
+      background: var(--win-bg);
+      border-top: 1px solid var(--win-light);
+      border-left: 1px solid var(--win-light);
+      border-right: 1px solid var(--win-dark);
+      border-bottom: 1px solid var(--win-dark);
+      font-size: 9px;
+      font-weight: 900;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #000000;
+    }
+
+    /* Menu / Difficulty Toolbar */
+    .menu-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 4px 4px 6px 4px;
+      border-bottom: 1px solid var(--win-shadow);
+      box-shadow: 0 1px 0 var(--win-light);
+      margin-bottom: 6px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+
+    .win-btn {
+      background-color: var(--win-bg);
+      color: #000000;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-top: 2px solid var(--win-light);
+      border-left: 2px solid var(--win-light);
+      border-right: 2px solid var(--win-shadow);
+      border-bottom: 2px solid var(--win-shadow);
+      cursor: pointer;
+      outline: none;
+    }
+
+    .win-btn:active,
+    .win-btn.active {
+      border-top: 2px solid var(--win-shadow);
+      border-left: 2px solid var(--win-shadow);
+      border-right: 2px solid var(--win-light);
+      border-bottom: 2px solid var(--win-light);
+      background-color: #b6b6b6;
+      padding: 4px 6px 2px 8px;
+    }
+
+    .win-btn.active {
+      background-image: radial-gradient(#ffffff 25%, transparent 25%);
+      background-size: 2px 2px;
+      background-color: #bdbdbd;
+    }
+
+    /* Main Playfield Inner Frame */
+    .game-body {
+      padding: 6px;
+      border-top: 2px solid var(--win-light);
+      border-left: 2px solid var(--win-light);
+      border-right: 2px solid var(--win-shadow);
+      border-bottom: 2px solid var(--win-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Header Display Panel (Mines Counter | Smiley | Timer) */
+    .status-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 7px;
+      border-top: 3px solid var(--win-shadow);
+      border-left: 3px solid var(--win-shadow);
+      border-right: 3px solid var(--win-light);
+      border-bottom: 3px solid var(--win-light);
+      background-color: var(--win-bg);
+      gap: 10px;
+    }
+
+    /* 3-Digit Red 7-Segment LED Container */
+    .led-counter {
+      background-color: var(--led-bg);
+      border-top: 1px solid var(--win-shadow);
+      border-left: 1px solid var(--win-shadow);
+      border-right: 1px solid var(--win-light);
+      border-bottom: 1px solid var(--win-light);
+      padding: 2px 3px;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      height: 36px;
+    }
+
+    .led-digit {
+      width: 18px;
+      height: 30px;
+      display: block;
+    }
+
+    /* Iconic Center Smiley Reset Button */
+    #smileyBtn {
+      width: 38px;
+      height: 38px;
+      background-color: var(--win-bg);
+      border-top: 3px solid var(--win-light);
+      border-left: 3px solid var(--win-light);
+      border-right: 3px solid var(--win-shadow);
+      border-bottom: 3px solid var(--win-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      outline: none;
+    }
+
+    #smileyBtn:active {
+      border-top: 2px solid var(--win-shadow);
+      border-left: 2px solid var(--win-shadow);
+      border-right: 2px solid var(--win-light);
+      border-bottom: 2px solid var(--win-light);
+      padding-top: 2px;
+      padding-left: 2px;
+    }
+
+    #smileyBtn svg {
+      width: 26px;
+      height: 26px;
+      display: block;
+    }
+
+    /* Board Scroll Wrapper (handles Expert 30x16 cleanly on narrow screens) */
+    #board-scroll-area {
+      max-width: calc(100vw - 36px);
+      overflow-x: auto;
+      border-top: 3px solid var(--win-shadow);
+      border-left: 3px solid var(--win-shadow);
+      border-right: 3px solid var(--win-light);
+      border-bottom: 3px solid var(--win-light);
+      background-color: var(--win-shadow);
+      line-height: 0;
+    }
+
+    #mine-grid {
+      display: grid;
+      background-color: var(--win-shadow);
+      touch-action: manipulation;
+    }
+
+    /* Individual Grid Cell Styles */
+    .cell {
+      width: var(--cell-size);
+      height: var(--cell-size);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Arial Black', 'Impact', 'Tahoma', sans-serif;
+      font-weight: 900;
+      font-size: calc(var(--cell-size) * 0.62);
+      line-height: 1;
+      cursor: default;
+      position: relative;
+    }
+
+    /* Unrevealed Raised 3D Beveled Tile */
+    .cell.unrevealed {
+      background-color: var(--win-bg);
+      border-top: 3px solid var(--win-light);
+      border-left: 3px solid var(--win-light);
+      border-right: 3px solid var(--win-shadow);
+      border-bottom: 3px solid var(--win-shadow);
+    }
+
+    /* Pressed / Chord-Preview Flat Inset Tile */
+    .cell.unrevealed.pressed {
+      border: 1px solid var(--win-shadow);
+      border-right: none;
+      border-bottom: none;
+      background-color: #bdbdbd;
+    }
+
+    /* Revealed Flat Tile with 1px #808080 Gridlines */
+    .cell.revealed {
+      background-color: var(--win-bg);
+      border-top: 1px solid var(--win-shadow);
+      border-left: 1px solid var(--win-shadow);
+    }
+
+    /* Triggered Mine Red Highlight */
+    .cell.revealed.mine-hit {
+      background-color: #ff0000;
+    }
+
+    /* Exact Classic Windows 95 Number Colors */
+    .num-1 { color: #0000ff; }
+    .num-2 { color: #008000; }
+    .num-3 { color: #ff0000; }
+    .num-4 { color: #000080; }
+    .num-5 { color: #800000; }
+    .num-6 { color: #008080; }
+    .num-7 { color: #000000; }
+    .num-8 { color: #808080; }
+
+    .cell svg {
+      width: 74%;
+      height: 74%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .question-glyph {
+      font-family: 'Tahoma', 'Arial', sans-serif;
+      font-weight: 900;
+      font-size: calc(var(--cell-size) * 0.62);
+      color: #000000;
+      pointer-events: none;
+    }
+
+    /* Mobile / Touch Dig vs Flag Switcher Bar */
+    #touch-mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 2px;
+    }
+
+    .touch-toggle-group {
+      display: flex;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .mode-pill-btn {
+      flex: 1;
+      background-color: var(--win-bg);
+      border-top: 2px solid var(--win-light);
+      border-left: 2px solid var(--win-light);
+      border-right: 2px solid var(--win-shadow);
+      border-bottom: 2px solid var(--win-shadow);
+      padding: 5px 8px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .mode-pill-btn.selected {
+      border-top: 2px solid var(--win-shadow);
+      border-left: 2px solid var(--win-shadow);
+      border-right: 2px solid var(--win-light);
+      border-bottom: 2px solid var(--win-light);
+      background-color: #b4b4b4;
+    }
+
+    .best-time-readout {
+      font-size: 11px;
+      font-weight: 700;
+      color: #222222;
+      padding: 4px 8px;
+      border-top: 1px solid var(--win-shadow);
+      border-left: 1px solid var(--win-shadow);
+      border-right: 1px solid var(--win-light);
+      border-bottom: 1px solid var(--win-light);
+      background-color: #c8c8c8;
+      white-space: nowrap;
+    }
+
+    /* Classic Windows 95 Dialog Modals (Custom Board & Best Times) */
+    .win-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .win-modal-backdrop.hidden {
+      display: none;
+    }
+
+    .win-dialog {
+      background-color: var(--win-bg);
+      border-top: 3px solid var(--win-light);
+      border-left: 3px solid var(--win-light);
+      border-right: 3px solid var(--win-dark);
+      border-bottom: 3px solid var(--win-dark);
+      box-shadow: 4px 6px 20px rgba(0, 0, 0, 0.55);
+      padding: 3px;
+      width: 100%;
+      max-width: 280px;
+    }
+
+    .dialog-content {
+      padding: 14px 14px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .form-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .win-input {
+      width: 72px;
+      padding: 3px 5px;
+      font-family: inherit;
+      font-size: 12px;
+      background-color: #ffffff;
+      border-top: 2px solid var(--win-shadow);
+      border-left: 2px solid var(--win-shadow);
+      border-right: 2px solid var(--win-light);
+      border-bottom: 2px solid var(--win-light);
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .dialog-actions .win-btn {
+      min-width: 68px;
+      padding: 4px 10px;
+    }
+
+    .records-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .records-table td {
+      padding: 5px 4px;
+      border-bottom: 1px solid #a6a6a6;
+    }
+
+    .records-table td:last-child {
+      text-align: right;
+      font-weight: 700;
+      font-family: monospace;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body oncontextmenu="return false;">
+  <div id="win95-window">
+    <!-- Classic Windows 95 Blue Title Bar -->
+    <div class="title-bar">
+      <div class="title-bar-left">
+        <!-- Mini Mine Window Icon -->
+        <svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="7" y="1" width="2" height="14" fill="#000"/>
+          <rect x="1" y="7" width="14" height="2" fill="#000"/>
+          <rect x="3" y="3" width="10" height="10" rx="5" fill="#000"/>
+          <rect x="5" y="5" width="2" height="2" fill="#fff"/>
+        </svg>
+        <span>Minesweeper</span>
+      </div>
+      <div class="window-controls" aria-hidden="true">
+        <div class="win-ctrl-btn">_</div>
+        <div class="win-ctrl-btn">□</div>
+        <div class="win-ctrl-btn">×</div>
+      </div>
+    </div>
+
+    <!-- Difficulty & Utility Toolbar -->
+    <div class="menu-toolbar">
+      <div class="toolbar-group">
+        <button class="win-btn active" data-diff="beginner" type="button">Beginner</button>
+        <button class="win-btn" data-diff="intermediate" type="button">Intermediate</button>
+        <button class="win-btn" data-diff="expert" type="button">Expert</button>
+        <button class="win-btn" id="customOpenBtn" type="button">Custom...</button>
+      </div>
+      <div class="toolbar-group">
+        <button class="win-btn" id="marksToggleBtn" type="button" title="Toggle Question Marks (?)">Marks (?): Off</button>
+        <button class="win-btn" id="bestTimesBtn" type="button">Best Times</button>
+        <button class="win-btn" id="sfxBtn" type="button">SFX: On</button>
+      </div>
+    </div>
+
+    <!-- Main Inset Game Body -->
+    <div class="game-body">
+      <!-- Top Status Header: Mine LED Counter | Smiley Reset | Timer LED Counter -->
+      <div class="status-header">
+        <div class="led-counter" id="mineCounter" aria-label="Remaining Mines"></div>
+
+        <button id="smileyBtn" type="button" title="New Game (F2)" aria-label="Reset Game"></button>
+
+        <div class="led-counter" id="timerCounter" aria-label="Elapsed Seconds"></div>
+      </div>
+
+      <!-- Grid Container -->
+      <div id="board-scroll-area">
+        <div id="mine-grid" role="grid" aria-label="Minesweeper Grid"></div>
+      </div>
+
+      <!-- Mobile / Quick Touch Mode Switcher & Current Difficulty Best Time -->
+      <div id="touch-mode-bar">
+        <div class="touch-toggle-group">
+          <button id="modeDigBtn" class="mode-pill-btn selected" type="button">
+            ⛏️ Dig Mode
+          </button>
+          <button id="modeFlagBtn" class="mode-pill-btn" type="button">
+            🚩 Flag Mode
+          </button>
+        </div>
+        <div class="best-time-readout" id="currentBestBadge">Best: 999s</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Field Dialog -->
+  <div id="customModal" class="win-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="customDialogTitle">
+    <div class="win-dialog">
+      <div class="title-bar">
+        <span id="customDialogTitle">Custom Field</span>
+        <button class="win-ctrl-btn" id="customCloseX" type="button">×</button>
+      </div>
+      <div class="dialog-content">
+        <div class="form-row">
+          <label for="customWidth">Width (8–40):</label>
+          <input id="customWidth" class="win-input" type="number" min="8" max="40" value="16" />
+        </div>
+        <div class="form-row">
+          <label for="customHeight">Height (8–24):</label>
+          <input id="customHeight" class="win-input" type="number" min="8" max="24" value="16" />
+        </div>
+        <div class="form-row">
+          <label for="customMines">Mines (1–200):</label>
+          <input id="customMines" class="win-input" type="number" min="1" max="200" value="40" />
+        </div>
+        <div class="dialog-actions">
+          <button id="customOkBtn" class="win-btn" type="button">OK</button>
+          <button id="customCancelBtn" class="win-btn" type="button">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Best Times Dialog -->
+  <div id="bestModal" class="win-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bestDialogTitle">
+    <div class="win-dialog">
+      <div class="title-bar">
+        <span id="bestDialogTitle">Fastest Mine Sweepers</span>
+        <button class="win-ctrl-btn" id="bestCloseX" type="button">×</button>
+      </div>
+      <div class="dialog-content">
+        <table class="records-table">
+          <tbody>
+            <tr>
+              <td>Beginner (9×9)</td>
+              <td id="recBeginner">999 seconds</td>
+            </tr>
+            <tr>
+              <td>Intermediate (16×16)</td>
+              <td id="recIntermediate">999 seconds</td>
+            </tr>
+            <tr>
+              <td>Expert (30×16)</td>
+              <td id="recExpert">999 seconds</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="dialog-actions">
+          <button id="resetRecordsBtn" class="win-btn" type="button">Reset Scores</button>
+          <button id="bestOkBtn" class="win-btn" type="button">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * WINDOWS 95 MINESWEEPER — 1:1 SINGLE-FILE HTML5 RECREATION
+     * =========================================================================
+     * Architecture:
+     * 1. MinesweeperAudio: Web Audio API synthesizer generating mechanical reveal
+     *    clicks, flag pops, flood-fill cascade sweeps, low retro mine explosion
+     *    rumbles, and classic victory arpeggios with zero external sound files.
+     * 2. Win95Graphics: Crisp SVG generators for 7-segment red LED digits (supporting
+     *    0-9 and minus sign), all 4 iconic yellow Smiley expressions (normal, gasp,
+     *    cool sunglasses win, X-eyes dead), red triangular flags, mines, and crossed
+     *    false-flag indicators.
+     * 3. MinesweeperGame: Manages board state, first-click 3x3 safe mine placement,
+     *    iterative queue-based flood fill, chord-clicking with neighbor press preview,
+     *    right-click & mobile Flag Mode / long-press support, 1-second precision timer,
+     *    and localStorage Best Times persistence.
+     */
+
+    // =========================================================================
+    // 1. WEB AUDIO API RETRO SOUND SYNTHESIZER
+    // =========================================================================
+    class MinesweeperAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+      }
+
+      /**
+       * Crisp mechanical switch click when digging a single tile.
+       */
+      playClick() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.032);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.04);
+      }
+
+      /**
+       * Sweeping cascade chime when opening a large empty region via flood-fill.
+       */
+      playCascade(tileCount) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const steps = Math.min(6, Math.max(2, Math.floor(tileCount / 5)));
+        for (let i = 0; i < steps; i++) {
+          const t = now + i * 0.024;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(360 + i * 95, t);
+
+          gain.gain.setValueAtTime(0.09, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.08);
+        }
+      }
+
+      /**
+       * Soft tactile pop on placing or removing a flag.
+       */
+      playFlag(isPlacing) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isPlacing ? 420 : 620, now);
+        osc.frequency.exponentialRampToValueAtTime(isPlacing ? 680 : 380, now + 0.055);
+
+        gain.gain.setValueAtTime(0.13, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      }
+
+      /**
+       * Low retro explosion rumble + noise burst on triggering a mine.
+       */
+      playExplosion() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+
+        // Low sub-bass drop
+        const osc = this.ctx.createOscillator();
+        const oscGain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(135, now);
+        osc.frequency.exponentialRampToValueAtTime(28, now + 0.52);
+
+        oscGain.gain.setValueAtTime(0.28, now);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+        osc.connect(oscGain);
+        oscGain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.56);
+
+        // Filtered white noise blast
+        const bufferSize = Math.floor(this.ctx.sampleRate * 0.45);
+        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.4);
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(900, now);
+        filter.frequency.exponentialRampToValueAtTime(140, now + 0.45);
+
+        const noiseGain = this.ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.32, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+
+      /**
+       * Upbeat retro fanfare arpeggio when clearing the board.
+       */
+      playWin() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        const times = [0, 0.08, 0.16, 0.24, 0.36, 0.46];
+
+        notes.forEach((freq, idx) => {
+          const start = now + times[idx];
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(freq, start);
+
+          gain.gain.setValueAtTime(0.11, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.24);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 2. CLASSIC WINDOWS 95 VECTOR SPRITES & 7-SEGMENT LED RENDERER
+    // =========================================================================
+    class Win95Graphics {
+      /**
+       * Renders a 7-segment red LED digit SVG ('0'-'9', '-', or ' ').
+       * Segment layout: a (top), b (top-right), c (bottom-right), d (bottom),
+       *                 e (bottom-left), f (top-left), g (middle)
+       */
+      static renderLedDigit(char) {
+        const map = {
+          '0': ['a', 'b', 'c', 'd', 'e', 'f'],
+          '1': ['b', 'c'],
+          '2': ['a', 'b', 'g', 'e', 'd'],
+          '3': ['a', 'b', 'g', 'c', 'd'],
+          '4': ['f', 'g', 'b', 'c'],
+          '5': ['a', 'f', 'g', 'c', 'd'],
+          '6': ['a', 'f', 'g', 'e', 'c', 'd'],
+          '7': ['a', 'b', 'c'],
+          '8': ['a', 'b', 'c', 'd', 'e', 'f', 'g'],
+          '9': ['a', 'b', 'c', 'd', 'f', 'g'],
+          '-': ['g'],
+          ' ': []
+        };
+        const active = new Set(map[char] || []);
+        const c = (seg) => (active.has(seg) ? '#ff0000' : '#4a0000');
+
+        return `
+          <svg class="led-digit" viewBox="0 0 20 34" aria-hidden="true">
+            <!-- a: top -->
+            <polygon points="3,2 17,2 14,5 6,5" fill="${c('a')}" />
+            <!-- b: top-right -->
+            <polygon points="18,3 18,16 15,14 15,6" fill="${c('b')}" />
+            <!-- c: bottom-right -->
+            <polygon points="18,18 18,31 15,28 15,20" fill="${c('c')}" />
+            <!-- d: bottom -->
+            <polygon points="3,32 17,32 14,29 6,29" fill="${c('d')}" />
+            <!-- e: bottom-left -->
+            <polygon points="2,18 2,31 5,28 5,20" fill="${c('e')}" />
+            <!-- f: top-left -->
+            <polygon points="2,3 2,16 5,14 5,6" fill="${c('f')}" />
+            <!-- g: middle -->
+            <polygon points="3,17 6,15 14,15 17,17 14,19 6,19" fill="${c('g')}" />
+          </svg>
+        `;
+      }
+
+      /**
+       * Renders the iconic yellow Smiley button SVG ('normal' | 'gasp' | 'win' | 'dead').
+       */
+      static renderSmiley(mood) {
+        let faceDetails = '';
+        if (mood === 'normal') {
+          faceDetails = `
+            <circle cx="9.5" cy="10" r="1.4" fill="#000"/>
+            <circle cx="16.5" cy="10" r="1.4" fill="#000"/>
+            <path d="M8.5 15.2 Q13 19.5 17.5 15.2" stroke="#000" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          `;
+        } else if (mood === 'gasp') {
+          faceDetails = `
+            <circle cx="9.5" cy="9.8" r="1.6" fill="#000"/>
+            <circle cx="16.5" cy="9.8" r="1.6" fill="#000"/>
+            <circle cx="13" cy="16.5" r="2.6" stroke="#000" stroke-width="1.5" fill="#000"/>
+          `;
+        } else if (mood === 'win') {
+          faceDetails = `
+            <!-- Classic Cool Sunglasses -->
+            <path d="M5.5 9.2 H20.5" stroke="#000" stroke-width="1.5"/>
+            <rect x="6.5" y="8.8" width="5.4" height="3.8" rx="1" fill="#000"/>
+            <rect x="14.1" y="8.8" width="5.4" height="3.8" rx="1" fill="#000"/>
+            <line x1="5" y1="10.2" x2="6.8" y2="9.2" stroke="#000" stroke-width="1.2"/>
+            <line x1="21" y1="10.2" x2="19.2" y2="9.2" stroke="#000" stroke-width="1.2"/>
+            <path d="M8.8 15.5 Q13 19.2 17.2 15.5" stroke="#000" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          `;
+        } else if (mood === 'dead') {
+          faceDetails = `
+            <!-- X Eyes & Frown -->
+            <path d="M8 8.5 L11 11.5 M11 8.5 L8 11.5" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M15 8.5 L18 11.5 M18 8.5 L15 11.5" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M8.8 18 Q13 14.2 17.2 18" stroke="#000" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          `;
+        }
+
+        return `
+          <svg viewBox="0 0 26 26" aria-hidden="true">
+            <circle cx="13" cy="13" r="11" fill="#ffff00" stroke="#000000" stroke-width="1.5"/>
+            ${faceDetails}
+          </svg>
+        `;
+      }
+
+      static renderFlagSVG() {
+        return `
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <!-- Red triangular pennant -->
+            <polygon points="11,3 4,7 11,11" fill="#ff0000"/>
+            <!-- Black flagpole & stepped base -->
+            <rect x="10" y="3" width="2" height="12" fill="#000000"/>
+            <rect x="7" y="14" width="8" height="2" fill="#000000"/>
+            <rect x="5" y="16" width="12" height="2" fill="#000000"/>
+          </svg>
+        `;
+      }
+
+      static renderMineSVG(crossedOut = false) {
+        const cross = crossedOut
+          ? `<path d="M3 3 L17 17 M17 3 L3 17" stroke="#ff0000" stroke-width="2.4" stroke-linecap="round"/>`
+          : '';
+        return `
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <!-- Cardinal & diagonal spikes -->
+            <rect x="9" y="1.5" width="2" height="17" fill="#000"/>
+            <rect x="1.5" y="9" width="17" height="2" fill="#000"/>
+            <path d="M4.2 4.2 L15.8 15.8 M15.8 4.2 L4.2 15.8" stroke="#000" stroke-width="1.8"/>
+            <!-- Round mine casing -->
+            <circle cx="10" cy="10" r="5.6" fill="#000"/>
+            <!-- Crisp white specular highlight pixel -->
+            <rect x="7.4" y="7.4" width="2.2" height="2.2" fill="#fff"/>
+            ${cross}
+          </svg>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 3. MAIN MINESWEEPER ENGINE
+    // =========================================================================
+    class MinesweeperGame {
+      constructor() {
+        this.audio = new MinesweeperAudio();
+
+        // Preset Difficulty Definitions
+        this.PRESETS = {
+          beginner: { cols: 9, rows: 9, mines: 10 },
+          intermediate: { cols: 16, rows: 16, mines: 40 },
+          expert: { cols: 30, rows: 16, mines: 99 }
+        };
+
+        this.currentDifficulty = 'beginner';
+        this.cols = 9;
+        this.rows = 9;
+        this.totalMines = 10;
+
+        // Optional '?' question mark cycling (Off by default like classic Windows)
+        this.useQuestionMarks = false;
+
+        // Touch/Click primary action mode ('dig' | 'flag')
+        this.touchMode = 'dig';
+
+        // Game State: 'IDLE' | 'PLAYING' | 'WON' | 'LOST'
+        this.state = 'IDLE';
+        this.grid = [];
+        this.flagsPlaced = 0;
+        this.revealedCount = 0;
+
+        // Timer state
+        this.elapsedSeconds = 0;
+        this.timerInterval = null;
+
+        // Pointer interaction tracking (for O-face gasp, chord preview, and long-press)
+        this.isPointerDown = false;
+        this.pressedCells = [];
+        this.longPressTimer = null;
+        this.longPressTriggered = false;
+
+        // Best times loaded from localStorage
+        this.bestTimes = this.loadBestTimes();
+
+        // Cache DOM elements
+        this.ui = {
+          mineCounter: document.getElementById('mineCounter'),
+          timerCounter: document.getElementById('timerCounter'),
+          smileyBtn: document.getElementById('smileyBtn'),
+          mineGrid: document.getElementById('mine-grid'),
+          marksToggleBtn: document.getElementById('marksToggleBtn'),
+          sfxBtn: document.getElementById('sfxBtn'),
+          modeDigBtn: document.getElementById('modeDigBtn'),
+          modeFlagBtn: document.getElementById('modeFlagBtn'),
+          currentBestBadge: document.getElementById('currentBestBadge'),
+          customModal: document.getElementById('customModal'),
+          bestModal: document.getElementById('bestModal')
+        };
+
+        this.bindGlobalEvents();
+        this.setDifficulty('beginner');
+      }
+
+      loadBestTimes() {
+        const defaults = { beginner: 999, intermediate: 999, expert: 999 };
+        try {
+          const raw = localStorage.getItem('win95_minesweeper_records');
+          if (raw) {
+            return { ...defaults, ...JSON.parse(raw) };
+          }
+        } catch (e) {
+          // Ignore storage restrictions
+        }
+        return defaults;
+      }
+
+      saveBestTimes() {
+        try {
+          localStorage.setItem('win95_minesweeper_records', JSON.stringify(this.bestTimes));
+        } catch (e) {
+          // Ignore storage restrictions
+        }
+      }
+
+      /**
+       * Adjusts cell pixel size responsively so Beginner & Intermediate fit neatly
+       * without scrolling while Expert remains comfortably tappable.
+       */
+      updateResponsiveCellSize() {
+        const availW = window.innerWidth - 36;
+        const idealSize = Math.floor(availW / this.cols);
+        const clamped = Math.max(22, Math.min(28, idealSize));
+        document.documentElement.style.setProperty('--cell-size', `${clamped}px`);
+      }
+
+      setDifficulty(diffKey, customConfig = null) {
+        this.currentDifficulty = diffKey;
+        if (diffKey === 'custom' && customConfig) {
+          this.cols = customConfig.cols;
+          this.rows = customConfig.rows;
+          this.totalMines = customConfig.mines;
+        } else if (this.PRESETS[diffKey]) {
+          this.cols = this.PRESETS[diffKey].cols;
+          this.rows = this.PRESETS[diffKey].rows;
+          this.totalMines = this.PRESETS[diffKey].mines;
+        }
+
+        // Update active toolbar button state
+        document.querySelectorAll('.toolbar-group .win-btn[data-diff]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.diff === diffKey);
+        });
+        document.getElementById('customOpenBtn').classList.toggle('active', diffKey === 'custom');
+
+        this.updateBestTimeBadge();
+        this.updateResponsiveCellSize();
+        this.resetGame();
+      }
+
+      updateBestTimeBadge() {
+        if (this.currentDifficulty in this.bestTimes) {
+          this.ui.currentBestBadge.textContent = `Best: ${this.bestTimes[this.currentDifficulty]}s`;
+        } else {
+          this.ui.currentBestBadge.textContent = `Custom: ${this.cols}×${this.rows}`;
+        }
+      }
+
+      /**
+       * Resets board data, stops timer, renders fresh unrevealed tiles, and sets smiley to normal.
+       */
+      resetGame() {
+        this.stopTimer();
+        this.state = 'IDLE';
+        this.flagsPlaced = 0;
+        this.revealedCount = 0;
+        this.elapsedSeconds = 0;
+        this.isPointerDown = false;
+        this.clearPressedPreview();
+
+        // Initialize empty 2D cell array
+        this.grid = Array.from({ length: this.rows }, (_, r) =>
+          Array.from({ length: this.cols }, (__, c) => ({
+            r,
+            c,
+            isMine: false,
+            isRevealed: false,
+            markState: 0, // 0 = none, 1 = flag, 2 = question mark
+            adjacentMines: 0,
+            exploded: false,
+            el: null
+          }))
+        );
+
+        this.renderLedCounter(this.ui.mineCounter, this.totalMines);
+        this.renderLedCounter(this.ui.timerCounter, 0);
+        this.setSmiley('normal');
+        this.buildGridDOM();
+      }
+
+      /**
+       * Formats an integer into a 3-character string (e.g., 10 -> "010", -5 -> "-05")
+       * and renders the 3 red 7-segment LED digits.
+       */
+      renderLedCounter(container, value) {
+        const clamped = Math.max(-99, Math.min(999, value));
+        let str = '';
+        if (clamped < 0) {
+          str = '-' + String(Math.abs(clamped)).padStart(2, '0');
+        } else {
+          str = String(clamped).padStart(3, '0');
+        }
+        container.innerHTML = str
+          .split('')
+          .map((ch) => Win95Graphics.renderLedDigit(ch))
+          .join('');
+      }
+
+      setSmiley(mood) {
+        this.ui.smileyBtn.innerHTML = Win95Graphics.renderSmiley(mood);
+      }
+
+      /**
+       * Builds the CSS Grid DOM elements for the current board dimensions.
+       */
+      buildGridDOM() {
+        const gridEl = this.ui.mineGrid;
+        gridEl.innerHTML = '';
+        gridEl.style.gridTemplateColumns = `repeat(${this.cols}, var(--cell-size))`;
+        gridEl.style.gridTemplateRows = `repeat(${this.rows}, var(--cell-size))`;
+
+        const frag = document.createDocumentFragment();
+        for (let r = 0; r < this.rows; r++) {
+          for (let c = 0; c < this.cols; c++) {
+            const cellEl = document.createElement('div');
+            cellEl.className = 'cell unrevealed';
+            cellEl.dataset.r = String(r);
+            cellEl.dataset.c = String(c);
+            cellEl.setAttribute('role', 'gridcell');
+            this.grid[r][c].el = cellEl;
+            frag.appendChild(cellEl);
+          }
+        }
+        gridEl.appendChild(frag);
+      }
+
+      /**
+       * Generates mines *after* the first click so the clicked cell and its 8 neighbors
+       * are 100% guaranteed safe (always opening an immediate cascade).
+       */
+      placeMinesSafely(safeR, safeC) {
+        const candidates = [];
+        for (let r = 0; r < this.rows; r++) {
+          for (let c = 0; c < this.cols; c++) {
+            // Exclude the 3x3 safe zone centered on (safeR, safeC)
+            if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) {
+              continue;
+            }
+            candidates.push(this.grid[r][c]);
+          }
+        }
+
+        // Fallback if custom board is tiny and mine count exceeds non-3x3 cells
+        if (candidates.length < this.totalMines) {
+          for (let r = 0; r < this.rows; r++) {
+            for (let c = 0; c < this.cols; c++) {
+              if (r === safeR && c === safeC) continue;
+              if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) {
+                candidates.push(this.grid[r][c]);
+              }
+            }
+          }
+        }
+
+        // Fisher-Yates shuffle candidates and pick `totalMines`
+        for (let i = candidates.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+        }
+
+        const count = Math.min(this.totalMines, candidates.length);
+        for (let i = 0; i < count; i++) {
+          candidates[i].isMine = true;
+        }
+
+        // Pre-calculate adjacent mine counts for every cell
+        for (let r = 0; r < this.rows; r++) {
+          for (let c = 0; c < this.cols; c++) {
+            if (this.grid[r][c].isMine) continue;
+            let adj = 0;
+            this.forEachNeighbor(r, c, (n) => {
+              if (n.isMine) adj++;
+            });
+            this.grid[r][c].adjacentMines = adj;
+          }
+        }
+      }
+
+      forEachNeighbor(r, c, callback) {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nr >= 0 && nr < this.rows && nc >= 0 && nc < this.cols) {
+              callback(this.grid[nr][nc]);
+            }
+          }
+        }
+      }
+
+      startTimer() {
+        if (this.timerInterval) return;
+        this.elapsedSeconds = 1;
+        this.renderLedCounter(this.ui.timerCounter, this.elapsedSeconds);
+        this.timerInterval = setInterval(() => {
+          if (this.state !== 'PLAYING') return;
+          if (this.elapsedSeconds < 999) {
+            this.elapsedSeconds++;
+            this.renderLedCounter(this.ui.timerCounter, this.elapsedSeconds);
+          }
+        }, 1000);
+      }
+
+      stopTimer() {
+        if (this.timerInterval) {
+          clearInterval(this.timerInterval);
+          this.timerInterval = null;
+        }
+      }
+
+      /**
+       * Primary Left-Click / Dig action on cell (r, c).
+       */
+      digCell(r, c) {
+        if (this.state === 'WON' || this.state === 'LOST') return;
+        const cell = this.grid[r][c];
+        if (!cell || cell.isRevealed || cell.markState === 1) return;
+
+        // First click initializes minefield & starts 1s clock
+        if (this.state === 'IDLE') {
+          this.state = 'PLAYING';
+          this.placeMinesSafely(r, c);
+          this.startTimer();
+        }
+
+        if (cell.isMine) {
+          cell.exploded = true;
+          this.triggerLoss();
+          return;
+        }
+
+        // Iterative BFS flood-fill reveal
+        const newlyRevealed = this.revealRegionIterative(cell);
+        if (newlyRevealed > 4) {
+          this.audio.playCascade(newlyRevealed);
+        } else {
+          this.audio.playClick();
+        }
+
+        this.checkWinCondition();
+      }
+
+      /**
+       * Iterative BFS flood fill so huge Expert boards open cleanly with zero recursion overhead.
+       */
+      revealRegionIterative(startCell) {
+        const queue = [startCell];
+        let count = 0;
+
+        while (queue.length > 0) {
+          const curr = queue.shift();
+          if (curr.isRevealed || curr.markState === 1 || curr.isMine) continue;
+
+          curr.isRevealed = true;
+          curr.markState = 0;
+          this.revealedCount++;
+          count++;
+          this.updateCellDOM(curr);
+
+          if (curr.adjacentMines === 0) {
+            this.forEachNeighbor(curr.r, curr.c, (neighbor) => {
+              if (!neighbor.isRevealed && neighbor.markState !== 1 && !neighbor.isMine) {
+                queue.push(neighbor);
+              }
+            });
+          }
+        }
+        return count;
+      }
+
+      /**
+       * Right-Click / Flag action cycling: None -> Flag (🚩) -> [Optional ?] -> None.
+       */
+      toggleCellMark(r, c) {
+        if (this.state === 'WON' || this.state === 'LOST') return;
+        const cell = this.grid[r][c];
+        if (!cell || cell.isRevealed) return;
+
+        if (cell.markState === 0) {
+          cell.markState = 1;
+          this.flagsPlaced++;
+          this.audio.playFlag(true);
+        } else if (cell.markState === 1) {
+          this.flagsPlaced--;
+          cell.markState = this.useQuestionMarks ? 2 : 0;
+          this.audio.playFlag(false);
+        } else {
+          cell.markState = 0;
+          this.audio.playFlag(false);
+        }
+
+        this.renderLedCounter(this.ui.mineCounter, this.totalMines - this.flagsPlaced);
+        this.updateCellDOM(cell);
+      }
+
+      /**
+       * Chord-Click on a revealed numbered cell: if surrounding flags equal the cell's
+       * number, automatically reveals all remaining adjacent unflagged tiles.
+       */
+      chordCell(r, c) {
+        if (this.state !== 'PLAYING') return;
+        const cell = this.grid[r][c];
+        if (!cell || !cell.isRevealed || cell.adjacentMines === 0) return;
+
+        let flagCount = 0;
+        const hiddenNeighbors = [];
+        this.forEachNeighbor(r, c, (n) => {
+          if (n.markState === 1) {
+            flagCount++;
+          } else if (!n.isRevealed) {
+            hiddenNeighbors.push(n);
+          }
+        });
+
+        if (flagCount !== cell.adjacentMines || hiddenNeighbors.length === 0) return;
+
+        let triggeredMine = false;
+        let totalOpened = 0;
+
+        for (const neighbor of hiddenNeighbors) {
+          if (neighbor.isMine) {
+            neighbor.exploded = true;
+            triggeredMine = true;
+          } else {
+            totalOpened += this.revealRegionIterative(neighbor);
+          }
+        }
+
+        if (triggeredMine) {
+          this.triggerLoss();
+          return;
+        }
+
+        if (totalOpened > 4) {
+          this.audio.playCascade(totalOpened);
+        } else if (totalOpened > 0) {
+          this.audio.playClick();
+        }
+
+        this.checkWinCondition();
+      }
+
+      /**
+       * Updates a single cell's DOM classes and inner glyph/SVG.
+       */
+      updateCellDOM(cell) {
+        const el = cell.el;
+        if (!el) return;
+
+        el.className = 'cell';
+        el.innerHTML = '';
+
+        if (!cell.isRevealed) {
+          el.classList.add('unrevealed');
+          if (cell.markState === 1) {
+            el.innerHTML = Win95Graphics.renderFlagSVG();
+          } else if (cell.markState === 2) {
+            el.innerHTML = `<span class="question-glyph">?</span>`;
+          }
+          return;
+        }
+
+        el.classList.add('revealed');
+        if (cell.isMine) {
+          if (cell.exploded) {
+            el.classList.add('mine-hit');
+          }
+          el.innerHTML = Win95Graphics.renderMineSVG(false);
+        } else if (cell.adjacentMines > 0) {
+          el.classList.add(`num-${cell.adjacentMines}`);
+          el.textContent = String(cell.adjacentMines);
+        }
+      }
+
+      checkWinCondition() {
+        const totalSafeCells = this.rows * this.cols - this.totalMines;
+        if (this.revealedCount >= totalSafeCells && this.state === 'PLAYING') {
+          this.state = 'WON';
+          this.stopTimer();
+          this.setSmiley('win');
+          this.audio.playWin();
+
+          // Automatically flag all remaining unflagged mines
+          for (let r = 0; r < this.rows; r++) {
+            for (let c = 0; c < this.cols; c++) {
+              const cell = this.grid[r][c];
+              if (cell.isMine && cell.markState !== 1) {
+                cell.markState = 1;
+                this.flagsPlaced++;
+                this.updateCellDOM(cell);
+              }
+            }
+          }
+          this.renderLedCounter(this.ui.mineCounter, 0);
+
+          // Record best time for standard difficulties
+          if (this.currentDifficulty in this.bestTimes) {
+            if (this.elapsedSeconds < this.bestTimes[this.currentDifficulty]) {
+              this.bestTimes[this.currentDifficulty] = this.elapsedSeconds;
+              this.saveBestTimes();
+              this.updateBestTimeBadge();
+            }
+          }
+        }
+      }
+
+      triggerLoss() {
+        this.state = 'LOST';
+        this.stopTimer();
+        this.setSmiley('dead');
+        this.audio.playExplosion();
+
+        // Reveal all mines & mark wrongly placed flags with a red X
+        for (let r = 0; r < this.rows; r++) {
+          for (let c = 0; c < this.cols; c++) {
+            const cell = this.grid[r][c];
+            if (cell.isMine && cell.markState !== 1) {
+              cell.isRevealed = true;
+              this.updateCellDOM(cell);
+            } else if (!cell.isMine && cell.markState === 1) {
+              cell.el.className = 'cell revealed';
+              cell.el.innerHTML = Win95Graphics.renderMineSVG(true);
+            }
+          }
+        }
+      }
+
+      // =======================================================================
+      // PRESSED / CHORD NEIGHBOR PREVIEW & INPUT BINDING
+      // =======================================================================
+      clearPressedPreview() {
+        for (const cell of this.pressedCells) {
+          if (cell.el && !cell.isRevealed) {
+            cell.el.classList.remove('pressed');
+          }
+        }
+        this.pressedCells = [];
+      }
+
+      previewCellPress(r, c) {
+        this.clearPressedPreview();
+        if (this.state !== 'IDLE' && this.state !== 'PLAYING') return;
+        const cell = this.grid[r]?.[c];
+        if (!cell) return;
+
+        if (!cell.isRevealed && cell.markState !== 1) {
+          cell.el.classList.add('pressed');
+          this.pressedCells.push(cell);
+        } else if (cell.isRevealed && cell.adjacentMines > 0) {
+          // Chord preview: depress all unrevealed unflagged neighbors
+          this.forEachNeighbor(r, c, (n) => {
+            if (!n.isRevealed && n.markState !== 1) {
+              n.el.classList.add('pressed');
+              this.pressedCells.push(n);
+            }
+          });
+        }
+      }
+
+      bindGlobalEvents() {
+        const gridEl = this.ui.mineGrid;
+
+        // Helper to extract cell coordinates from pointer target
+        const getCellFromEvent = (e) => {
+          const target = e.target.closest('.cell');
+          if (!target) return null;
+          return {
+            r: parseInt(target.dataset.r, 10),
+            c: parseInt(target.dataset.c, 10)
+          };
+        };
+
+        // Mouse Down on Grid
+        gridEl.addEventListener('mousedown', (e) => {
+          this.audio.init();
+          const coords = getCellFromEvent(e);
+          if (!coords) return;
+
+          if (this.state === 'WON' || this.state === 'LOST') return;
+
+          // Right-click (button 2) immediately toggles flag
+          if (e.button === 2) {
+            this.toggleCellMark(coords.r, coords.c);
+            return;
+          }
+
+          // Left-click (button 0) or Middle-click (button 1)
+          if (e.button === 0 || e.button === 1) {
+            this.isPointerDown = true;
+            this.setSmiley('gasp');
+            this.previewCellPress(coords.r, coords.c);
+          }
+        });
+
+        // Mouse Move across Grid while holding button down
+        gridEl.addEventListener('mouseover', (e) => {
+          if (!this.isPointerDown) return;
+          const coords = getCellFromEvent(e);
+          if (coords) {
+            this.previewCellPress(coords.r, coords.c);
+          } else {
+            this.clearPressedPreview();
+          }
+        });
+
+        // Mouse Up anywhere on window
+        window.addEventListener('mouseup', (e) => {
+          if (!this.isPointerDown) return;
+          this.isPointerDown = false;
+          this.clearPressedPreview();
+
+          if (this.state === 'IDLE' || this.state === 'PLAYING') {
+            this.setSmiley('normal');
+          }
+
+          const coords = getCellFromEvent(e);
+          if (!coords) return;
+
+          const cell = this.grid[coords.r][coords.c];
+          if (!cell) return;
+
+          // Middle-click or Left-click on already revealed numbered cell -> Chord
+          if (e.button === 1 || (e.button === 0 && cell.isRevealed)) {
+            this.chordCell(coords.r, coords.c);
+          } else if (e.button === 0) {
+            if (this.touchMode === 'flag') {
+              this.toggleCellMark(coords.r, coords.c);
+            } else {
+              this.digCell(coords.r, coords.c);
+            }
+          }
+        });
+
+        // Touch Support (Tap to Dig/Flag based on mode, Long-Press to Flag, Tap Number to Chord)
+        gridEl.addEventListener('touchstart', (e) => {
+          this.audio.init();
+          if (e.touches.length !== 1) return;
+          const coords = getCellFromEvent(e);
+          if (!coords) return;
+
+          if (this.state !== 'IDLE' && this.state !== 'PLAYING') return;
+
+          this.longPressTriggered = false;
+          this.setSmiley('gasp');
+          this.previewCellPress(coords.r, coords.c);
+
+          clearTimeout(this.longPressTimer);
+          this.longPressTimer = setTimeout(() => {
+            this.longPressTriggered = true;
+            this.clearPressedPreview();
+            this.setSmiley('normal');
+            this.toggleCellMark(coords.r, coords.c);
+          }, 340);
+        }, { passive: true });
+
+        gridEl.addEventListener('touchmove', () => {
+          clearTimeout(this.longPressTimer);
+          this.clearPressedPreview();
+          if (this.state === 'IDLE' || this.state === 'PLAYING') {
+            this.setSmiley('normal');
+          }
+        }, { passive: true });
+
+        gridEl.addEventListener('touchend', (e) => {
+          clearTimeout(this.longPressTimer);
+          this.clearPressedPreview();
+
+          if (this.state === 'IDLE' || this.state === 'PLAYING') {
+            this.setSmiley('normal');
+          }
+
+          if (this.longPressTriggered) {
+            e.preventDefault();
+            return;
+          }
+
+          const coords = getCellFromEvent(e);
+          if (!coords) return;
+          e.preventDefault();
+
+          const cell = this.grid[coords.r][coords.c];
+          if (!cell) return;
+
+          if (cell.isRevealed) {
+            this.chordCell(coords.r, coords.c);
+          } else if (this.touchMode === 'flag') {
+            this.toggleCellMark(coords.r, coords.c);
+          } else {
+            this.digCell(coords.r, coords.c);
+          }
+        }, { passive: false });
+
+        // Smiley Reset Button & F2 Shortcut
+        this.ui.smileyBtn.addEventListener('click', () => {
+          this.audio.init();
+          this.resetGame();
+        });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.code === 'F2') {
+            e.preventDefault();
+            this.resetGame();
+          }
+        });
+
+        // Difficulty Buttons
+        document.querySelectorAll('.toolbar-group .win-btn[data-diff]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            this.audio.init();
+            this.setDifficulty(btn.dataset.diff);
+          });
+        });
+
+        // Question Marks Toggle
+        this.ui.marksToggleBtn.addEventListener('click', () => {
+          this.useQuestionMarks = !this.useQuestionMarks;
+          this.ui.marksToggleBtn.textContent = `Marks (?): ${this.useQuestionMarks ? 'On' : 'Off'}`;
+          this.ui.marksToggleBtn.classList.toggle('active', this.useQuestionMarks);
+        });
+
+        // SFX Toggle
+        this.ui.sfxBtn.addEventListener('click', () => {
+          const on = this.audio.toggle();
+          this.ui.sfxBtn.textContent = `SFX: ${on ? 'On' : 'Off'}`;
+        });
+
+        // Touch Dig / Flag Mode Switcher
+        this.ui.modeDigBtn.addEventListener('click', () => {
+          this.touchMode = 'dig';
+          this.ui.modeDigBtn.classList.add('selected');
+          this.ui.modeFlagBtn.classList.remove('selected');
+        });
+
+        this.ui.modeFlagBtn.addEventListener('click', () => {
+          this.touchMode = 'flag';
+          this.ui.modeFlagBtn.classList.add('selected');
+          this.ui.modeDigBtn.classList.remove('selected');
+        });
+
+        // Custom Field Modal
+        document.getElementById('customOpenBtn').addEventListener('click', () => {
+          document.getElementById('customWidth').value = String(this.cols);
+          document.getElementById('customHeight').value = String(this.rows);
+          document.getElementById('customMines').value = String(this.totalMines);
+          this.ui.customModal.classList.remove('hidden');
+        });
+
+        const closeCustomModal = () => this.ui.customModal.classList.add('hidden');
+        document.getElementById('customCancelBtn').addEventListener('click', closeCustomModal);
+        document.getElementById('customCloseX').addEventListener('click', closeCustomModal);
+
+        document.getElementById('customOkBtn').addEventListener('click', () => {
+          const w = Math.max(8, Math.min(40, parseInt(document.getElementById('customWidth').value, 10) || 16));
+          const h = Math.max(8, Math.min(24, parseInt(document.getElementById('customHeight').value, 10) || 16));
+          const maxMines = Math.min(200, w * h - 9);
+          const m = Math.max(1, Math.min(maxMines, parseInt(document.getElementById('customMines').value, 10) || 40));
+
+          closeCustomModal();
+          this.setDifficulty('custom', { cols: w, rows: h, mines: m });
+        });
+
+        // Best Times Modal
+        const openBestModal = () => {
+          document.getElementById('recBeginner').textContent = `${this.bestTimes.beginner} seconds`;
+          document.getElementById('recIntermediate').textContent = `${this.bestTimes.intermediate} seconds`;
+          document.getElementById('recExpert').textContent = `${this.bestTimes.expert} seconds`;
+          this.ui.bestModal.classList.remove('hidden');
+        };
+        const closeBestModal = () => this.ui.bestModal.classList.add('hidden');
+
+        document.getElementById('bestTimesBtn').addEventListener('click', openBestModal);
+        document.getElementById('bestOkBtn').addEventListener('click', closeBestModal);
+        document.getElementById('bestCloseX').addEventListener('click', closeBestModal);
+
+        document.getElementById('resetRecordsBtn').addEventListener('click', () => {
+          this.bestTimes = { beginner: 999, intermediate: 999, expert: 999 };
+          this.saveBestTimes();
+          this.updateBestTimeBadge();
+          openBestModal();
+        });
+
+        window.addEventListener('resize', () => this.updateResponsiveCellSize());
+      }
+    }
+
+    // =========================================================================
+    // 4. BOOTSTRAP ON WINDOW LOAD
+    // =========================================================================
+    window.onload = function () {
+      new MinesweeperGame();
+    };
+  </script>
+</body>
+</html>

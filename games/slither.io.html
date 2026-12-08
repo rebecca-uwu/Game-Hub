@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>slither.io</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #161c22;
+      font-family: 'Fredoka', 'Inter', sans-serif;
+    }
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+    .slither-panel {
+      background: rgba(20, 26, 34, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+    }
+    .btn-slither-play {
+      background: linear-gradient(180deg, #56d865 0%, #36a844 100%);
+      box-shadow: 0 5px 0 #247a2f, 0 10px 25px rgba(54, 168, 68, 0.45);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-slither-play:hover {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+    .btn-slither-play:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #247a2f, 0 4px 12px rgba(54, 168, 68, 0.4);
+    }
+    .skin-chip {
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .skin-chip:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+    .skin-chip.selected {
+      border-color: #4ade80;
+      box-shadow: 0 0 14px rgba(74, 222, 128, 0.55);
+      transform: scale(1.04);
+    }
+    @keyframes logoFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .logo-float {
+      animation: logoFloat 3.4s ease-in-out infinite;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 20, 26, 0.5);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Main Fullscreen Arena Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Edge Danger Vignette Overlay -->
+  <div id="dangerVignette" class="fixed inset-0 pointer-events-none z-10 opacity-0 transition-opacity duration-150"
+       style="box-shadow: inset 0 0 90px 30px rgba(239, 68, 68, 0.65);"></div>
+
+  <!-- Top-Left Controls: Sound Toggle + Low-Lag Performance Toggle + Live FPS -->
+  <div class="fixed top-3 left-3 z-40 flex items-center gap-2">
+    <button id="soundToggleBtn" title="Toggle Sound"
+      class="slither-panel rounded-full w-10 h-10 flex items-center justify-center text-slate-200 hover:text-white hover:scale-105 active:scale-95 transition cursor-pointer">
+      <svg id="soundIconOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+      </svg>
+      <svg id="soundIconOff" class="w-5 h-5 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+      </svg>
+    </button>
+
+    <button id="hudQualityToggleBtn" title="Toggle Low-Lag Performance Mode (Shortcut: P)"
+      class="slither-panel rounded-full h-10 px-3.5 flex items-center gap-2 text-xs font-bold tracking-wide text-slate-100 hover:border-emerald-400/70 hover:scale-105 active:scale-95 transition cursor-pointer">
+      <span id="hudQualityIcon">✨</span>
+      <span id="hudQualityLabel">QUALITY: HIGH</span>
+      <span class="h-3.5 w-[1px] bg-white/20"></span>
+      <span id="hudFpsCounter" class="font-mono text-[11px] text-emerald-400">60 FPS</span>
+    </button>
+  </div>
+
+  <!-- ==================== IN-GAME HUD ==================== -->
+  <div id="hudLayer" class="fixed inset-0 pointer-events-none z-20 hidden">
+    
+    <!-- Top-Right Leaderboard (Authentic Slither.io Semi-Transparent Style) -->
+    <div class="fixed top-3 right-3 rounded-2xl px-3.5 py-2.5 w-48 sm:w-56 text-white bg-black/35 backdrop-blur-[4px] border border-white/10">
+      <div class="text-sm font-extrabold tracking-wide text-white/95 mb-1.5 flex items-center justify-between">
+        <span>Leaderboard</span>
+        <span id="hudTotalSnakes" class="text-[11px] font-semibold text-slate-300">36</span>
+      </div>
+      <div id="leaderboardList" class="space-y-0.5 text-xs">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Bottom-Left Authentic Slither Length & Rank Readout -->
+    <div class="fixed bottom-4 left-4 text-white/90 drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)] leading-snug">
+      <div class="text-sm sm:text-base font-semibold">
+        Your length: <span id="hudLength" class="font-extrabold text-white">10</span>
+      </div>
+      <div class="text-xs sm:text-sm text-slate-300 font-medium">
+        Your rank: <span id="hudRank" class="font-bold text-white">36</span> of <span id="hudRankTotal">36</span>
+      </div>
+      <div id="hudBoostHint" class="text-[11px] text-emerald-300/85 mt-1 hidden md:block">
+        Hold <b>Click</b> or <b>Space</b> to Boost
+      </div>
+    </div>
+
+    <!-- Mobile Touch Boost Button -->
+    <button id="mobileBoostBtn"
+      class="pointer-events-auto md:hidden fixed bottom-20 left-4 w-16 h-16 rounded-full slither-panel border-2 border-emerald-400/70 flex flex-col items-center justify-center text-emerald-300 font-extrabold shadow-2xl active:scale-90 transition">
+      <span class="text-xl leading-none">⚡</span>
+      <span class="text-[10px] mt-0.5">BOOST</span>
+    </button>
+
+    <!-- Bottom-Right Circular Minimap -->
+    <div class="fixed bottom-4 right-4 rounded-full p-1 bg-black/45 border border-white/15 shadow-2xl">
+      <canvas id="minimapCanvas" width="136" height="136" class="rounded-full block w-24 h-24 sm:w-32 sm:h-32"></canvas>
+    </div>
+  </div>
+
+  <!-- ==================== START MENU OVERLAY ==================== -->
+  <div id="startMenu" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5 bg-black/45">
+    <div class="slither-panel rounded-3xl w-full max-w-xl p-5 sm:p-7 text-white max-h-[94vh] overflow-y-auto">
+      
+      <!-- Authentic Slither.io Neon Logo -->
+      <div class="text-center mb-4">
+        <div class="inline-block logo-float">
+          <h1 class="text-5xl sm:text-6xl font-extrabold tracking-tight select-none"
+              style="text-shadow: 0 4px 24px rgba(86, 216, 101, 0.45);">
+            <span class="text-[#56d865]">slither</span><span class="text-[#a855f7]">.io</span>
+          </h1>
+        </div>
+        <p class="text-slate-300 text-xs sm:text-sm mt-1">
+          Eat glowing orbs to grow • Cut off rivals to burst them into mass!
+        </p>
+      </div>
+
+      <!-- Nickname Input -->
+      <div class="mb-4">
+        <div class="flex gap-2">
+          <input id="playerNameInput" type="text" maxlength="16" placeholder="Nickname"
+            class="flex-1 bg-[#11161d] border-2 border-white/15 focus:border-[#56d865] rounded-full px-5 py-2.5 text-white font-bold text-base outline-none transition placeholder:text-slate-500" />
+          <button id="randomNameBtn" type="button" title="Random Nickname"
+            class="skin-chip bg-[#1a222d] rounded-full px-4 py-2 text-slate-200 hover:text-white font-bold text-sm cursor-pointer">
+            🎲
+          </button>
+        </div>
+      </div>
+
+      <!-- Skin Selector Tabs (Presets vs Custom Pattern Builder) -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex gap-1.5">
+            <button id="tabPresetsBtn" type="button"
+              class="px-3 py-1 rounded-full text-xs font-bold bg-[#56d865] text-slate-950 cursor-pointer transition">
+              🎨 Skins (16)
+            </button>
+            <button id="tabCustomBtn" type="button"
+              class="px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-slate-200 hover:bg-white/20 cursor-pointer transition">
+              🛠️ Build Custom Skin
+            </button>
+          </div>
+          <span id="selectedSkinName" class="text-xs font-bold text-[#56d865]">Neon Green</span>
+        </div>
+
+        <!-- Live Skin Preview Strip -->
+        <div class="bg-[#10151c] rounded-2xl p-2.5 mb-2.5 border border-white/10 flex items-center justify-center">
+          <canvas id="skinPreviewCanvas" width="380" height="54" class="w-full max-w-[380px] h-[54px] block"></canvas>
+        </div>
+
+        <!-- Preset Grid -->
+        <div id="presetSkinPanel" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5 max-h-36 overflow-y-auto pr-1">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Custom 4-Color Pattern Builder -->
+        <div id="customSkinPanel" class="hidden bg-[#131922] rounded-2xl p-3 border border-white/10">
+          <div class="text-xs text-slate-300 font-semibold mb-2">Pick up to 4 repeating segment colors:</div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2" id="customSlotContainer">
+              <!-- 4 color slots populated by JS -->
+            </div>
+            <button id="resetCustomColorsBtn" type="button"
+              class="text-xs px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 font-bold cursor-pointer">
+              Randomize
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toggleable Low-Lag Performance Mode Switch -->
+      <div class="mb-5">
+        <button id="menuLowLagToggle" type="button"
+          class="w-full skin-chip bg-[#141b24] rounded-2xl px-4 py-2.5 flex items-center justify-between text-left cursor-pointer">
+          <div class="flex items-center gap-3">
+            <span class="text-xl">⚡</span>
+            <div>
+              <div class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2">
+                <span>Low-Lag Performance Mode</span>
+                <span id="menuLowLagBadge" class="text-[10px] uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-white/15">
+                  OFF
+                </span>
+              </div>
+              <div id="menuLowLagDesc" class="text-[11px] text-slate-400">
+                High Quality glow halos, hex grid & smooth gradients active
+              </div>
+            </div>
+          </div>
+          <div id="menuLowLagSwitchTrack" class="w-11 h-6 rounded-full bg-slate-800 border border-white/20 p-0.5 transition-colors shrink-0">
+            <div id="menuLowLagSwitchKnob" class="w-[18px] h-[18px] rounded-full bg-slate-300 transition-transform duration-200 translate-x-0"></div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Play Button -->
+      <button id="playBtn" class="btn-slither-play w-full py-3.5 px-8 rounded-full text-white font-extrabold text-xl tracking-wide cursor-pointer">
+        Play
+      </button>
+
+      <!-- Controls Footer -->
+      <div class="mt-4 pt-3 border-t border-white/10 flex flex-wrap justify-center gap-x-5 gap-y-1 text-[11px] text-slate-400">
+        <span>🖱️ <b>Mouse / Touch:</b> Steer</span>
+        <span>⚡ <b>Click / Space / W:</b> Boost</span>
+        <span>⌨️ <b>[P]:</b> Low-Lag Toggle</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME OVER MODAL ==================== -->
+  <div id="gameOverModal" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-[3px]">
+    <div class="slither-panel rounded-3xl w-full max-w-md p-6 text-center text-white">
+      <h2 class="text-3xl font-extrabold text-rose-400 tracking-tight mb-1">You Crashed!</h2>
+      <p id="killedByText" class="text-xs sm:text-sm text-slate-300 mb-5">
+        Ran into <span class="font-bold text-white">ViperKing</span>
+      </p>
+
+      <div class="grid grid-cols-2 gap-3 mb-6 text-left">
+        <div class="bg-[#11161e] rounded-2xl p-3 border border-white/10">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Final Length</div>
+          <div id="statFinalLength" class="text-2xl font-extrabold text-[#56d865]">10</div>
+        </div>
+        <div class="bg-[#11161e] rounded-2xl p-3 border border-white/10">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Best Rank</div>
+          <div id="statBestRank" class="text-2xl font-extrabold text-amber-300">#1</div>
+        </div>
+        <div class="bg-[#11161e] rounded-2xl p-3 border border-white/10">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Snakes Eliminated</div>
+          <div id="statKills" class="text-xl font-extrabold text-cyan-300">0</div>
+        </div>
+        <div class="bg-[#11161e] rounded-2xl p-3 border border-white/10">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Time Alive</div>
+          <div id="statTimeAlive" class="text-xl font-extrabold text-purple-300">0s</div>
+        </div>
+      </div>
+
+      <div class="flex gap-3">
+        <button id="changeSkinBtn" class="skin-chip bg-[#1a222d] flex-1 py-3 px-4 rounded-full font-bold text-sm text-slate-200 hover:text-white cursor-pointer">
+          Change Skin
+        </button>
+        <button id="playAgainBtn" class="btn-slither-play flex-[2] py-3 px-6 rounded-full font-extrabold text-lg text-white cursor-pointer">
+          Play Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLITHER.IO ENGINE SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. LOW-LAG PERFORMANCE MODE CONTROLLER
+      // =========================================================================
+      const STORAGE_KEY_LOW_LAG = 'slither_io_low_lag_mode';
+      let lowLagMode = false;
+      try {
+        lowLagMode = localStorage.getItem(STORAGE_KEY_LOW_LAG) === 'true';
+      } catch (e) {}
+
+      function applyPerformanceUI() {
+        const menuToggle = document.getElementById('menuLowLagToggle');
+        const menuBadge = document.getElementById('menuLowLagBadge');
+        const menuDesc = document.getElementById('menuLowLagDesc');
+        const switchTrack = document.getElementById('menuLowLagSwitchTrack');
+        const switchKnob = document.getElementById('menuLowLagSwitchKnob');
+
+        const hudBtn = document.getElementById('hudQualityToggleBtn');
+        const hudIcon = document.getElementById('hudQualityIcon');
+        const hudLabel = document.getElementById('hudQualityLabel');
+
+        if (lowLagMode) {
+          menuToggle.classList.add('selected');
+          menuBadge.textContent = 'ON (FAST)';
+          menuBadge.className = 'text-[10px] uppercase px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 border border-emerald-400/50 font-extrabold';
+          menuDesc.textContent = 'Low-Lag active: 1x DPR, fast solid segments & simplified background';
+          switchTrack.classList.remove('bg-slate-800');
+          switchTrack.classList.add('bg-[#56d865]');
+          switchKnob.style.transform = 'translateX(20px)';
+          switchKnob.classList.remove('bg-slate-300');
+          switchKnob.classList.add('bg-slate-950');
+
+          hudBtn.style.borderColor = 'rgba(86, 216, 101, 0.75)';
+          hudIcon.textContent = '⚡';
+          hudLabel.textContent = 'LOW-LAG: ON';
+          hudLabel.className = 'text-emerald-300';
+        } else {
+          menuToggle.classList.remove('selected');
+          menuBadge.textContent = 'OFF';
+          menuBadge.className = 'text-[10px] uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-white/15';
+          menuDesc.textContent = 'High Quality glow halos, hex grid & smooth gradients active';
+          switchTrack.classList.add('bg-slate-800');
+          switchTrack.classList.remove('bg-[#56d865]');
+          switchKnob.style.transform = 'translateX(0px)';
+          switchKnob.classList.add('bg-slate-300');
+          switchKnob.classList.remove('bg-slate-950');
+
+          hudBtn.style.borderColor = 'rgba(255, 255, 255, 0.14)';
+          hudIcon.textContent = '✨';
+          hudLabel.textContent = 'QUALITY: HIGH';
+          hudLabel.className = 'text-slate-100';
+        }
+      }
+
+      function toggleLowLagMode() {
+        lowLagMode = !lowLagMode;
+        try {
+          localStorage.setItem(STORAGE_KEY_LOW_LAG, String(lowLagMode));
+        } catch (e) {}
+        applyPerformanceUI();
+        resizeCanvas();
+      }
+
+      // =========================================================================
+      // 2. WEB AUDIO API SOUND SYNTHESIZER
+      // =========================================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.lastEatTime = 0;
+        }
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+        playPop(isBig = false) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          if (!isBig && now - this.lastEatTime < 0.045) return;
+          this.lastEatTime = now;
+          try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            const f0 = isBig ? 520 : 380 + Math.random() * 140;
+            osc.frequency.setValueAtTime(f0, now);
+            osc.frequency.exponentialRampToValueAtTime(f0 * 1.55, now + 0.065);
+            gain.gain.setValueAtTime(isBig ? 0.11 : 0.055, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.075);
+          } catch (e) {}
+        }
+        playCrash() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(190, now);
+            osc.frequency.exponentialRampToValueAtTime(42, now + 0.45);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.47);
+          } catch (e) {}
+        }
+      }
+      const sound = new SoundEngine();
+
+      // =========================================================================
+      // 3. CONSTANTS, SKINS & SPATIAL HASH GRID
+      // =========================================================================
+      const ARENA_RADIUS = 3800;
+      const TARGET_BOT_COUNT = 35;
+      const TARGET_FOOD_COUNT = 950;
+      const FIREFLY_COUNT = 18;
+
+      const SLITHER_SKINS = [
+        { id: 'green',      name: 'Neon Green',     colors: ['#4ade80', '#22c55e', '#16a34a'] },
+        { id: 'rainbow',    name: 'Neon Rainbow',   colors: ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#a855f7'] },
+        { id: 'america',    name: 'Patriotic',      colors: ['#ef4444', '#ffffff', '#2563eb'] },
+        { id: 'bumblebee',  name: 'Bumblebee',      colors: ['#facc15', '#1e293b'] },
+        { id: 'candycane',  name: 'Candy Cane',     colors: ['#f43f5e', '#ffffff'] },
+        { id: 'void',       name: 'Void Purple',    colors: ['#a855f7', '#7e22ce', '#c084fc'] },
+        { id: 'lava',       name: 'Lava Magma',     colors: ['#f97316', '#dc2626', '#facc15'] },
+        { id: 'cyber',      name: 'Cyber Cyan',     colors: ['#22d3ee', '#0284c7', '#67e8f9'] },
+        { id: 'gold',       name: 'Royal Gold',     colors: ['#fbbf24', '#d97706', '#fef08a'] },
+        { id: 'shark',      name: 'Great Shark',    colors: ['#64748b', '#94a3b8', '#475569'] },
+        { id: 'strawberry', name: 'Strawberry',     colors: ['#fb7185', '#e11d48', '#86efac'] },
+        { id: 'toxic',      name: 'Toxic Lime',     colors: ['#a3e635', '#111827'] },
+        { id: 'galaxy',     name: 'Galaxy',         colors: ['#312e81', '#6366f1', '#ec4899', '#38bdf8'] },
+        { id: 'sunset',     name: 'Miami Sunset',   colors: ['#f472b6', '#fb923c', '#facc15'] },
+        { id: 'coral',      name: 'Coral Reef',     colors: ['#fb7185', '#2dd4bf'] },
+        { id: 'ghost',      name: 'Ghost White',    colors: ['#f8fafc', '#cbd5e1', '#e2e8f0'] }
+      ];
+
+      const CUSTOM_PALETTE = [
+        '#ef4444', '#f97316', '#facc15', '#4ade80',
+        '#22d3ee', '#3b82f6', '#a855f7', '#ec4899',
+        '#ffffff', '#64748b', '#1e293b', '#10b981'
+      ];
+
+      const BOT_NAMES = [
+        'ViperKing', 'SlitherGod', 'Noodle', 'Anaconda', 'Snek',
+        'CobraKai', 'Hydra', 'DangerNoodle', 'SirHiss', 'Venom',
+        'Ouroboros', 'Python3', 'Mamba', 'Sidewinder', 'Boa',
+        'Wormy', 'NeonCoil', 'ApexSlither', 'Rattler', 'Basilisk',
+        'Kaa', 'Jormungandr', 'Snakey', 'LoopMaster', 'TrapQueen',
+        'ByteSnek', 'CosmoWorm', 'ShadowCoil', 'Glitch', 'Titan',
+        'Medusa', 'Chomper', 'Spaghetti', 'ZigZag', 'TurboWorm',
+        'Abyssal', 'Hyperion', 'OmegaCoil', 'PixelSnek', 'Nova'
+      ];
+
+      class SpatialHashGrid {
+        constructor(cellSize = 200) {
+          this.cellSize = cellSize;
+          this.cells = new Map();
+        }
+        clear() {
+          this.cells.clear();
+        }
+        _key(cx, cy) {
+          return (cx & 0xffff) | ((cy & 0xffff) << 16);
+        }
+        insert(item, x, y) {
+          const cx = Math.floor(x / this.cellSize);
+          const cy = Math.floor(y / this.cellSize);
+          const k = this._key(cx, cy);
+          let bucket = this.cells.get(k);
+          if (!bucket) {
+            bucket = [];
+            this.cells.set(k, bucket);
+          }
+          bucket.push(item);
+        }
+        queryRadius(x, y, radius, outList) {
+          outList.length = 0;
+          const minCx = Math.floor((x - radius) / this.cellSize);
+          const maxCx = Math.floor((x + radius) / this.cellSize);
+          const minCy = Math.floor((y - radius) / this.cellSize);
+          const maxCy = Math.floor((y + radius) / this.cellSize);
+          for (let cx = minCx; cx <= maxCx; cx++) {
+            for (let cy = minCy; cy <= maxCy; cy++) {
+              const bucket = this.cells.get(this._key(cx, cy));
+              if (bucket) {
+                for (let i = 0; i < bucket.length; i++) {
+                  outList.push(bucket[i]);
+                }
+              }
+            }
+          }
+          return outList;
+        }
+      }
+
+      const foodGrid = new SpatialHashGrid(180);
+      const bodyGrid = new SpatialHashGrid(180);
+      const queryScratch = [];
+
+      // Pre-rendered Glow Sprite Cache
+      const glowSpriteCache = new Map();
+      function getGlowSprite(color, radius) {
+        const bucketR = Math.max(4, Math.round(radius / 4) * 4);
+        const key = `${color}_${bucketR}`;
+        let sprite = glowSpriteCache.get(key);
+        if (!sprite) {
+          const size = bucketR * 4;
+          const off = document.createElement('canvas');
+          off.width = size;
+          off.height = size;
+          const octx = off.getContext('2d');
+          const grad = octx.createRadialGradient(size / 2, size / 2, bucketR * 0.15, size / 2, size / 2, size / 2);
+          grad.addColorStop(0, color);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          octx.fillStyle = grad;
+          octx.fillRect(0, 0, size, size);
+          sprite = off;
+          glowSpriteCache.set(key, sprite);
+        }
+        return sprite;
+      }
+
+      // =========================================================================
+      // 4. MATH UTILITIES
+      // =========================================================================
+      function randRange(min, max) { return Math.random() * (max - min) + min; }
+      function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+      function distSq(x1, y1, x2, y2) { const dx = x2 - x1, dy = y2 - y1; return dx * dx + dy * dy; }
+      function dist(x1, y1, x2, y2) { return Math.hypot(x2 - x1, y2 - y1); }
+
+      function normalizeAngle(a) {
+        while (a > Math.PI) a -= Math.PI * 2;
+        while (a < -Math.PI) a += Math.PI * 2;
+        return a;
+      }
+      function lerpAngle(a, b, t) {
+        return a + normalizeAngle(b - a) * t;
+      }
+      function randomArenaPoint(margin = 200) {
+        const r = Math.sqrt(Math.random()) * (ARENA_RADIUS - margin);
+        const theta = Math.random() * Math.PI * 2;
+        return { x: Math.cos(theta) * r, y: Math.sin(theta) * r };
+      }
+
+      // =========================================================================
+      // 5. SNAKE ENTITY (AUTHENTIC SPLINE PATH HISTORY + SEGMENT SPACING)
+      // =========================================================================
+      class Snake {
+        constructor(options) {
+          this.name = options.name || 'Slither';
+          this.isPlayer = Boolean(options.isPlayer);
+          this.colors = options.colors || SLITHER_SKINS[0].colors;
+
+          const pos = options.pos || randomArenaPoint(450);
+          this.x = pos.x;
+          this.y = pos.y;
+          this.angle = randRange(0, Math.PI * 2);
+          this.targetAngle = this.angle;
+
+          // Mass determines length and body radius
+          this.mass = options.mass || 28; // Length = Math.floor(mass)
+          this.baseSpeed = 195;
+          this.boostSpeed = 385;
+          this.currentSpeed = this.baseSpeed;
+          this.isBoosting = false;
+          this.boostDropAccum = 0;
+
+          this.kills = 0;
+          this.spawnTime = performance.now();
+          this.bestRank = 999;
+          this.alive = true;
+          this.spawnProtection = 2.0;
+
+          // Path history stores high-resolution breadcrumbs of the head
+          this.path = [];
+          this.segments = [];
+          this.radius = 12;
+          this.segmentSpacing = 6;
+
+          this.updateDimensions();
+
+          // Seed initial straight path behind the head
+          const seedPoints = Math.ceil((this.getTargetSegmentCount() * this.segmentSpacing) / 4) + 12;
+          for (let i = 0; i < seedPoints; i++) {
+            this.path.push({
+              x: this.x - Math.cos(this.angle) * (i * 4),
+              y: this.y - Math.sin(this.angle) * (i * 4)
+            });
+          }
+          this.rebuildSegments();
+
+          // AI parameters
+          this.aiTimer = randRange(0.05, 0.25);
+          this.aiSkill = randRange(0.65, 0.96);
+          this.aiCaution = randRange(0.72, 1.0);
+          this.aiAggression = randRange(0.25, 0.85);
+          this.aiGreed = randRange(0.4, 0.95);
+          this.aiTurnBias = Math.random() < 0.5 ? 1 : -1;
+          this.aiWanderAngle = this.angle;
+        }
+
+        getLength() {
+          return Math.max(10, Math.floor(this.mass));
+        }
+
+        getTargetSegmentCount() {
+          // Visual segments scale logarithmically/sub-linearly so huge 20,000 snakes stay buttery smooth
+          return Math.min(340, Math.floor(14 + Math.pow(this.mass, 0.62) * 2.1));
+        }
+
+        updateDimensions() {
+          // Authentic Slither.io thickness scaling: thicker as mass grows, capped gracefully
+          this.radius = Math.min(34, 11.5 + Math.pow(Math.max(0, this.mass - 10), 0.42) * 0.72);
+          this.segmentSpacing = this.radius * 0.46;
+        }
+
+        rebuildSegments() {
+          const targetCount = this.getTargetSegmentCount();
+          const spacing = this.segmentSpacing;
+
+          if (this.segments.length === 0) {
+            this.segments.push({ x: this.x, y: this.y });
+          } else {
+            this.segments[0].x = this.x;
+            this.segments[0].y = this.y;
+          }
+
+          let pathIdx = 0;
+          let accumulatedDist = 0;
+
+          for (let s = 1; s < targetCount; s++) {
+            const desiredDist = s * spacing;
+            while (pathIdx < this.path.length - 1) {
+              const p0 = this.path[pathIdx];
+              const p1 = this.path[pathIdx + 1];
+              const segLen = dist(p0.x, p0.y, p1.x, p1.y);
+              if (accumulatedDist + segLen >= desiredDist && segLen > 0.0001) {
+                const t = (desiredDist - accumulatedDist) / segLen;
+                const sx = p0.x + (p1.x - p0.x) * t;
+                const sy = p0.y + (p1.y - p0.y) * t;
+                if (s < this.segments.length) {
+                  this.segments[s].x = sx;
+                  this.segments[s].y = sy;
+                } else {
+                  this.segments.push({ x: sx, y: sy });
+                }
+                break;
+              }
+              accumulatedDist += segLen;
+              pathIdx++;
+            }
+
+            // Fallback if path is shorter than desired length
+            if (pathIdx >= this.path.length - 1) {
+              const last = this.path[this.path.length - 1];
+              if (s < this.segments.length) {
+                this.segments[s].x = last.x;
+                this.segments[s].y = last.y;
+              } else {
+                this.segments.push({ x: last.x, y: last.y });
+              }
+            }
+          }
+
+          if (this.segments.length > targetCount) {
+            this.segments.length = targetCount;
+          }
+
+          // Trim excess old path points beyond tail + buffer
+          const keepIdx = Math.min(this.path.length - 1, pathIdx + 16);
+          if (keepIdx > 20 && this.path.length > keepIdx + 10) {
+            this.path.length = keepIdx;
+          }
+        }
+
+        update(dt, world) {
+          if (!this.alive) return;
+
+          if (this.spawnProtection > 0) this.spawnProtection -= dt;
+
+          if (!this.isPlayer) {
+            this.updateAI(dt, world);
+          }
+
+          // Can only boost if mass > 14
+          const canBoost = this.isBoosting && this.mass > 14;
+          const targetSpeed = canBoost ? this.boostSpeed : this.baseSpeed;
+          this.currentSpeed += (targetSpeed - this.currentSpeed) * Math.min(1, 10 * dt);
+
+          // Larger snakes have a slightly wider turn radius (authentic Slither.io feel)
+          const turnRate = Math.max(2.1, 4.4 - (this.radius - 11.5) * 0.085);
+          this.angle = lerpAngle(this.angle, this.targetAngle, Math.min(1, turnRate * dt));
+
+          const stepDist = this.currentSpeed * dt;
+          this.x += Math.cos(this.angle) * stepDist;
+          this.y += Math.sin(this.angle) * stepDist;
+
+          // Prepend new head position if moved enough
+          const first = this.path[0];
+          if (!first || distSq(this.x, this.y, first.x, first.y) >= 4) {
+            this.path.unshift({ x: this.x, y: this.y });
+          } else {
+            first.x = this.x;
+            first.y = this.y;
+          }
+
+          // Boosting sheds mass and drops glowing pellets behind the tail
+          if (canBoost) {
+            const massDrain = 3.2 * dt;
+            this.mass = Math.max(12, this.mass - massDrain);
+            this.boostDropAccum += massDrain;
+            if (this.boostDropAccum >= 1.4) {
+              this.boostDropAccum -= 1.4;
+              const tail = this.segments[this.segments.length - 1] || { x: this.x, y: this.y };
+              const color = this.colors[this.segments.length % this.colors.length];
+              spawnFood(tail.x + randRange(-5, 5), tail.y + randRange(-5, 5), 1.3, color, false);
+            }
+            this.updateDimensions();
+          }
+
+          this.rebuildSegments();
+
+          // Check Red Arena Perimeter Wall (instant death if head crosses boundary!)
+          const distFromCenter = Math.hypot(this.x, this.y);
+          if (distFromCenter + this.radius * 0.7 >= ARENA_RADIUS) {
+            eliminateSnake(this, null, world);
+          }
+        }
+
+        // 11-ray whisker collision & wall avoidance + tactical cut-off AI
+        updateAI(dt, world) {
+          this.aiTimer -= dt;
+          const distCenter = Math.hypot(this.x, this.y);
+
+          // Urgent wall turn-back before touching perimeter
+          if (distCenter > ARENA_RADIUS - 280) {
+            const toCenter = Math.atan2(-this.y, -this.x);
+            this.targetAngle = lerpAngle(this.targetAngle, toCenter + this.aiTurnBias * 0.28, 0.45);
+            this.isBoosting = false;
+            return;
+          }
+
+          if (this.aiTimer > 0) return;
+          this.aiTimer = randRange(0.08, 0.16);
+
+          // Cast 11 forward-fanning feeler whiskers (-115 deg to +115 deg)
+          const lookAhead = (175 + this.radius * 5.5 + (this.isBoosting ? 85 : 0)) * this.aiCaution;
+          const nearbySegs = bodyGrid.queryRadius(this.x, this.y, lookAhead + 110, queryScratch);
+
+          const numRays = 11;
+          const maxSpread = 2.0; // ~115 degrees each side
+          let forwardDanger = 0;
+          let bestRayAngle = this.angle;
+          let bestRayScore = -Infinity;
+
+          // Evaluate food & rival snake opportunities
+          let bestFood = null;
+          let bestFoodScore = 0;
+          const nearbyFood = foodGrid.queryRadius(this.x, this.y, 440, []);
+          for (let i = 0; i < nearbyFood.length; i++) {
+            const f = nearbyFood[i];
+            if (f.eaten) continue;
+            const d = dist(this.x, this.y, f.x, f.y);
+            if (d < 20) continue;
+            const angToFood = Math.abs(normalizeAngle(Math.atan2(f.y - this.y, f.x - this.x) - this.angle));
+            const weight = (f.isDeathPellet ? f.value * 4.5 : f.value * 1.1) * this.aiGreed;
+            const score = weight / (d * 0.012 + angToFood * 1.4 + 0.5);
+            if (score > bestFoodScore) {
+              bestFoodScore = score;
+              bestFood = f;
+            }
+          }
+
+          // Check for tactical cut-off target ahead of a nearby rival
+          let cutoffPoint = null;
+          if (this.mass > 42 && this.aiAggression > 0.45) {
+            for (let i = 0; i < world.snakes.length; i++) {
+              const other = world.snakes[i];
+              if (other === this || !other.alive) continue;
+              const d = dist(this.x, this.y, other.x, other.y);
+              if (d > 140 && d < 460) {
+                const leadDist = 110 + other.radius * 2.5;
+                cutoffPoint = {
+                  x: other.x + Math.cos(other.angle) * leadDist,
+                  y: other.y + Math.sin(other.angle) * leadDist,
+                  rival: other
+                };
+                break;
+              }
+            }
+          }
+
+          for (let r = 0; r < numRays; r++) {
+            const frac = (r / (numRays - 1)) * 2 - 1; // -1 .. +1
+            const rayAngle = this.angle + frac * maxSpread;
+            const rx = Math.cos(rayAngle);
+            const ry = Math.sin(rayAngle);
+
+            let minClearance = lookAhead;
+
+            // 1. Check Arena Wall clearance along this ray
+            const endX = this.x + rx * lookAhead;
+            const endY = this.y + ry * lookAhead;
+            const endDist = Math.hypot(endX, endY);
+            if (endDist > ARENA_RADIUS - 140) {
+              const wallClear = Math.max(0, ARENA_RADIUS - 140 - distCenter);
+              if (wallClear < minClearance) minClearance = wallClear;
+            }
+
+            // 2. Check Enemy Body Segments & Head Danger Zones along this ray
+            for (let s = 0; s < nearbySegs.length; s++) {
+              const seg = nearbySegs[s];
+              if (seg.snake === this || !seg.snake.alive) continue;
+
+              const vx = seg.x - this.x;
+              const vy = seg.y - this.y;
+              const proj = vx * rx + vy * ry;
+              if (proj <= 0 || proj > minClearance) continue;
+
+              const perpSq = (vx * vx + vy * vy) - proj * proj;
+              const isHead = seg.index <= 2;
+              const safeBuffer = this.radius + seg.radius + (isHead ? 52 : 28);
+
+              if (perpSq < safeBuffer * safeBuffer) {
+                const clearDist = Math.max(0, proj - safeBuffer * 0.65);
+                if (clearDist < minClearance) {
+                  minClearance = clearDist;
+                }
+              }
+            }
+
+            const clearanceRatio = minClearance / lookAhead;
+            if (Math.abs(frac) <= 0.35) {
+              forwardDanger = Math.max(forwardDanger, 1 - clearanceRatio);
+            }
+
+            // Score ray by open clearance + slight forward stability + goal alignment
+            let rayScore = clearanceRatio * 100 - Math.abs(frac) * 14 + frac * this.aiTurnBias * 3;
+            if (bestFood && clearanceRatio > 0.65) {
+              const foodAng = Math.atan2(bestFood.y - this.y, bestFood.x - this.x);
+              rayScore += (1 - Math.abs(normalizeAngle(rayAngle - foodAng)) / Math.PI) * 26;
+            }
+            if (cutoffPoint && clearanceRatio > 0.72) {
+              const cutAng = Math.atan2(cutoffPoint.y - this.y, cutoffPoint.x - this.x);
+              rayScore += (1 - Math.abs(normalizeAngle(rayAngle - cutAng)) / Math.PI) * 22 * this.aiAggression;
+            }
+
+            if (rayScore > bestRayScore) {
+              bestRayScore = rayScore;
+              bestRayAngle = rayAngle;
+            }
+          }
+
+          if (forwardDanger > 0.18 || bestFood || cutoffPoint) {
+            this.targetAngle = bestRayAngle;
+            const pathClear = forwardDanger < 0.12;
+            const chasingBigMeal = bestFood && bestFood.isDeathPellet && bestFood.value >= 4;
+            const executingCutoff = cutoffPoint && dist(this.x, this.y, cutoffPoint.x, cutoffPoint.y) < 280;
+            this.isBoosting = pathClear && this.mass > 26 && (chasingBigMeal || executingCutoff) && Math.random() < 0.55;
+          } else {
+            // Smooth, organic wandering with gentle bias toward center when far out
+            this.aiWanderAngle += randRange(-0.35, 0.35);
+            if (distCenter > ARENA_RADIUS * 0.65) {
+              const centerAng = Math.atan2(-this.y, -this.x);
+              this.aiWanderAngle = lerpAngle(this.aiWanderAngle, centerAng, 0.18);
+            }
+            this.targetAngle = this.aiWanderAngle;
+            this.isBoosting = false;
+          }
+        }
+      }
+
+      // =========================================================================
+      // 6. WORLD STATE, FOOD ORBS & COLLISION LOGIC
+      // =========================================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const minimapCanvas = document.getElementById('minimapCanvas');
+      const minimapCtx = minimapCanvas.getContext('2d');
+      const previewCanvas = document.getElementById('skinPreviewCanvas');
+      const previewCtx = previewCanvas.getContext('2d');
+
+      const world = {
+        state: 'menu',
+        snakes: [],
+        foods: [],
+        fireflies: [],
+        player: null,
+        camera: { x: 0, y: 0, zoom: 1 },
+        time: 0
+      };
+
+      let selectedSkin = SLITHER_SKINS[0];
+      let customColors = ['#4ade80', '#22d3ee', '#a855f7', '#f43f5e'];
+      let usingCustomSkin = false;
+
+      const input = {
+        mouseX: window.innerWidth / 2,
+        mouseY: window.innerHeight / 2,
+        boosting: false,
+        usingTouch: false
+      };
+
+      const FOOD_COLORS = [
+        '#ef4444', '#f97316', '#facc15', '#4ade80',
+        '#22d3ee', '#3b82f6', '#a855f7', '#ec4899'
+      ];
+
+      function spawnFood(x, y, value = 1, color = null, isDeathPellet = false) {
+        const pos = (x !== undefined && y !== undefined) ? { x, y } : randomArenaPoint(100);
+        const radius = isDeathPellet
+          ? Math.min(15, 6.5 + Math.sqrt(value) * 1.4)
+          : randRange(3.8, 6.4);
+        world.foods.push({
+          x: pos.x,
+          y: pos.y,
+          radius,
+          value,
+          color: color || FOOD_COLORS[randInt(0, FOOD_COLORS.length - 1)],
+          isDeathPellet,
+          phase: randRange(0, Math.PI * 2),
+          eaten: false
+        });
+      }
+
+      function spawnFirefly() {
+        const pos = randomArenaPoint(240);
+        world.fireflies.push({
+          x: pos.x,
+          y: pos.y,
+          angle: randRange(0, Math.PI * 2),
+          speed: randRange(130, 195),
+          value: 14,
+          radius: 7.5,
+          phase: randRange(0, Math.PI * 2)
+        });
+      }
+
+      function eliminateSnake(victim, killer, world) {
+        if (!victim.alive) return;
+        victim.alive = false;
+
+        if (killer) {
+          killer.kills += 1;
+        }
+
+        // Convert victim's segments into brightly glowing death pellets matching their skin
+        const totalMass = victim.mass;
+        const segs = victim.segments;
+        const dropCount = Math.min(segs.length, Math.max(8, Math.floor(totalMass * 0.55)));
+        const pelletValue = Math.max(2.5, (totalMass * 0.72) / dropCount);
+
+        for (let i = 0; i < dropCount; i++) {
+          const segIdx = Math.floor((i / dropCount) * segs.length);
+          const seg = segs[segIdx] || { x: victim.x, y: victim.y };
+          const col = victim.colors[segIdx % victim.colors.length];
+          spawnFood(
+            seg.x + randRange(-14, 14),
+            seg.y + randRange(-14, 14),
+            pelletValue,
+            col,
+            true
+          );
+        }
+
+        if (victim.isPlayer) {
+          sound.playCrash();
+          triggerGameOver(killer);
+        }
+      }
+
+      function createBot(initialMass = 26) {
+        const used = new Set(world.snakes.map(s => s.name));
+        let name = BOT_NAMES[randInt(0, BOT_NAMES.length - 1)];
+        if (used.has(name)) name += randInt(2, 99);
+        const skin = SLITHER_SKINS[randInt(0, SLITHER_SKINS.length - 1)];
+        return new Snake({
+          name,
+          isPlayer: false,
+          colors: skin.colors,
+          mass: initialMass
+        });
+      }
+
+      function initWorld() {
+        world.snakes = [];
+        world.foods = [];
+        world.fireflies = [];
+
+        for (let i = 0; i < TARGET_FOOD_COUNT; i++) {
+          spawnFood(undefined, undefined, randRange(1, 2.2));
+        }
+        for (let i = 0; i < FIREFLY_COUNT; i++) {
+          spawnFirefly();
+        }
+        for (let i = 0; i < TARGET_BOT_COUNT; i++) {
+          const seedMass = i < 3 ? randInt(450, 1400) : i < 10 ? randInt(110, 380) : randInt(22, 95);
+          world.snakes.push(createBot(seedMass));
+        }
+      }
+
+      function startGame() {
+        sound.init();
+        const rawName = document.getElementById('playerNameInput').value.trim();
+        const name = rawName || 'Slither';
+        const activeColors = usingCustomSkin ? [...customColors] : selectedSkin.colors;
+
+        world.snakes = world.snakes.filter(s => !s.isPlayer && s.alive);
+
+        const player = new Snake({
+          name,
+          isPlayer: true,
+          colors: activeColors,
+          mass: 28
+        });
+
+        world.snakes.push(player);
+        world.player = player;
+        world.state = 'playing';
+        world.camera.x = player.x;
+        world.camera.y = player.y;
+        world.camera.zoom = 1;
+
+        document.getElementById('startMenu').classList.add('hidden');
+        document.getElementById('gameOverModal').classList.add('hidden');
+        document.getElementById('gameOverModal').classList.remove('flex');
+        document.getElementById('hudLayer').classList.remove('hidden');
+      }
+
+      function triggerGameOver(killer) {
+        world.state = 'gameover';
+        const p = world.player;
+        const aliveSecs = Math.max(1, Math.floor((performance.now() - p.spawnTime) / 1000));
+        const mins = Math.floor(aliveSecs / 60);
+        const secs = aliveSecs % 60;
+
+        document.getElementById('killedByText').innerHTML = killer
+          ? `Ran into <span class="font-bold text-white">${escapeHtml(killer.name)}</span>`
+          : `Crashed into the <span class="font-bold text-rose-300">Red Arena Wall</span>`;
+        document.getElementById('statFinalLength').textContent = p.getLength().toLocaleString();
+        document.getElementById('statBestRank').textContent = `#${p.bestRank}`;
+        document.getElementById('statKills').textContent = p.kills;
+        document.getElementById('statTimeAlive').textContent = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+
+        document.getElementById('hudLayer').classList.add('hidden');
+        document.getElementById('dangerVignette').style.opacity = '0';
+        const modal = document.getElementById('gameOverModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function updateAndResolveWorld(dt) {
+        // 1. Rebuild Food Spatial Grid
+        foodGrid.clear();
+        for (let i = 0; i < world.foods.length; i++) {
+          const f = world.foods[i];
+          f.phase += 4.2 * dt;
+          foodGrid.insert(f, f.x, f.y);
+        }
+
+        // 2. Rebuild Body Segment Spatial Grid (used by both AI whiskers & collisions)
+        bodyGrid.clear();
+        for (let i = 0; i < world.snakes.length; i++) {
+          const s = world.snakes[i];
+          if (!s.alive) continue;
+          // Sample every 2nd segment for fast collision & whisker queries
+          for (let j = 0; j < s.segments.length; j += 2) {
+            const seg = s.segments[j];
+            bodyGrid.insert({ snake: s, x: seg.x, y: seg.y, radius: s.radius, index: j }, seg.x, seg.y);
+          }
+        }
+
+        // 3. Update Snakes
+        for (let i = 0; i < world.snakes.length; i++) {
+          world.snakes[i].update(dt, world);
+        }
+
+        // 4. Update Fireflies
+        for (let i = 0; i < world.fireflies.length; i++) {
+          const ff = world.fireflies[i];
+          ff.phase += 7 * dt;
+          ff.angle += randRange(-2.5, 2.5) * dt;
+          ff.x += Math.cos(ff.angle) * ff.speed * dt;
+          ff.y += Math.sin(ff.angle) * ff.speed * dt;
+          if (Math.hypot(ff.x, ff.y) > ARENA_RADIUS - 140) {
+            ff.angle = Math.atan2(-ff.y, -ff.x);
+          }
+        }
+
+        // 5. Snake Head Eating Food & Fireflies
+        for (let i = 0; i < world.snakes.length; i++) {
+          const s = world.snakes[i];
+          if (!s.alive) continue;
+
+          const magnetRadius = s.radius * 2.4 + 24;
+          const nearbyFood = foodGrid.queryRadius(s.x, s.y, magnetRadius, queryScratch);
+          for (let k = 0; k < nearbyFood.length; k++) {
+            const f = nearbyFood[k];
+            if (f.eaten) continue;
+            const d = dist(s.x, s.y, f.x, f.y);
+            const eatDist = s.radius + f.radius + 8;
+
+            if (d < magnetRadius && d > 0.1) {
+              f.x += ((s.x - f.x) / d) * 290 * dt;
+              f.y += ((s.y - f.y) / d) * 290 * dt;
+            }
+            if (d < eatDist) {
+              f.eaten = true;
+              s.mass += f.value;
+              s.updateDimensions();
+              if (s.isPlayer) sound.playPop(f.isDeathPellet);
+            }
+          }
+
+          for (let k = 0; k < world.fireflies.length; k++) {
+            const ff = world.fireflies[k];
+            const d = dist(s.x, s.y, ff.x, ff.y);
+            if (d < s.radius + ff.radius + 14) {
+              s.mass += ff.value;
+              s.updateDimensions();
+              if (s.isPlayer) sound.playPop(true);
+              const pos = randomArenaPoint(240);
+              ff.x = pos.x;
+              ff.y = pos.y;
+            }
+          }
+        }
+
+        // Compact eaten food & replenish
+        let writeIdx = 0;
+        for (let i = 0; i < world.foods.length; i++) {
+          if (!world.foods[i].eaten) {
+            world.foods[writeIdx++] = world.foods[i];
+          }
+        }
+        world.foods.length = writeIdx;
+
+        const targetFood = lowLagMode ? Math.floor(TARGET_FOOD_COUNT * 0.72) : TARGET_FOOD_COUNT;
+        while (world.foods.length < targetFood) {
+          spawnFood(undefined, undefined, randRange(1, 2.2));
+        }
+
+        // 6. Head-to-Body Crash Detection
+        for (let i = 0; i < world.snakes.length; i++) {
+          const attacker = world.snakes[i];
+          if (!attacker.alive || attacker.spawnProtection > 0) continue;
+
+          const nearbySegs = bodyGrid.queryRadius(attacker.x, attacker.y, attacker.radius + 55, queryScratch);
+          for (let j = 0; j < nearbySegs.length; j++) {
+            const seg = nearbySegs[j];
+            if (seg.snake === attacker || !seg.snake.alive) continue;
+
+            const hitDist = (attacker.radius + seg.radius) * 0.78;
+            if (distSq(attacker.x, attacker.y, seg.x, seg.y) < hitDist * hitDist) {
+              eliminateSnake(attacker, seg.snake, world);
+              break;
+            }
+          }
+        }
+
+        // Filter dead snakes & keep arena populated with bots
+        world.snakes = world.snakes.filter(s => s.alive);
+        const botCount = world.snakes.filter(s => !s.isPlayer).length;
+        if (botCount < TARGET_BOT_COUNT) {
+          world.snakes.push(createBot(randInt(24, 120)));
+        }
+      }
+
+      // =========================================================================
+      // 7. RENDERING ENGINE (HEX ARENA, GLOWING SNAKES, ORBS & MINIMAP)
+      // =========================================================================
+      function resizeCanvas() {
+        const dpr = lowLagMode ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      function drawArenaBackground(camX, camY, zoom, viewW, viewH) {
+        ctx.fillStyle = '#161c22';
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        ctx.save();
+        ctx.translate(viewW / 2, viewH / 2);
+        ctx.scale(zoom, zoom);
+        ctx.translate(-camX, -camY);
+
+        const halfW = (viewW / zoom) * 0.56;
+        const halfH = (viewH / zoom) * 0.56;
+
+        if (lowLagMode) {
+          // Fast orthogonal grid in Low-Lag mode
+          const step = 160;
+          const startX = Math.floor((camX - halfW) / step) * step;
+          const endX = Math.ceil((camX + halfW) / step) * step;
+          const startY = Math.floor((camY - halfH) / step) * step;
+          const endY = Math.ceil((camY + halfH) / step) * step;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let x = startX; x <= endX; x += step) {
+            ctx.moveTo(x, startY);
+            ctx.lineTo(x, endY);
+          }
+          for (let y = startY; y <= endY; y += step) {
+            ctx.moveTo(startX, y);
+            ctx.lineTo(endX, y);
+          }
+          ctx.stroke();
+        } else {
+          // Authentic Slither.io Dark Hexagonal Tile Pattern
+          const hexR = 46;
+          const hexW = hexR * Math.sqrt(3);
+          const hexH = hexR * 1.5;
+          const minCol = Math.floor((camX - halfW) / hexW) - 1;
+          const maxCol = Math.ceil((camX + halfW) / hexW) + 1;
+          const minRow = Math.floor((camY - halfH) / hexH) - 1;
+          const maxRow = Math.ceil((camY + halfH) / hexH) + 1;
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.042)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (let row = minRow; row <= maxRow; row++) {
+            for (let col = minCol; col <= maxCol; col++) {
+              const cx = col * hexW + (row % 2 !== 0 ? hexW * 0.5 : 0);
+              const cy = row * hexH;
+              if (cx * cx + cy * cy > (ARENA_RADIUS + 120) * (ARENA_RADIUS + 120)) continue;
+              for (let k = 0; k < 6; k++) {
+                const ang = (Math.PI / 3) * k + Math.PI / 6;
+                const vx = cx + (hexR - 4) * Math.cos(ang);
+                const vy = cy + (hexR - 4) * Math.sin(ang);
+                if (k === 0) ctx.moveTo(vx, vy);
+                else ctx.lineTo(vx, vy);
+              }
+              ctx.closePath();
+            }
+          }
+          ctx.stroke();
+        }
+
+        // Red Danger Arena Wall
+        ctx.beginPath();
+        ctx.arc(0, 0, ARENA_RADIUS, 0, Math.PI * 2);
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 22;
+        ctx.stroke();
+
+        // Dark crimson out-of-bounds zone
+        ctx.beginPath();
+        ctx.arc(0, 0, ARENA_RADIUS + 2000, 0, Math.PI * 2);
+        ctx.arc(0, 0, ARENA_RADIUS, 0, Math.PI * 2, true);
+        ctx.fillStyle = 'rgba(30, 8, 12, 0.78)';
+        ctx.fill();
+      }
+
+      function drawFoodsAndFireflies(camX, camY, zoom, viewW, viewH) {
+        const halfW = (viewW / zoom) * 0.56;
+        const halfH = (viewH / zoom) * 0.56;
+
+        for (let i = 0; i < world.foods.length; i++) {
+          const f = world.foods[i];
+          if (Math.abs(f.x - camX) > halfW || Math.abs(f.y - camY) > halfH) continue;
+
+          const r = lowLagMode ? f.radius : f.radius * (1 + Math.sin(f.phase) * 0.16);
+          if (!lowLagMode) {
+            const glow = getGlowSprite(f.color, r * (f.isDeathPellet ? 1.8 : 1.35));
+            ctx.drawImage(glow, f.x - glow.width / 2, f.y - glow.height / 2);
+          }
+
+          ctx.fillStyle = f.color;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Golden Fireflies
+        for (let i = 0; i < world.fireflies.length; i++) {
+          const ff = world.fireflies[i];
+          if (Math.abs(ff.x - camX) > halfW || Math.abs(ff.y - camY) > halfH) continue;
+          const pulse = 1 + Math.sin(ff.phase) * 0.25;
+          if (!lowLagMode) {
+            const glow = getGlowSprite('#fde047', ff.radius * 2.4 * pulse);
+            ctx.drawImage(glow, ff.x - glow.width / 2, ff.y - glow.height / 2);
+          }
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(ff.x, ff.y, ff.radius * pulse, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawSnake(snake, camX, camY, zoom, viewW, viewH) {
+        const segs = snake.segments;
+        if (segs.length === 0) return;
+
+        const r = snake.radius;
+        const halfW = (viewW / zoom) * 0.5 + r * 3;
+        const halfH = (viewH / zoom) * 0.5 + r * 3;
+
+        // Draw from tail to head so each overlapping circle layers forward cleanly
+        for (let i = segs.length - 1; i >= 0; i--) {
+          const seg = segs[i];
+          if (Math.abs(seg.x - camX) > halfW || Math.abs(seg.y - camY) > halfH) continue;
+
+          // Taper tail slightly
+          const tailRatio = i > segs.length - 8 ? 0.65 + 0.35 * ((segs.length - i) / 8) : 1;
+          const segR = r * tailRatio;
+          const color = snake.colors[i % snake.colors.length];
+
+          // Boost Aura Halo
+          if (snake.isBoosting && !lowLagMode && i % 2 === 0) {
+            const glow = getGlowSprite(color, segR * 1.45);
+            ctx.drawImage(glow, seg.x - glow.width / 2, seg.y - glow.height / 2);
+          }
+
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(seg.x, seg.y, segR, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (!lowLagMode) {
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.24)';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+          }
+        }
+
+        // Draw Iconic Slither.io Googly Eyes on Head
+        const head = segs[0];
+        if (Math.abs(head.x - camX) <= halfW && Math.abs(head.y - camY) <= halfH) {
+          ctx.save();
+          ctx.translate(head.x, head.y);
+          ctx.rotate(snake.angle);
+
+          const eyeForward = r * 0.44;
+          const eyeSide = r * 0.46;
+          const eyeR = r * 0.34;
+          const pupilR = eyeR * 0.56;
+
+          [-eyeSide, eyeSide].forEach(sy => {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(eyeForward, sy, eyeR, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(eyeForward + eyeR * 0.28, sy, pupilR, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.restore();
+
+          // Player/Bot Nickname Label
+          if (!snake.isPlayer) {
+            ctx.font = '700 13px "Fredoka", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+            ctx.fillText(snake.name, head.x, head.y - r - 10);
+          }
+        }
+      }
+
+      function drawMinimap(sortedSnakes) {
+        const w = minimapCanvas.width;
+        const h = minimapCanvas.height;
+        const cx = w / 2;
+        const cy = h / 2;
+        const mapR = w / 2 - 4;
+
+        minimapCtx.clearRect(0, 0, w, h);
+        minimapCtx.fillStyle = 'rgba(16, 22, 28, 0.88)';
+        minimapCtx.beginPath();
+        minimapCtx.arc(cx, cy, mapR, 0, Math.PI * 2);
+        minimapCtx.fill();
+
+        minimapCtx.strokeStyle = 'rgba(239, 68, 68, 0.75)';
+        minimapCtx.lineWidth = 2;
+        minimapCtx.beginPath();
+        minimapCtx.arc(cx, cy, mapR, 0, Math.PI * 2);
+        minimapCtx.stroke();
+
+        for (let i = 0; i < sortedSnakes.length; i++) {
+          const s = sortedSnakes[i];
+          if (!s.alive) continue;
+          const mx = cx + (s.x / ARENA_RADIUS) * (mapR - 4);
+          const my = cy + (s.y / ARENA_RADIUS) * (mapR - 4);
+          minimapCtx.beginPath();
+          if (s.isPlayer) {
+            minimapCtx.fillStyle = '#ffffff';
+            minimapCtx.arc(mx, my, 4, 0, Math.PI * 2);
+            minimapCtx.fill();
+          } else {
+            minimapCtx.fillStyle = i === 0 ? '#facc15' : 'rgba(148, 163, 184, 0.65)';
+            minimapCtx.arc(mx, my, i === 0 ? 3.4 : 2.1, 0, Math.PI * 2);
+            minimapCtx.fill();
+          }
+        }
+      }
+
+      // =========================================================================
+      // 8. HUD, FPS COUNTER & MAIN ANIMATION LOOP
+      // =========================================================================
+      let lastHudTime = 0;
+      let fpsFrames = 0;
+      let fpsLastTime = performance.now();
+
+      function updateFps(now) {
+        fpsFrames++;
+        if (now - fpsLastTime >= 450) {
+          const fps = Math.round((fpsFrames * 1000) / (now - fpsLastTime));
+          const el = document.getElementById('hudFpsCounter');
+          if (el) {
+            el.textContent = `${fps} FPS`;
+            el.className = fps >= 50
+              ? 'font-mono text-[11px] text-emerald-400'
+              : fps >= 30
+              ? 'font-mono text-[11px] text-amber-300'
+              : 'font-mono text-[11px] text-rose-400';
+          }
+          fpsFrames = 0;
+          fpsLastTime = now;
+        }
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function updateHUD(sortedSnakes) {
+        const p = world.player;
+        if (!p || world.state !== 'playing') return;
+
+        // Edge danger vignette when near red wall
+        const edgeRatio = Math.hypot(p.x, p.y) / ARENA_RADIUS;
+        const vignette = document.getElementById('dangerVignette');
+        vignette.style.opacity = edgeRatio > 0.85 ? String(Math.min(1, (edgeRatio - 0.85) / 0.14)) : '0';
+
+        const now = performance.now();
+        if (now - lastHudTime < 120) return;
+        lastHudTime = now;
+
+        const rank = sortedSnakes.indexOf(p) + 1;
+        if (rank > 0 && rank < p.bestRank) p.bestRank = rank;
+
+        document.getElementById('hudLength').textContent = p.getLength().toLocaleString();
+        document.getElementById('hudRank').textContent = rank || sortedSnakes.length;
+        document.getElementById('hudRankTotal').textContent = sortedSnakes.length;
+        document.getElementById('hudTotalSnakes').textContent = sortedSnakes.length;
+
+        const lbList = document.getElementById('leaderboardList');
+        let html = '';
+        const topN = Math.min(10, sortedSnakes.length);
+        for (let i = 0; i < topN; i++) {
+          const s = sortedSnakes[i];
+          const isMe = s.isPlayer;
+          html += `
+            <div class="flex items-center justify-between px-1.5 py-0.5 rounded ${isMe ? 'bg-[#56d865]/25 text-[#56d865] font-extrabold' : 'text-slate-200'}">
+              <div class="flex items-center gap-1.5 truncate max-w-[125px]">
+                <span class="text-slate-400 w-4 text-right text-[11px]">#${i + 1}</span>
+                <span class="truncate">${escapeHtml(s.name)}</span>
+              </div>
+              <span class="font-bold text-[11px] ml-1">${s.getLength().toLocaleString()}</span>
+            </div>
+          `;
+        }
+        lbList.innerHTML = html;
+        drawMinimap(sortedSnakes);
+      }
+
+      let lastFrameTime = performance.now();
+      function gameLoop(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+        world.time += dt;
+        updateFps(now);
+
+        const viewW = window.innerWidth;
+        const viewH = window.innerHeight;
+
+        if (world.state === 'playing' && world.player && world.player.alive) {
+          const dx = input.mouseX - viewW / 2;
+          const dy = input.mouseY - viewH / 2;
+          if (dx * dx + dy * dy > 16) {
+            world.player.targetAngle = Math.atan2(dy, dx);
+          }
+          world.player.isBoosting = input.boosting;
+        }
+
+        updateAndResolveWorld(dt);
+
+        const sortedSnakes = [...world.snakes].sort((a, b) => b.mass - a.mass);
+        const king = sortedSnakes[0];
+
+        if (world.state === 'playing' && world.player && world.player.alive) {
+          world.camera.x += (world.player.x - world.camera.x) * Math.min(1, 10 * dt);
+          world.camera.y += (world.player.y - world.camera.y) * Math.min(1, 10 * dt);
+          const growthZoom = Math.max(0.54, 1 - (world.player.radius - 11.5) * 0.018);
+          const screenScale = Math.min(1, Math.max(0.7, viewW / 1280));
+          world.camera.zoom += (growthZoom * screenScale - world.camera.zoom) * Math.min(1, 3 * dt);
+        } else if (king) {
+          world.camera.x += (king.x - world.camera.x) * Math.min(1, 3 * dt);
+          world.camera.y += (king.y - world.camera.y) * Math.min(1, 3 * dt);
+          world.camera.zoom += (0.78 - world.camera.zoom) * Math.min(1, 2 * dt);
+        }
+
+        drawArenaBackground(world.camera.x, world.camera.y, world.camera.zoom, viewW, viewH);
+        drawFoodsAndFireflies(world.camera.x, world.camera.y, world.camera.zoom, viewW, viewH);
+
+        // Draw smaller snakes first, larger snakes on top
+        const drawOrder = [...world.snakes].sort((a, b) => a.radius - b.radius);
+        for (let i = 0; i < drawOrder.length; i++) {
+          drawSnake(drawOrder[i], world.camera.x, world.camera.y, world.camera.zoom, viewW, viewH);
+        }
+
+        ctx.restore(); // Exit camera transform
+
+        updateHUD(sortedSnakes);
+        requestAnimationFrame(gameLoop);
+      }
+
+      // =========================================================================
+      // 9. SKIN PREVIEW, CUSTOM BUILDER & EVENT LISTENERS
+      // =========================================================================
+      function renderSkinPreview() {
+        const colors = usingCustomSkin ? customColors : selectedSkin.colors;
+        const w = previewCanvas.width;
+        const h = previewCanvas.height;
+        previewCtx.clearRect(0, 0, w, h);
+
+        const count = 22;
+        const startX = 36;
+        const spacing = 14;
+        for (let i = count - 1; i >= 0; i--) {
+          const sx = startX + i * spacing;
+          const sy = h / 2 + Math.sin(i * 0.42) * 6;
+          previewCtx.fillStyle = colors[i % colors.length];
+          previewCtx.beginPath();
+          previewCtx.arc(sx, sy, 14, 0, Math.PI * 2);
+          previewCtx.fill();
+          previewCtx.strokeStyle = 'rgba(0,0,0,0.25)';
+          previewCtx.lineWidth = 1.5;
+          previewCtx.stroke();
+        }
+
+        // Eyes on preview head
+        const hx = startX;
+        const hy = h / 2;
+        [-6, 6].forEach(ey => {
+          previewCtx.fillStyle = '#ffffff';
+          previewCtx.beginPath();
+          previewCtx.arc(hx - 5, hy + ey, 4.5, 0, Math.PI * 2);
+          previewCtx.fill();
+          previewCtx.fillStyle = '#0f172a';
+          previewCtx.beginPath();
+          previewCtx.arc(hx - 6.5, hy + ey, 2.4, 0, Math.PI * 2);
+          previewCtx.fill();
+        });
+      }
+
+      function setupSkinUI() {
+        const presetGrid = document.getElementById('presetSkinPanel');
+        const skinLabel = document.getElementById('selectedSkinName');
+
+        SLITHER_SKINS.forEach((skin, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = skin.name;
+          btn.className = `skin-chip h-9 rounded-xl overflow-hidden flex cursor-pointer ${idx === 0 ? 'selected' : ''}`;
+          skin.colors.forEach(col => {
+            const stripe = document.createElement('span');
+            stripe.className = 'flex-1 h-full';
+            stripe.style.backgroundColor = col;
+            btn.appendChild(stripe);
+          });
+          btn.addEventListener('click', () => {
+            usingCustomSkin = false;
+            selectedSkin = skin;
+            skinLabel.textContent = skin.name;
+            presetGrid.querySelectorAll('button').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            renderSkinPreview();
+          });
+          presetGrid.appendChild(btn);
+        });
+
+        const customContainer = document.getElementById('customSlotContainer');
+        function rebuildCustomSlots() {
+          customContainer.innerHTML = '';
+          customColors.forEach((col, slotIdx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'w-9 h-9 rounded-full border-2 border-white/40 shadow cursor-pointer transition hover:scale-110';
+            btn.style.backgroundColor = col;
+            btn.title = 'Click to cycle color';
+            btn.addEventListener('click', () => {
+              const nextIdx = (CUSTOM_PALETTE.indexOf(customColors[slotIdx]) + 1) % CUSTOM_PALETTE.length;
+              customColors[slotIdx] = CUSTOM_PALETTE[nextIdx];
+              btn.style.backgroundColor = customColors[slotIdx];
+              usingCustomSkin = true;
+              skinLabel.textContent = 'Custom Pattern';
+              renderSkinPreview();
+            });
+            customContainer.appendChild(btn);
+          });
+        }
+        rebuildCustomSlots();
+
+        document.getElementById('resetCustomColorsBtn').addEventListener('click', () => {
+          customColors = Array.from({ length: 4 }, () => CUSTOM_PALETTE[randInt(0, CUSTOM_PALETTE.length - 1)]);
+          usingCustomSkin = true;
+          skinLabel.textContent = 'Custom Pattern';
+          rebuildCustomSlots();
+          renderSkinPreview();
+        });
+
+        const tabPresets = document.getElementById('tabPresetsBtn');
+        const tabCustom = document.getElementById('tabCustomBtn');
+        const customPanel = document.getElementById('customSkinPanel');
+
+        tabPresets.addEventListener('click', () => {
+          usingCustomSkin = false;
+          skinLabel.textContent = selectedSkin.name;
+          tabPresets.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#56d865] text-slate-950 cursor-pointer transition';
+          tabCustom.className = 'px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-slate-200 hover:bg-white/20 cursor-pointer transition';
+          presetGrid.classList.remove('hidden');
+          customPanel.classList.add('hidden');
+          renderSkinPreview();
+        });
+
+        tabCustom.addEventListener('click', () => {
+          usingCustomSkin = true;
+          skinLabel.textContent = 'Custom Pattern';
+          tabCustom.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#56d865] text-slate-950 cursor-pointer transition';
+          tabPresets.className = 'px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-slate-200 hover:bg-white/20 cursor-pointer transition';
+          presetGrid.classList.add('hidden');
+          customPanel.classList.remove('hidden');
+          renderSkinPreview();
+        });
+
+        renderSkinPreview();
+      }
+
+      // Input Listeners
+      window.addEventListener('mousemove', e => {
+        if (!input.usingTouch) {
+          input.mouseX = e.clientX;
+          input.mouseY = e.clientY;
+        }
+      });
+
+      window.addEventListener('mousedown', e => {
+        if (e.button === 0 && world.state === 'playing') input.boosting = true;
+      });
+      window.addEventListener('mouseup', e => {
+        if (e.button === 0) input.boosting = false;
+      });
+
+      window.addEventListener('keydown', e => {
+        if (document.activeElement === document.getElementById('playerNameInput')) {
+          if (e.key === 'Enter') startGame();
+          return;
+        }
+        if ((e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') && world.state === 'playing') {
+          e.preventDefault();
+          input.boosting = true;
+        } else if (e.code === 'KeyP') {
+          toggleLowLagMode();
+        }
+      });
+
+      window.addEventListener('keyup', e => {
+        if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') {
+          input.boosting = false;
+        }
+      });
+
+      canvas.addEventListener('touchstart', e => {
+        if (world.state !== 'playing') return;
+        input.usingTouch = true;
+        input.mouseX = e.touches[0].clientX;
+        input.mouseY = e.touches[0].clientY;
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', e => {
+        if (world.state !== 'playing') return;
+        input.mouseX = e.touches[0].clientX;
+        input.mouseY = e.touches[0].clientY;
+      }, { passive: true });
+
+      const mobileBoostBtn = document.getElementById('mobileBoostBtn');
+      mobileBoostBtn.addEventListener('touchstart', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        input.boosting = true;
+      }, { passive: false });
+      mobileBoostBtn.addEventListener('touchend', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        input.boosting = false;
+      }, { passive: false });
+
+      // Menu & HUD Button Bindings
+      document.getElementById('randomNameBtn').addEventListener('click', () => {
+        document.getElementById('playerNameInput').value = BOT_NAMES[randInt(0, BOT_NAMES.length - 1)] + randInt(1, 99);
+      });
+
+      document.getElementById('menuLowLagToggle').addEventListener('click', toggleLowLagMode);
+      document.getElementById('hudQualityToggleBtn').addEventListener('click', toggleLowLagMode);
+      document.getElementById('playBtn').addEventListener('click', startGame);
+      document.getElementById('playAgainBtn').addEventListener('click', startGame);
+
+      document.getElementById('changeSkinBtn').addEventListener('click', () => {
+        document.getElementById('gameOverModal').classList.add('hidden');
+        document.getElementById('gameOverModal').classList.remove('flex');
+        document.getElementById('startMenu').classList.remove('hidden');
+        world.state = 'menu';
+      });
+
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        sound.init();
+        const muted = sound.toggleMute();
+        document.getElementById('soundIconOn').classList.toggle('hidden', muted);
+        document.getElementById('soundIconOff').classList.toggle('hidden', !muted);
+      });
+
+      window.onload = function () {
+        applyPerformanceUI();
+        resizeCanvas();
+        setupSkinUI();
+        initWorld();
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>

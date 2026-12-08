@@ -1,0 +1,2646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AETHER // CORE — Quantum Reactor Incremental</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-obsidian: #0b0d0e;
+            --panel-bg: rgba(15, 18, 20, 0.88);
+            --panel-border: rgba(212, 212, 216, 0.16);
+            --emerald-glow: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-obsidian);
+            color: #f4f4f5;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .font-display { font-family: 'Chakra Petch', sans-serif; }
+        .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+
+        /* Subtle Tactical Grid & Ambient Radial Glow */
+        .bg-reactor-grid {
+            background-color: var(--bg-obsidian);
+            background-image:
+                radial-gradient(circle at 22% 45%, rgba(16, 185, 129, 0.08) 0%, transparent 45%),
+                linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+            background-size: 100% 100%, 36px 36px, 36px 36px;
+        }
+
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--panel-border);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72);
+        }
+
+        /* Custom Scrollbar for Upgrade & Generator Lists */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(9, 11, 12, 0.7);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(16, 185, 129, 0.35);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(16, 185, 129, 0.65);
+        }
+
+        /* Interactive Quantum Core Animations */
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes spinReverse {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+        @keyframes corePulse {
+            0%, 100% { filter: drop-shadow(0 0 22px rgba(16, 185, 129, 0.45)); }
+            50% { filter: drop-shadow(0 0 42px rgba(52, 211, 153, 0.85)); }
+        }
+
+        .ring-cw {
+            transform-origin: 150px 150px;
+            animation: spinSlow 28s linear infinite;
+        }
+        .ring-ccw {
+            transform-origin: 150px 150px;
+            animation: spinReverse 19s linear infinite;
+        }
+        .core-aura {
+            animation: corePulse 3.2s ease-in-out infinite;
+        }
+
+        #reactor-btn {
+            transition: transform 0.06s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #reactor-btn:active {
+            transform: scale(0.93);
+        }
+
+        /* Floating Yield Numbers */
+        .float-yield {
+            position: fixed;
+            pointer-events: none;
+            z-index: 60;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+            animation: floatUpFade 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes floatUpFade {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(1.08); }
+            100% { opacity: 0; transform: translate(-50%, -68px) scale(0.92); }
+        }
+
+        /* Quantum Anomaly Orb */
+        .anomaly-orb {
+            position: fixed;
+            z-index: 55;
+            cursor: pointer;
+            animation: orbFloat 3s ease-in-out infinite;
+        }
+        @keyframes orbFloat {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-10px) scale(1.07); }
+        }
+
+        /* Dynamic Non-Blocking Tutorial Spotlight Outline */
+        @keyframes tutTargetPulse {
+            0%, 100% {
+                box-shadow: 0 0 0 3px #10b981, 0 0 28px rgba(16, 185, 129, 0.55);
+            }
+            50% {
+                box-shadow: 0 0 0 5px #34d399, 0 0 44px rgba(52, 211, 153, 0.9);
+            }
+        }
+        .tutorial-spotlight-outline {
+            position: relative;
+            z-index: 48 !important;
+            animation: tutTargetPulse 1.5s ease-in-out infinite !important;
+            border-radius: 1.5rem;
+        }
+        .tutorial-spotlight-parent {
+            z-index: 47 !important;
+        }
+    </style>
+</head>
+<body class="bg-reactor-grid min-h-screen flex flex-col">
+
+    <!-- TOP TELEMETRY & NAVIGATION HEADER -->
+    <header class="glass-panel border-b border-zinc-800/90 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/50 flex items-center justify-center shadow-[0_0_16px_rgba(16,185,129,0.28)]">
+                <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-display font-bold text-lg sm:text-xl tracking-wider text-white leading-none">
+                        AETHER <span class="text-emerald-400">// CORE</span>
+                    </h1>
+                    <span id="era-badge" class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-zinc-900 border border-emerald-500/40 text-emerald-300 uppercase">
+                        ERA I: FISSION IGNITION
+                    </span>
+                </div>
+                <div class="font-mono-tech text-[11px] text-zinc-400 mt-0.5">
+                    QUANTUM ENERGY SYNTHESIS & SINGULARITY LATTICE
+                </div>
+            </div>
+        </div>
+
+        <!-- Primary Resource & Singularity Readouts -->
+        <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+            <div class="bg-zinc-950/80 border border-zinc-800 rounded-xl px-3.5 py-1.5">
+                <div class="font-mono-tech text-[10px] text-zinc-400 uppercase">DARK MATTER SHARDS</div>
+                <div class="font-display font-bold text-base sm:text-lg text-emerald-400 leading-tight">
+                    <span id="header-shards">0</span> <span class="text-xs font-mono-tech text-zinc-400">DMS</span>
+                </div>
+            </div>
+
+            <div class="bg-zinc-950/80 border border-zinc-800 rounded-xl px-3.5 py-1.5">
+                <div class="font-mono-tech text-[10px] text-zinc-400 uppercase">PENDING REBIRTH</div>
+                <div class="font-display font-bold text-base sm:text-lg text-zinc-100 leading-tight">
+                    +<span id="header-pending-shards">0</span> <span class="text-xs font-mono-tech text-emerald-400">DMS</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="startTutorial(true)" class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 font-mono-tech text-xs text-zinc-200 cursor-pointer">
+                    GUIDE
+                </button>
+                <button id="btn-audio" onclick="toggleAudio()" class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 font-mono-tech text-xs text-zinc-300 cursor-pointer">
+                    SFX: ON
+                </button>
+                <button onclick="openSaveModal()" class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 font-mono-tech text-xs text-emerald-300 cursor-pointer">
+                    DATA / SAVE
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN 3-COLUMN FUTURISTIC COMMAND CENTER -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+
+        <!-- LEFT COLUMN (4 COLS): INTERACTIVE QUANTUM CORE, OVERCLOCK & TACTICAL ABILITIES -->
+        <section id="panel-core-section" class="lg:col-span-4 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col justify-between border border-zinc-700/60 relative overflow-hidden">
+            <!-- Live Plasma Particle & Orbiting Drone Canvas -->
+            <canvas id="core-vortex-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-0"></canvas>
+            
+            <!-- Top Energy Counter -->
+            <div class="text-center z-10">
+                <div class="flex items-center justify-center gap-2">
+                    <span class="font-mono-tech text-xs text-zinc-400 uppercase tracking-widest">STORED AETHER ENERGY</span>
+                    <span id="combo-badge" class="hidden font-mono-tech text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">
+                        1.0x CHAIN
+                    </span>
+                </div>
+                <div id="energy-display" class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight mt-1">
+                    0
+                </div>
+                <div class="flex items-center justify-center gap-4 mt-2 font-mono-tech text-xs">
+                    <span class="text-emerald-400 font-bold"><span id="eps-display">0.0</span> / SEC</span>
+                    <span class="text-zinc-600">|</span>
+                    <span class="text-zinc-300"><span id="epc-display">1.0</span> / PULSE</span>
+                </div>
+            </div>
+
+            <!-- Interactive Quantum Core Reactor Button & Thermal Resonance Bar -->
+            <div class="flex flex-col items-center justify-center my-auto z-10">
+                <button id="reactor-btn" onclick="handleCoreClick(event)" class="relative w-52 h-52 sm:w-60 sm:h-60 rounded-full flex items-center justify-center cursor-pointer focus:outline-none group">
+                    <svg viewBox="0 0 300 300" class="w-full h-full core-aura">
+                        <defs>
+                            <radialGradient id="coreGrad" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#a7f3d0" />
+                                <stop offset="42%" stop-color="#10b981" />
+                                <stop offset="82%" stop-color="#064e3b" />
+                                <stop offset="100%" stop-color="#090b0c" stop-opacity="0" />
+                            </radialGradient>
+                        </defs>
+                        <circle cx="150" cy="150" r="138" fill="none" stroke="rgba(16,185,129,0.22)" stroke-width="2" stroke-dasharray="14 8" class="ring-cw" />
+                        <circle cx="150" cy="150" r="114" fill="none" stroke="rgba(212,212,216,0.28)" stroke-width="3" stroke-dasharray="45 18 8 18" class="ring-ccw" />
+                        <circle cx="150" cy="150" r="88" fill="none" stroke="rgba(16,185,129,0.55)" stroke-width="2" />
+                        <circle cx="150" cy="150" r="68" fill="url(#coreGrad)" />
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                        <span class="font-display font-bold text-sm sm:text-base tracking-widest text-zinc-950 uppercase">PULSE CORE</span>
+                        <span class="font-mono-tech text-[10px] text-zinc-900 font-bold mt-0.5">[CLICK / SPACE]</span>
+                    </div>
+                </button>
+
+                <!-- Thermal Resonance Overclock Gauge -->
+                <div class="w-full max-w-xs mt-3 bg-zinc-950/80 border border-zinc-800 rounded-2xl p-2.5">
+                    <div class="flex justify-between items-center font-mono-tech text-[11px] mb-1">
+                        <span class="text-zinc-400">THERMAL RESONANCE</span>
+                        <span id="overclock-mult-display" class="text-emerald-400 font-bold">1.00x</span>
+                    </div>
+                    <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden">
+                        <div id="overclock-bar" class="h-full bg-gradient-to-r from-emerald-600 to-emerald-300 transition-all duration-100" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <!-- 3 Rebalanced Tactical Reactor Protocols (Unlocked at 1,500 Energy) -->
+                <div id="abilities-container" class="w-full max-w-xs mt-2.5">
+                    <div id="abilities-locked-banner" class="p-2.5 rounded-xl bg-zinc-950/80 border border-zinc-800 text-center font-mono-tech text-[10px] text-zinc-400">
+                        REACTOR PROTOCOLS LOCKED • REACH <span class="text-emerald-300 font-bold">1.50 K ENERGY</span>
+                    </div>
+                    <div id="abilities-grid" class="hidden grid grid-cols-3 gap-1.5">
+                        <button onclick="activateAbility('surge')" id="ab-surge" class="p-2 rounded-xl bg-zinc-950/90 hover:bg-zinc-900 border border-emerald-500/40 text-center transition-all cursor-pointer">
+                            <div class="font-display font-bold text-[11px] text-emerald-300 leading-tight">PLASMA BOOST</div>
+                            <div id="ab-surge-status" class="font-mono-tech text-[9px] text-zinc-400 mt-0.5">1.65x EpS (12s)</div>
+                        </button>
+                        <button onclick="activateAbility('warp')" id="ab-warp" class="p-2 rounded-xl bg-zinc-950/90 hover:bg-zinc-900 border border-emerald-500/40 text-center transition-all cursor-pointer">
+                            <div class="font-display font-bold text-[11px] text-emerald-300 leading-tight">FLUX SIPHON</div>
+                            <div id="ab-warp-status" class="font-mono-tech text-[9px] text-zinc-400 mt-0.5">+20s EpS</div>
+                        </button>
+                        <button onclick="activateAbility('cascade')" id="ab-cascade" class="p-2 rounded-xl bg-zinc-950/90 hover:bg-zinc-900 border border-emerald-500/40 text-center transition-all cursor-pointer">
+                            <div class="font-display font-bold text-[11px] text-emerald-300 leading-tight">PULSE ASSIST</div>
+                            <div id="ab-cascade-status" class="font-mono-tech text-[9px] text-zinc-400 mt-0.5">8 TAP/S (10s)</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Sector Directive / Mission Objective Card -->
+            <div class="bg-zinc-950/85 border border-emerald-500/35 rounded-2xl p-3 my-2 z-10">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono-tech text-[10px] text-emerald-400 font-bold uppercase tracking-wider">ACTIVE DIRECTIVE</span>
+                    <span id="directive-reward-tag" class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">+150 ENERGY</span>
+                </div>
+                <div id="directive-title" class="font-display font-bold text-xs sm:text-sm text-white mt-0.5">
+                    Synthesize 100 Total Aether Energy
+                </div>
+                <div class="mt-1.5">
+                    <div class="flex justify-between font-mono-tech text-[10px] text-zinc-400 mb-1">
+                        <span id="directive-progress-label">0 / 100</span>
+                        <span id="directive-pct-label">0%</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden">
+                        <div id="directive-bar" class="h-full bg-emerald-400 transition-all duration-150" style="width: 0%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Quick Telemetry & Ascension Trigger -->
+            <div class="space-y-2 z-10">
+                <div class="grid grid-cols-3 gap-1.5 text-xs font-mono-tech">
+                    <div class="bg-zinc-950/75 border border-zinc-800/90 rounded-xl p-2">
+                        <div class="text-[9px] text-zinc-400">GLOBAL MULT</div>
+                        <div id="stat-global-mult" class="text-emerald-300 font-bold text-xs sm:text-sm mt-0.5">1.00x</div>
+                    </div>
+                    <div class="bg-zinc-950/75 border border-zinc-800/90 rounded-xl p-2">
+                        <div class="text-[9px] text-zinc-400">CRIT PULSE</div>
+                        <div id="stat-crit-chance" class="text-zinc-200 font-bold text-xs sm:text-sm mt-0.5">5.0% (5x)</div>
+                    </div>
+                    <div class="bg-zinc-950/75 border border-zinc-800/90 rounded-xl p-2">
+                        <div class="text-[9px] text-zinc-400">MASTERY LVL</div>
+                        <div id="stat-mastery-lvl" class="text-teal-300 font-bold text-xs sm:text-sm mt-0.5">LVL 1</div>
+                    </div>
+                </div>
+
+                <button id="btn-quick-ascend" onclick="switchCenterTab('ascension')" class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-zinc-900 via-emerald-950/60 to-zinc-900 hover:from-emerald-950/80 hover:to-emerald-950/80 border border-emerald-500/45 flex items-center justify-between transition-all cursor-pointer">
+                    <div class="text-left">
+                        <div id="quick-ascend-title" class="font-display font-bold text-xs sm:text-sm text-white uppercase tracking-wider">SINGULARITY REBIRTH & SKILL TREE</div>
+                        <div id="quick-ascend-sub" class="font-mono-tech text-[10px] text-emerald-300">REBIRTH AT 250M ENERGY TO UNLOCK SKILL TREE</div>
+                    </div>
+                    <span id="quick-ascend-badge" class="font-mono-tech text-xs px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                        LOCKED
+                    </span>
+                </button>
+            </div>
+        </section>
+
+        <!-- CENTER COLUMN (4 COLS): RESEARCH LAB / SINGULARITY SKILL TREE / EXPEDITIONS / MASTERY -->
+        <section id="panel-center-section" class="lg:col-span-4 glass-panel rounded-3xl p-5 flex flex-col border border-zinc-700/60 h-[660px] lg:h-[calc(100vh-112px)]">
+            <!-- Sub-Navigation Tabs with Progressive Locks -->
+            <div class="grid grid-cols-4 gap-1 bg-zinc-950/85 p-1.5 rounded-2xl border border-zinc-800 mb-4">
+                <button onclick="switchCenterTab('research')" id="ctab-research" class="py-2 px-1.5 rounded-xl font-display font-bold text-[11px] tracking-wider uppercase bg-emerald-500 text-zinc-950 shadow cursor-pointer transition-all">
+                    LAB (<span id="avail-upgrades-count">0</span>)
+                </button>
+                <button onclick="switchCenterTab('ascension')" id="ctab-ascension" class="py-2 px-1.5 rounded-xl font-display font-bold text-[11px] tracking-wider uppercase text-zinc-500 hover:text-zinc-300 cursor-pointer transition-all">
+                    🔒 TREE
+                </button>
+                <button onclick="switchCenterTab('expeditions')" id="ctab-expeditions" class="py-2 px-1.5 rounded-xl font-display font-bold text-[11px] tracking-wider uppercase text-zinc-500 hover:text-zinc-300 cursor-pointer transition-all">
+                    🔒 FLEET
+                </button>
+                <button onclick="switchCenterTab('telemetry')" id="ctab-telemetry" class="py-2 px-1.5 rounded-xl font-display font-bold text-[11px] tracking-wider uppercase text-zinc-300 hover:text-white cursor-pointer transition-all">
+                    MASTERY
+                </button>
+            </div>
+
+            <!-- TAB 1: TECH RESEARCH LAB -->
+            <div id="cpanel-research" class="flex-1 flex flex-col overflow-hidden">
+                <div class="flex items-center justify-between mb-2.5 px-1">
+                    <span class="font-mono-tech text-xs text-zinc-400 uppercase">AVAILABLE SYNTHESIS UPGRADES</span>
+                    <button onclick="buyAllUpgrades()" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 font-mono-tech text-[11px] text-emerald-300 cursor-pointer">
+                        RESEARCH ALL
+                    </button>
+                </div>
+                <div id="upgrades-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+            </div>
+
+            <!-- TAB 2: SINGULARITY REBIRTH & INTERACTIVE CONSTELLATION TREE (LOCKED UNTIL REBIRTH) -->
+            <div id="cpanel-ascension" class="flex-1 flex flex-col overflow-hidden hidden">
+                <!-- Rebirth Action Card -->
+                <div class="bg-zinc-950/85 border border-emerald-500/40 rounded-2xl p-3.5 mb-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="font-display font-bold text-sm text-white uppercase">COLLAPSE CORE INTO SINGULARITY</div>
+                            <div class="font-mono-tech text-[11px] text-zinc-400 mt-0.5">
+                                Resets Energy & Reactors for <span id="rebirth-gain-text" class="text-emerald-400 font-bold">+0 Dark Matter Shards</span>
+                            </div>
+                        </div>
+                        <button onclick="triggerSingularityRebirth()" id="btn-rebirth" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-display font-bold text-xs uppercase tracking-wider cursor-pointer transition-all">
+                            REBIRTH
+                        </button>
+                    </div>
+                    <div class="mt-2.5">
+                        <div class="flex justify-between text-[10px] font-mono-tech text-zinc-400 mb-1">
+                            <span>NEXT SHARD THRESHOLD</span>
+                            <span id="next-shard-progress-text">0 / 250.00M ENERGY</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden">
+                            <div id="next-shard-bar" class="h-full bg-emerald-400 transition-all duration-200" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Locked Overlay Banner until First Rebirth Completed -->
+                <div id="skill-tree-locked-gate" class="flex-1 bg-zinc-950/90 rounded-2xl border border-zinc-800 p-6 flex flex-col items-center justify-center text-center space-y-3">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/40 flex items-center justify-center font-display font-bold text-emerald-300 text-xl">
+                        🔒
+                    </div>
+                    <div class="font-display font-bold text-base text-white uppercase tracking-wider">
+                        SINGULARITY CONSTELLATION SEALED
+                    </div>
+                    <p class="text-xs text-zinc-400 max-w-xs leading-relaxed">
+                        Accumulate <strong class="text-emerald-300">250.00 M Run Energy</strong> and trigger your first <strong class="text-white">Singularity Rebirth</strong> above to harvest Dark Matter Shards and permanently unlock the 34-Node Constellation Skill Tree.
+                    </p>
+                    <div class="font-mono-tech text-[11px] text-emerald-400 bg-zinc-900 px-3 py-1.5 rounded-xl border border-zinc-800">
+                        STATUS: <span id="gate-rebirth-status">0 / 1 REBIRTH COMPLETED</span>
+                    </div>
+                </div>
+
+                <!-- Interactive Pan/Zoom Star-Map Skill Tree Canvas + Node Inspector (Shown after 1st Rebirth) -->
+                <div id="skill-tree-unlocked-wrap" class="hidden relative flex-1 bg-zinc-950 rounded-2xl border border-zinc-800 overflow-hidden flex flex-col">
+                    <div class="absolute top-2.5 left-3 z-20 pointer-events-none flex items-center gap-2">
+                        <span class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-zinc-900/90 border border-zinc-700 text-emerald-300">
+                            SHARDS: <strong id="tree-shards-val">0</strong>
+                        </span>
+                        <span class="font-mono-tech text-[10px] text-zinc-400">DRAG TO PAN • CLICK NODE</span>
+                    </div>
+
+                    <div class="absolute top-2.5 right-3 z-20 flex gap-1">
+                        <button onclick="resetTreeCamera()" class="px-2 py-0.5 rounded bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 font-mono-tech text-[10px] text-zinc-300 cursor-pointer">
+                            CENTER
+                        </button>
+                    </div>
+
+                    <canvas id="skill-tree-canvas" class="w-full flex-1 cursor-grab active:cursor-grabbing"></canvas>
+
+                    <!-- Selected Constellation Node Inspector -->
+                    <div id="node-inspector" class="bg-zinc-900/95 border-t border-zinc-800 p-3.5 flex flex-col gap-2.5 z-20">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span id="insp-node-name" class="font-display font-bold text-sm text-white">ORIGIN SINGULARITY</span>
+                                    <span id="insp-node-rank" class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-emerald-300">RANK 0/1</span>
+                                </div>
+                                <p id="insp-node-desc" class="text-xs text-zinc-200 leading-relaxed whitespace-normal break-words mt-1">
+                                    Awakens the Singularity Lattice. +150% permanent Aether synthesis.
+                                </p>
+                            </div>
+                            <button id="insp-buy-btn" onclick="purchaseSelectedSkillNode()" class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-display font-bold text-xs uppercase cursor-pointer">
+                                UNLOCK (1 DMS)
+                            </button>
+                        </div>
+                        <div id="insp-node-meta" class="font-mono-tech text-[10px] text-zinc-400 border-t border-zinc-800/80 pt-1.5 flex items-center justify-between">
+                            <span id="insp-node-req">PREREQUISITE: ORIGIN NODE</span>
+                            <span id="insp-node-branch" class="text-emerald-400/90">CORE LATTICE</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: REACTOR MASTERY LEVEL, TELEMETRY & MILESTONES -->
+            <div id="cpanel-telemetry" class="flex-1 overflow-y-auto space-y-3 pr-1 hidden">
+                <!-- Reactor Mastery Rank Progression Card -->
+                <div class="bg-zinc-950/85 border border-emerald-500/40 rounded-2xl p-3.5">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="font-mono-tech text-[10px] text-emerald-400 uppercase">REACTOR OPERATOR MASTERY</div>
+                            <div id="mastery-rank-title" class="font-display font-bold text-base text-white">LEVEL 1 • NOVICE TECHNICIAN</div>
+                        </div>
+                        <span id="mastery-bonus-badge" class="font-mono-tech text-xs px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold">
+                            +0% EpS
+                        </span>
+                    </div>
+                    <div class="mt-2.5">
+                        <div class="flex justify-between font-mono-tech text-[10px] text-zinc-400 mb-1">
+                            <span>MASTERY XP (PULSES, BUILDS & REBIRTHS)</span>
+                            <span id="mastery-xp-text">0 / 100 XP</span>
+                        </div>
+                        <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden">
+                            <div id="mastery-xp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 transition-all duration-200" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-3.5 space-y-2 font-mono-tech text-xs">
+                    <div class="text-emerald-400 font-bold uppercase">REACTOR LIFETIME TELEMETRY</div>
+                    <div class="flex justify-between"><span class="text-zinc-400">Current Run Energy:</span><span id="arch-run-energy" class="text-white">0</span></div>
+                    <div class="flex justify-between"><span class="text-zinc-400">All-Time Aether Synthesized:</span><span id="arch-total-energy" class="text-white">0</span></div>
+                    <div class="flex justify-between"><span class="text-zinc-400">Manual Core Pulses:</span><span id="arch-clicks" class="text-white">0</span></div>
+                    <div class="flex justify-between"><span class="text-zinc-400">Singularity Rebirths:</span><span id="arch-rebirths" class="text-emerald-300">0</span></div>
+                    <div class="flex justify-between"><span class="text-zinc-400">Skill Tree Completion:</span><span id="arch-tree-pct" class="text-emerald-300">0%</span></div>
+                    <div class="flex justify-between"><span class="text-zinc-400">Active Session Time:</span><span id="arch-time" class="text-white">00:00:00</span></div>
+                </div>
+
+                <div>
+                    <div class="font-mono-tech text-xs text-zinc-400 uppercase mb-2 px-1">
+                        ACHIEVEMENT MILESTONES (<span id="ach-count">0/18</span> — +4% EPS EACH)
+                    </div>
+                    <div id="achievements-grid" class="grid grid-cols-1 gap-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN (4 COLS): 12 TIERS OF FUTURISTIC QUANTUM GENERATORS -->
+        <section id="panel-infra-section" class="lg:col-span-4 glass-panel rounded-3xl p-5 flex flex-col border border-zinc-700/60 h-[660px] lg:h-[calc(100vh-112px)]">
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <div>
+                    <h2 class="font-display font-bold text-base text-white uppercase tracking-wider">SYNTHESIS INFRASTRUCTURE</h2>
+                    <div class="font-mono-tech text-[10px] text-zinc-400">PROGRESSIVE TIERS • 2x OVERDRIVES AT 25/50/100</div>
+                </div>
+
+                <!-- Buy Multiplier Toggle (1x / 10x / 100x / MAX) -->
+                <div class="flex bg-zinc-950 p-1 rounded-xl border border-zinc-800 font-mono-tech text-[11px]">
+                    <button onclick="setBuyAmount(1)" id="buy-1" class="px-2 py-1 rounded-lg bg-emerald-500 text-zinc-950 font-bold cursor-pointer">1x</button>
+                    <button onclick="setBuyAmount(10)" id="buy-10" class="px-2 py-1 rounded-lg text-zinc-400 hover:text-white cursor-pointer">10x</button>
+                    <button onclick="setBuyAmount(100)" id="buy-100" class="px-2 py-1 rounded-lg text-zinc-400 hover:text-white cursor-pointer">100x</button>
+                    <button onclick="setBuyAmount('max')" id="buy-max" class="px-2 py-1 rounded-lg text-zinc-400 hover:text-white cursor-pointer">MAX</button>
+                </div>
+            </div>
+
+            <div id="generators-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+        </section>
+
+    </main>
+
+    <!-- NON-BLOCKING SEMI-TRANSPARENT TUTORIAL BACKDROP (DIMS INACTIVE UI WHILE ALLOWING CLICKS THROUGH) -->
+    <div id="tutorial-backdrop" class="fixed inset-0 z-40 hidden pointer-events-none bg-black/45 backdrop-blur-[1.5px] transition-opacity duration-300"></div>
+
+    <!-- NON-BLOCKING FLOATING INTERACTIVE TUTORIAL CARD -->
+    <div id="tutorial-modal" class="fixed z-50 hidden pointer-events-none transition-all duration-300 ease-out" style="bottom: 24px; right: 24px;">
+        <div class="pointer-events-auto glass-panel rounded-3xl max-w-sm w-[92vw] sm:w-96 p-5 border-2 border-emerald-400/80 shadow-[0_12px_45px_rgba(0,0,0,0.88)] space-y-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span id="tut-step-badge" class="font-mono-tech text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">
+                        STEP 1 OF 5
+                    </span>
+                </div>
+                <button onclick="closeTutorial()" class="font-mono-tech text-[11px] text-zinc-400 hover:text-white cursor-pointer">
+                    DISMISS [X]
+                </button>
+            </div>
+            <div>
+                <h3 id="tut-title" class="font-display font-bold text-base sm:text-lg text-white uppercase tracking-wide">
+                    1. PULSE THE QUANTUM CORE
+                </h3>
+                <p id="tut-body" class="text-xs text-zinc-300 leading-relaxed mt-1.5">
+                    Click the glowing <strong class="text-emerald-300">PULSE CORE</strong> on the left to synthesize Aether Energy.
+                </p>
+            </div>
+            <!-- Live Action Requirement Status Pill -->
+            <div id="tut-action-pill" class="px-3 py-2 rounded-xl bg-zinc-950/90 border border-emerald-500/40 flex items-center justify-between font-mono-tech text-[11px]">
+                <span id="tut-action-label" class="text-emerald-300">ACTION: CLICK PULSE CORE</span>
+                <span id="tut-action-progress" class="text-white font-bold">0 / 3</span>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-zinc-800/90">
+                <button id="tut-prev-btn" onclick="stepTutorial(-1)" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 font-mono-tech text-[11px] text-zinc-300 cursor-pointer">
+                    ← BACK
+                </button>
+                <div class="flex gap-1.5" id="tut-dots"></div>
+                <button id="tut-next-btn" onclick="stepTutorial(1)" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-display font-bold text-[11px] uppercase tracking-wider cursor-pointer">
+                    NEXT →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SAVE / IMPORT / EXPORT / HARD RESET MODAL -->
+    <div id="save-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="glass-panel rounded-3xl max-w-lg w-full p-6 border border-zinc-700 space-y-4">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <h3 class="font-display font-bold text-lg text-white uppercase">QUANTUM CORE DATA VAULT</h3>
+                <button onclick="closeSaveModal()" class="text-zinc-400 hover:text-white font-mono-tech text-sm cursor-pointer">[X]</button>
+            </div>
+            <p class="text-xs text-zinc-300 leading-relaxed">
+                Progress auto-saves every 15 seconds and calculates offline Aether synthesis while you are away. Export your encoded save string below to back up your multi-hour Singularity progress.
+            </p>
+            <textarea id="save-string-box" rows="4" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 font-mono-tech text-xs text-emerald-300 focus:outline-none focus:border-emerald-400" placeholder="Encoded save string..."></textarea>
+            <div class="flex flex-wrap gap-2 justify-between">
+                <div class="flex gap-2">
+                    <button onclick="exportSaveString()" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 font-display font-bold text-xs text-emerald-300 uppercase cursor-pointer">
+                        COPY EXPORT
+                    </button>
+                    <button onclick="importSaveString()" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 font-display font-bold text-xs text-white uppercase cursor-pointer">
+                        IMPORT STRING
+                    </button>
+                </div>
+                <button onclick="confirmHardReset()" id="btn-hard-reset" class="px-3.5 py-2 rounded-xl bg-red-950/70 hover:bg-red-900/80 border border-red-500/50 font-display font-bold text-xs text-red-300 uppercase cursor-pointer">
+                    WIPE SAVE DATA
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Non-Blocking Notification Toast -->
+    <div id="toast-banner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden glass-panel px-5 py-2.5 rounded-2xl border border-emerald-400/60 font-mono-tech text-xs text-emerald-300 shadow-2xl"></div>
+
+    <script>
+    /**
+     * ============================================================================
+     * AETHER // CORE — FUTURISTIC INCREMENTAL & SINGULARITY SKILL TREE ENGINE
+     * ============================================================================
+     * Architecture:
+     * 1. BigNumber Suffix Formatter (supports up to 10^303 Centillion & Scientific)
+     * 2. 12 Futuristic Generator Tiers with Milestone Overdrives (25, 50, 100, 150, 200, 300, 400)
+     * 3. 38 Tech Lab Upgrades (Generator multipliers, Click-to-EPS scaling, Overclock caps)
+     * 4. 26-Node Interactive Constellation Rebirth Tree (4 specialized branches:
+     *    Chronos Automation, Singularity Yield, Quantum Pulse, and Anomaly Harvest)
+     * 5. WebAudio Synthesized Sci-Fi Audio Engine (no external assets)
+     */
+
+    const NUM_SUFFIXES = [
+        '', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No',
+        'Dc', 'Ud', 'Dd', 'Td', 'Qad', 'Qid', 'Sxd', 'Spd', 'Ocd', 'Nod',
+        'Vg', 'Uvg', 'Dvg', 'Tvg', 'Qavg', 'Qivg', 'Sxvg', 'Spvg', 'Ocvg', 'Novg',
+        'Tg', 'Utg', 'Dtg', 'Ttg', 'Qatg', 'Qitg', 'Sxtg', 'Sptg', 'Octg', 'Notg',
+        'Qag', 'Uqag', 'Dqag', 'Tqag', 'Qaqag', 'Qiqag', 'Sxqag', 'Spqag', 'Ocqag', 'Noqag',
+        'Qig', 'Uqig', 'Dqig', 'Tqig', 'Qaqig', 'Qiqig', 'Sxqig', 'Spqig', 'Ocqig', 'Noqig',
+        'Sxg', 'Spg', 'Ocg', 'Nog', 'Cent'
+    ];
+
+    function fmt(n, decimals = 2) {
+        if (!isFinite(n) || isNaN(n)) return '0';
+        if (n < 0) return '-' + fmt(-n, decimals);
+        if (n < 1000) {
+            return n % 1 === 0 ? n.toFixed(0) : n.toFixed(decimals === 0 ? 0 : 1);
+        }
+        const tier = Math.floor(Math.log10(n) / 3);
+        if (tier < NUM_SUFFIXES.length) {
+            const scale = Math.pow(10, tier * 3);
+            const scaled = n / scale;
+            return scaled.toFixed(decimals) + ' ' + NUM_SUFFIXES[tier];
+        }
+        return n.toExponential(2).replace('+', '');
+    }
+
+    function fmtTime(sec) {
+        const s = Math.floor(sec % 60).toString().padStart(2, '0');
+        const m = Math.floor((sec / 60) % 60).toString().padStart(2, '0');
+        const h = Math.floor(sec / 3600).toString().padStart(2, '0');
+        return `${h}:${m}:${s}`;
+    }
+
+    function showToast(msg, ms = 3200) {
+        const el = document.getElementById('toast-banner');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.add('hidden'), ms);
+    }
+
+    // ============================================================================
+    // PROGRESSIVE FEATURE UNLOCK & DYNAMIC INTERACTIVE TUTORIAL SYSTEM
+    // ============================================================================
+    const TUTORIAL_STEPS = [
+        {
+            title: '1. HARVEST ENOUGH AETHER TO BUILD',
+            body: 'Click or tap the glowing <strong class="text-emerald-300">PULSE CORE</strong> on the left until you synthesize enough Aether Energy to afford your first <strong class="text-white">Zero-Point Capacitor</strong>.',
+            highlightId: 'reactor-btn',
+            dockPosition: { bottom: '24px', right: '24px', left: 'auto', top: 'auto' },
+            tab: null,
+            actionType: 'afford_gen_0',
+            actionText: 'SYNTHESIZE ENERGY TO AFFORD T-01'
+        },
+        {
+            title: '2. BUILD YOUR FIRST GENERATOR',
+            body: 'You can afford it now! Construct a <strong class="text-emerald-300">Zero-Point Capacitor</strong> in the highlighted right-hand panel so your reactor generates Aether automatically every second.',
+            highlightId: 'panel-infra-section',
+            dockPosition: { bottom: '24px', left: '24px', right: 'auto', top: 'auto' },
+            tab: null,
+            actionType: 'generators',
+            targetCount: 1,
+            actionText: 'BUILD 1 ZERO-POINT CAPACITOR'
+        },
+        {
+            title: '3. RESEARCH LAB & OVERDRIVES',
+            body: 'Check the highlighted <strong class="text-emerald-300">LAB</strong> in the center to buy efficiency multipliers. Reaching <strong class="text-white">250 Energy</strong> also unlocks 3 active Overdrive abilities beneath the core.',
+            highlightId: 'panel-center-section',
+            dockPosition: { bottom: '24px', left: '24px', right: 'auto', top: 'auto' },
+            tab: 'research',
+            actionType: 'none',
+            actionText: 'EXPLORE LAB & CLICK NEXT'
+        },
+        {
+            title: '4. SUB-SPACE FLEET & RELICS',
+            body: 'At <strong class="text-emerald-300">25.0 K All-Time Energy</strong>, the <strong class="text-white">FLEET</strong> tab unlocks! Send deep-space probes to recover permanent <strong class="text-emerald-300">Relic Cores</strong>.',
+            highlightId: 'ctab-expeditions',
+            dockPosition: { bottom: '24px', right: '24px', left: 'auto', top: 'auto' },
+            tab: 'expeditions',
+            actionType: 'none',
+            actionText: 'REVIEW FLEET BAY & CLICK NEXT'
+        },
+        {
+            title: '5. SINGULARITY REBIRTH & SKILL TREE',
+            body: 'When you reach <strong class="text-emerald-300">250.00 M Run Energy</strong>, trigger a <strong class="text-white">Singularity Rebirth</strong> in the <strong class="text-emerald-300">TREE</strong> tab to harvest Dark Matter Shards and permanently unlock the 34-Node Constellation Skill Tree!',
+            highlightId: 'ctab-ascension',
+            dockPosition: { bottom: '24px', right: '24px', left: 'auto', top: 'auto' },
+            tab: 'ascension',
+            actionType: 'none',
+            actionText: 'READY TO LAUNCH'
+        }
+    ];
+    let currentTutorialStep = 0;
+    let tutorialStepBaseline = 0;
+    let tutorialAdvancePending = false;
+
+    function isSkillTreeUnlocked() {
+        return state.rebirthCount >= 1 || state.totalShardsEarned > 0;
+    }
+
+    function isFleetUnlocked() {
+        return state.totalEnergyAllTime >= 25000 || state.rebirthCount >= 1;
+    }
+
+    function areAbilitiesUnlocked() {
+        return state.totalEnergyAllTime >= 1500 || state.rebirthCount >= 1;
+    }
+
+    // Dynamic Sector Directives (Engaging short-term missions that reward Energy & Mastery XP)
+    const SECTOR_DIRECTIVES = [
+        { title: 'Ignite the Core: Pulse 15 Times', target: 15, getVal: s => s.totalClicks, reward: () => 45, xp: 20 },
+        { title: 'First Grid: Own 3 Zero-Point Capacitors', target: 3, getVal: s => s.genOwned[0], reward: () => 90, xp: 25 },
+        { title: 'Power Surge: Synthesize 500 Total Energy', target: 500, getVal: s => s.totalEnergyAllTime, reward: () => 220, xp: 30 },
+        { title: 'Plasma Ignition: Build 2 Plasma Induction Coils', target: 2, getVal: s => s.genOwned[1], reward: () => 650, xp: 35 },
+        { title: 'Overdrive Threshold: Own 15 Total Generators', target: 15, getVal: s => s.genOwned.reduce((a, b) => a + b, 0), reward: () => 1800, xp: 45 },
+        { title: 'Tokamak Horizon: Synthesize 10.0 K Total Energy', target: 10000, getVal: s => s.totalEnergyAllTime, reward: () => 4500, xp: 60 },
+        { title: 'Sub-Space Ready: Synthesize 25.0 K Total Energy', target: 25000, getVal: s => s.totalEnergyAllTime, reward: () => 12000, xp: 80 },
+        { id: 'megawatt', name: 'Megawatt Grid: Own 60 Total Generators', target: 60, getVal: s => s.genOwned.reduce((a, b) => a + b, 0), reward: () => Math.max(35000, getTotalEps() * 35), xp: 100 },
+        { id: 'singularity_prep', name: 'Singularity Horizon: Reach 250.00 M Total Energy', target: 2.5e8, getVal: s => s.totalEnergyAllTime, reward: () => Math.max(2.5e7, getTotalEps() * 45), xp: 150 },
+        { id: 'cosmic', name: 'Cosmic Expansion: Own 150 Total Generators', target: 150, getVal: s => s.genOwned.reduce((a, b) => a + b, 0), reward: () => Math.max(1e8, getTotalEps() * 50), xp: 200 }
+    ];
+
+    function updateDirectives() {
+        const idx = state.directiveIndex || 0;
+        const dir = SECTOR_DIRECTIVES[idx];
+        const titleEl = document.getElementById('directive-title');
+        const rewardEl = document.getElementById('directive-reward-tag');
+        const progLabel = document.getElementById('directive-progress-label');
+        const pctLabel = document.getElementById('directive-pct-label');
+        const barEl = document.getElementById('directive-bar');
+        if (!titleEl) return;
+
+        if (!dir) {
+            // Endless scaling directive after completing the 10 story directives
+            const tier = idx - SECTOR_DIRECTIVES.length + 1;
+            const targetGens = 150 + tier * 50;
+            const cur = state.genOwned.reduce((a, b) => a + b, 0);
+            const rewardVal = Math.max(1e7, getTotalEps() * 60);
+            titleEl.textContent = `Endless Lattice: Own ${targetGens} Total Generators`;
+            rewardEl.textContent = `+${fmt(rewardVal)} ENERGY`;
+            progLabel.textContent = `${fmt(Math.min(targetGens, cur), 0)} / ${fmt(targetGens, 0)}`;
+            const pct = Math.min(100, (cur / targetGens) * 100);
+            pctLabel.textContent = `${pct.toFixed(0)}%`;
+            barEl.style.width = `${pct}%`;
+            if (cur >= targetGens) {
+                state.directiveIndex = idx + 1;
+                state.energy += rewardVal;
+                state.runEnergy += rewardVal;
+                state.totalEnergyAllTime += rewardVal;
+                addMasteryXp(120);
+                qAudio.playAscend();
+                showToast(`DIRECTIVE COMPLETE! Rewarded +${fmt(rewardVal)} Energy & +120 Mastery XP!`);
+            }
+            return;
+        }
+
+        const curVal = dir.getVal(state);
+        const rewardVal = dir.reward();
+        titleEl.textContent = dir.title;
+        rewardEl.textContent = `+${fmt(rewardVal)} ENERGY`;
+        progLabel.textContent = `${fmt(Math.min(dir.target, curVal), 0)} / ${fmt(dir.target, 0)}`;
+        const pct = Math.min(100, (curVal / dir.target) * 100);
+        pctLabel.textContent = `${pct.toFixed(0)}%`;
+        barEl.style.width = `${pct}%`;
+
+        if (curVal >= dir.target) {
+            state.directiveIndex = idx + 1;
+            state.energy += rewardVal;
+            state.runEnergy += rewardVal;
+            state.totalEnergyAllTime += rewardVal;
+            addMasteryXp(dir.xp);
+            qAudio.playAscend();
+            showToast(`DIRECTIVE COMPLETE: +${fmt(rewardVal)} Energy & +${dir.xp} Mastery XP!`);
+        }
+    }
+
+    function getMasteryInfo() {
+        const xp = Math.floor(state.masteryXp || 0);
+        const level = Math.floor(Math.sqrt(xp / 45)) + 1;
+        const prevThreshold = Math.pow(level - 1, 2) * 45;
+        const nextThreshold = Math.pow(level, 2) * 45;
+        const titles = [
+            'NOVICE TECHNICIAN', 'REACTOR OPERATOR', 'PLASMA SPECIALIST',
+            'QUANTUM ENGINEER', 'SINGULARITY ARCHITECT', 'VOID OVERSEER', 'COSMIC SOVEREIGN'
+        ];
+        const title = titles[Math.min(titles.length - 1, Math.floor((level - 1) / 2))];
+        const bonusPct = (level - 1) * 6;
+        return { level, xp, prevThreshold, nextThreshold, title, bonusPct };
+    }
+
+    function addMasteryXp(amount) {
+        const before = getMasteryInfo().level;
+        state.masteryXp = (state.masteryXp || 0) + amount;
+        const after = getMasteryInfo().level;
+        if (after > before) {
+            qAudio.playAscend();
+            showToast(`OPERATOR MASTERY LEVEL UP! REACHED LEVEL ${after} (+${(after - 1) * 6}% EpS)`, 4000);
+        }
+    }
+
+    function startTutorial(force = false) {
+        if (!force && state.tutorialCompleted) return;
+        currentTutorialStep = 0;
+        tutorialAdvancePending = false;
+        setTutorialStepBaseline();
+        renderTutorialStep();
+        document.getElementById('tutorial-backdrop').classList.remove('hidden');
+        document.getElementById('tutorial-modal').classList.remove('hidden');
+    }
+
+    function clearTutorialSpotlights() {
+        document.querySelectorAll('.tutorial-spotlight-outline').forEach(el => {
+            el.classList.remove('tutorial-spotlight-outline');
+        });
+        document.querySelectorAll('.tutorial-spotlight-parent').forEach(el => {
+            el.classList.remove('tutorial-spotlight-parent');
+        });
+    }
+
+    function closeTutorial() {
+        state.tutorialCompleted = true;
+        document.getElementById('tutorial-backdrop').classList.add('hidden');
+        document.getElementById('tutorial-modal').classList.add('hidden');
+        clearTutorialSpotlights();
+        saveGame();
+    }
+
+    function setTutorialStepBaseline() {
+        const step = TUTORIAL_STEPS[currentTutorialStep];
+        if (!step) return;
+        if (step.actionType === 'clicks') tutorialStepBaseline = state.totalClicks;
+        else if (step.actionType === 'generators') tutorialStepBaseline = state.genOwned.reduce((a, b) => a + b, 0);
+        else tutorialStepBaseline = 0;
+    }
+
+    function stepTutorial(delta) {
+        tutorialAdvancePending = false;
+        currentTutorialStep += delta;
+        if (currentTutorialStep < 0) currentTutorialStep = 0;
+        if (currentTutorialStep >= TUTORIAL_STEPS.length) {
+            closeTutorial();
+            return;
+        }
+        setTutorialStepBaseline();
+        renderTutorialStep();
+    }
+
+    function renderTutorialStep() {
+        const modal = document.getElementById('tutorial-modal');
+        const step = TUTORIAL_STEPS[currentTutorialStep];
+        document.getElementById('tut-step-badge').textContent = `STEP ${currentTutorialStep + 1} OF ${TUTORIAL_STEPS.length}`;
+        document.getElementById('tut-title').textContent = step.title;
+        document.getElementById('tut-body').innerHTML = step.body;
+        document.getElementById('tut-prev-btn').style.visibility = currentTutorialStep === 0 ? 'hidden' : 'visible';
+        document.getElementById('tut-next-btn').textContent = currentTutorialStep === TUTORIAL_STEPS.length - 1 ? 'FINISH ✓' : 'NEXT →';
+
+        // Float card to the opposite side of the highlighted element so nothing is blocked
+        if (modal && step.dockPosition) {
+            modal.style.top = step.dockPosition.top;
+            modal.style.bottom = step.dockPosition.bottom;
+            modal.style.left = step.dockPosition.left;
+            modal.style.right = step.dockPosition.right;
+        }
+
+        if (step.tab) switchCenterTab(step.tab);
+
+        clearTutorialSpotlights();
+        if (step.highlightId) {
+            const targetEl = document.getElementById(step.highlightId);
+            if (targetEl) {
+                targetEl.classList.add('tutorial-spotlight-outline');
+                const parentPanel = targetEl.closest('section');
+                if (parentPanel && parentPanel !== targetEl) {
+                    parentPanel.classList.add('tutorial-spotlight-parent');
+                }
+            }
+        }
+
+        const dotsEl = document.getElementById('tut-dots');
+        dotsEl.innerHTML = TUTORIAL_STEPS.map((_, idx) =>
+            `<span class="w-2 h-2 rounded-full ${idx === currentTutorialStep ? 'bg-emerald-400' : 'bg-zinc-700'}"></span>`
+        ).join('');
+
+        updateTutorialLiveProgress();
+    }
+
+    function updateTutorialLiveProgress() {
+        const modal = document.getElementById('tutorial-modal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        const step = TUTORIAL_STEPS[currentTutorialStep];
+        if (!step) return;
+
+        const labelEl = document.getElementById('tut-action-label');
+        const progEl = document.getElementById('tut-action-progress');
+        if (!labelEl || !progEl) return;
+
+        if (step.actionType === 'none') {
+            labelEl.textContent = step.actionText;
+            progEl.textContent = 'READY';
+            return;
+        }
+
+        if (step.actionType === 'afford_gen_0') {
+            const reqCost = getGeneratorCost(0, 1);
+            const curEnergy = Math.min(reqCost, state.energy);
+            const satisfied = state.energy >= reqCost || state.genOwned[0] >= 1;
+            labelEl.textContent = step.actionText;
+            progEl.textContent = satisfied ? 'COMPLETE ✓' : `${fmt(curEnergy, 0)} / ${fmt(reqCost, 0)} ENERGY`;
+
+            if (satisfied && !tutorialAdvancePending) {
+                tutorialAdvancePending = true;
+                setTimeout(() => {
+                    if (!modal.classList.contains('hidden') && tutorialAdvancePending) {
+                        stepTutorial(1);
+                    }
+                }, 550);
+            }
+            return;
+        }
+
+        let currentVal = 0;
+        if (step.actionType === 'clicks') currentVal = Math.max(0, state.totalClicks - tutorialStepBaseline);
+        if (step.actionType === 'generators') currentVal = Math.max(0, state.genOwned.reduce((a, b) => a + b, 0) - tutorialStepBaseline);
+
+        const clamped = Math.min(step.targetCount, currentVal);
+        labelEl.textContent = step.actionText;
+        progEl.textContent = clamped >= step.targetCount ? 'COMPLETE ✓' : `${clamped} / ${step.targetCount}`;
+
+        if (clamped >= step.targetCount && !tutorialAdvancePending) {
+            tutorialAdvancePending = true;
+            setTimeout(() => {
+                if (!modal.classList.contains('hidden') && tutorialAdvancePending) {
+                    stepTutorial(1);
+                }
+            }, 650);
+        }
+    }
+
+    let buyMode = 1;
+    let activeCenterTab = 'research';
+    let selectedSkillId = 'origin';
+    let anomalySpawnCooldown = 140;
+    let autoPulseAccum = 0;
+    let autoResearchTimer = 0;
+    let autoBuildTimer = 0;
+    let pulseComboCount = 0;
+    let pulseComboDecayTimer = 0;
+
+    // ============================================================================
+    // SYNTHESIZED SCI-FI AUDIO ENGINE
+    // ============================================================================
+    class QuantumAudio {
+        constructor() {
+            this.enabled = true;
+            this.ctx = null;
+        }
+        init() {
+            if (!this.ctx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        }
+        playPulse(heatFrac = 0, isCrit = false) {
+            if (!this.enabled) return;
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = isCrit ? 'triangle' : 'sine';
+            const base = (isCrit ? 520 : 280) + heatFrac * 240;
+            osc.frequency.setValueAtTime(base, now);
+            osc.frequency.exponentialRampToValueAtTime(base * 0.45, now + 0.08);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.09);
+        }
+        playPurchase() {
+            if (!this.enabled) return;
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.exponentialRampToValueAtTime(660, now + 0.07);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.08);
+        }
+        playAscend() {
+            if (!this.enabled) return;
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            [330, 440, 660].forEach((freq, idx) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.05);
+                gain.gain.setValueAtTime(0.12, now + idx * 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.28);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now + idx * 0.05);
+                osc.stop(now + idx * 0.05 + 0.3);
+            });
+        }
+    }
+    const qAudio = new QuantumAudio();
+
+    function toggleAudio() {
+        qAudio.enabled = !qAudio.enabled;
+        document.getElementById('btn-audio').textContent = `SFX: ${qAudio.enabled ? 'ON' : 'OFF'}`;
+    }
+
+    // ============================================================================
+    // GAME CONTENT TABLES: GENERATORS, UPGRADES, EXPEDITIONS, RELICS & SKILL TREE
+    // ============================================================================
+    const GENERATORS = [
+        { code: 'T-01', name: 'Zero-Point Capacitor', baseCost: 15, baseEps: 0.4, desc: 'Harvests micro-fluctuations from the quantum vacuum.' },
+        { code: 'T-02', name: 'Plasma Induction Coil', baseCost: 120, baseEps: 3.2, desc: 'Accelerates ionized deuterium streams in magnetic loops.' },
+        { code: 'T-03', name: 'Tokamak Fusion Torus', baseCost: 1150, baseEps: 22, desc: 'Sustains self-heating toroidal thermonuclear plasma.' },
+        { code: 'T-04', name: 'Antimatter Penning Trap', baseCost: 13000, baseEps: 145, desc: 'Annihilates positron-electron pairs for pure photon yield.' },
+        { code: 'T-05', name: 'Sub-Space Siphon Spire', baseCost: 150000, baseEps: 960, desc: 'Taps high-energy brane currents across adjacent dimensions.' },
+        { code: 'T-06', name: 'Orbital Solar Collector', baseCost: 1.8e6, baseEps: 6400, desc: 'Beams concentrated stellar radiation via microwave arrays.' },
+        { code: 'T-07', name: 'Neutronium Forge Core', baseCost: 2.2e7, baseEps: 43000, desc: 'Compresses degenerate matter to harvest gravitational binding energy.' },
+        { code: 'T-08', name: 'Dyson Swarm Node', baseCost: 2.8e8, baseEps: 290000, desc: 'Autonomous mirror satellites enclosing a host star.' },
+        { code: 'T-09', name: 'Tachyon Cascade Loom', baseCost: 3.6e9, baseEps: 1.95e6, desc: 'Captures superluminal particle wakes before causality decay.' },
+        { code: 'T-10', name: 'Kerr Black Hole Rig', baseCost: 4.8e10, baseEps: 1.35e7, desc: 'Extracts rotational ergosphere energy via the Penrose process.' },
+        { code: 'T-11', name: 'Chronos Fold Reactor', baseCost: 6.5e11, baseEps: 9.4e7, desc: 'Loops local spacetime intervals to multiply output cycles.' },
+        { code: 'T-12', name: 'Omega Vacuum Architect', baseCost: 9.0e12, baseEps: 6.8e8, desc: 'Rewrites false-vacuum decay constants into infinite Aether.' }
+    ];
+
+    const TECH_UPGRADES = [
+        { id: 'u_click_1', name: 'Magnetic Pulse Amplifier', cost: 65, reqType: 'clicks', reqVal: 10, desc: 'Doubles manual Quantum Core pulse output (2x).' },
+        { id: 'u_click_2', name: 'EpS-Coupled Transducer', cost: 850, reqType: 'clicks', reqVal: 35, desc: 'Manual pulses gain +1.5% of your total Energy/sec.' },
+        { id: 'u_click_3', name: 'Harmonic Resonance Feedback', cost: 18000, reqType: 'clicks', reqVal: 90, desc: 'Manual pulses gain +3.5% of your total Energy/sec.' },
+        { id: 'u_click_4', name: 'Superconducting Striker', cost: 450000, reqType: 'clicks', reqVal: 180, desc: 'Triples base pulse yield (3x) and adds +5% of EpS.' },
+        { id: 'u_click_5', name: 'Singularity Palm Conduit', cost: 2.5e7, reqType: 'clicks', reqVal: 320, desc: 'Manual pulses gain +10% of your total Energy/sec.' },
+        { id: 'u_oc_1', name: 'Cryo-Coolant Manifold I', cost: 420, reqType: 'clicks', reqVal: 20, desc: 'Increases Thermal Resonance max multiplier by +0.75x.' },
+        { id: 'u_oc_2', name: 'Cryo-Coolant Manifold II', cost: 35000, reqType: 'clicks', reqVal: 75, desc: 'Increases Thermal Resonance max multiplier by +1.00x.' },
+        { id: 'u_oc_3', name: 'Zero-Kelvin Heat Sink', cost: 2.2e6, reqType: 'clicks', reqVal: 160, desc: '+1.50x max Thermal Resonance & slows heat decay by 40%.' },
+        ...GENERATORS.flatMap((g, idx) => [
+            { id: `u_g_${idx}_a`, name: `${g.name} Mk.II`, cost: Math.floor(g.baseCost * 8), reqType: 'gen', genId: idx, reqVal: 5, desc: `Doubles ${g.name} synthesis output (2x).` },
+            { id: `u_g_${idx}_b`, name: `${g.name} Mk.III`, cost: Math.floor(g.baseCost * 55), reqType: 'gen', genId: idx, reqVal: 25, desc: `Doubles ${g.name} synthesis output (2x).` },
+            { id: `u_g_${idx}_c`, name: `${g.name} Overdrive`, cost: Math.floor(g.baseCost * 420), reqType: 'gen', genId: idx, reqVal: 50, desc: `Triples ${g.name} synthesis output (3x).` }
+        ])
+    ];
+
+    const EXPEDITION_MISSIONS = [
+        { id: 'exp_1', name: 'Near-Orbit Debris Sweep', duration: 25, rewardSec: 45, relicChance: 0.45, desc: 'Quick recon scan of derelict orbital satellites.' },
+        { id: 'exp_2', name: 'Kuiper Belt Anomaly Probe', duration: 60, rewardSec: 130, relicChance: 0.65, desc: 'Deep-range telemetry sweep through icy trans-Neptunian rifts.' },
+        { id: 'exp_3', name: 'Event Horizon Skim', duration: 140, rewardSec: 360, relicChance: 0.85, desc: 'High-yield gravitational slingshot near a micro-singularity.' }
+    ];
+
+    const RELIC_CORES = [
+        { id: 'rel_1', name: 'Aether Prism Matrix', desc: '+45% permanent global Energy synthesis.' },
+        { id: 'rel_2', name: 'Chrono-Capacitor Shard', desc: '2.0x base manual Core Pulse output.' },
+        { id: 'rel_3', name: 'Dark Matter Alembic', desc: '+25% Dark Matter Shards harvested on Rebirth.' },
+        { id: 'rel_4', name: 'Rift Beacon Resonator', desc: '+30% Quantum Rift spawn frequency.' },
+        { id: 'rel_5', name: 'Nanite Blueprint Core', desc: '-6% construction cost across all generator tiers.' },
+        { id: 'rel_6', name: 'Helium-3 Supercooler', desc: '+0.75x maximum Thermal Resonance multiplier.' },
+        { id: 'rel_7', name: 'Tachyon Targeting Lens', desc: '+5.0% Critical Pulse chance.' },
+        { id: 'rel_8', name: 'Omega Lattice Seed', desc: '+75% permanent global Energy synthesis.' }
+    ];
+
+    const SKILL_TREE_NODES = [
+        { id: 'origin', name: 'Origin Singularity', x: 0, y: 0, baseCost: 1, costMult: 1, maxRank: 1, parents: [], desc: 'Awakens the Singularity Lattice. +150% permanent Aether synthesis.' },
+        // North Branch: Singularity Yield
+        { id: 'n_yield_1', name: 'Dark Matter Resonance', x: 0, y: -90, baseCost: 1, costMult: 1.8, maxRank: 5, parents: ['origin'], desc: '+35% global Aether synthesis per rank.' },
+        { id: 'n_yield_2', name: 'Vacuum Polarization', x: 0, y: -180, baseCost: 2, costMult: 2.0, maxRank: 5, parents: ['n_yield_1'], desc: 'Each unspent Dark Matter Shard grants an extra +8% EpS.' },
+        { id: 'n_yield_3', name: 'Mid-Tier Overclock', x: -75, y: -260, baseCost: 3, costMult: 2.2, maxRank: 4, parents: ['n_yield_2'], desc: '+50% output for Tier 5–8 generators per rank.' },
+        { id: 'n_yield_4', name: 'Galactic Filaments', x: 75, y: -260, baseCost: 4, costMult: 2.4, maxRank: 4, parents: ['n_yield_2'], desc: 'Compounding 1.25x global multiplier per rank.' },
+        { id: 'n_yield_5', name: 'Endgame Singularity', x: 0, y: -345, baseCost: 6, costMult: 2.5, maxRank: 4, parents: ['n_yield_3', 'n_yield_4'], desc: '+100% output for Tier 9–12 generators per rank.' },
+        { id: 'n_yield_apex', name: 'Omega Cosmogenesis', x: 0, y: -440, baseCost: 15, costMult: 3.0, maxRank: 3, parents: ['n_yield_5'], desc: 'APEX: Triples (3.0x) all Aether synthesis per rank.' },
+        // East Branch: Chronos Automation
+        { id: 'e_auto_1', name: 'Modular Fabrication', x: 95, y: 0, baseCost: 1, costMult: 1.8, maxRank: 5, parents: ['origin'], desc: '-4% generator construction cost per rank.' },
+        { id: 'e_auto_2', name: 'Chronos Clockwork', x: 190, y: 0, baseCost: 2, costMult: 2.0, maxRank: 5, parents: ['e_auto_1'], desc: '+8% reactor tick speed multiplier per rank.' },
+        { id: 'e_auto_3', name: 'Pre-Seeded Core', x: 275, y: -70, baseCost: 3, costMult: 2.2, maxRank: 3, parents: ['e_auto_2'], desc: 'Start every Rebirth with +10 Capacitors & +5 Coils per rank.' },
+        { id: 'e_auto_4', name: 'Autonomous Lab AI', x: 275, y: 70, baseCost: 5, costMult: 1, maxRank: 1, parents: ['e_auto_2'], desc: 'Automatically researches affordable Tech Lab upgrades.' },
+        { id: 'e_auto_5', name: 'Self-Replicating Drones', x: 365, y: 0, baseCost: 8, costMult: 1, maxRank: 1, parents: ['e_auto_3', 'e_auto_4'], desc: 'Automatically constructs your cheapest generator every second.' },
+        { id: 'e_auto_apex', name: 'Perpetuum Singularity', x: 460, y: 0, baseCost: 18, costMult: 3.0, maxRank: 2, parents: ['e_auto_5'], desc: 'APEX: Passively generates 2% of pending Rebirth Shards per minute.' },
+        // South Branch: Quantum Pulse
+        { id: 's_pulse_1', name: 'Kinetic Capacitor', x: 0, y: 90, baseCost: 1, costMult: 1.8, maxRank: 5, parents: ['origin'], desc: '+60% manual Core Pulse yield per rank.' },
+        { id: 's_pulse_2', name: 'Thermal Superconductor', x: 0, y: 180, baseCost: 2, costMult: 2.0, maxRank: 5, parents: ['s_pulse_1'], desc: '+0.50x max Thermal Resonance multiplier per rank.' },
+        { id: 's_pulse_3', name: 'Neural Link Coupling', x: -75, y: 260, baseCost: 3, costMult: 2.2, maxRank: 4, parents: ['s_pulse_2'], desc: 'Adds +2.5% of total EpS to every Core Pulse per rank.' },
+        { id: 's_pulse_4', name: 'Autonomous Pulse Array', x: 75, y: 260, baseCost: 3, costMult: 2.2, maxRank: 5, parents: ['s_pulse_2'], desc: 'Automatically pulses the Quantum Core +2 times/sec per rank.' },
+        { id: 's_pulse_5', name: 'Hyper-Crit Matrix', x: 0, y: 345, baseCost: 5, costMult: 2.4, maxRank: 4, parents: ['s_pulse_3', 's_pulse_4'], desc: '+3x Critical Pulse damage multiplier per rank.' },
+        { id: 's_pulse_apex', name: 'Eternal Plasma Core', x: 0, y: 440, baseCost: 14, costMult: 1, maxRank: 1, parents: ['s_pulse_5'], desc: 'APEX: Doubles Crit chance (10%) & locks minimum Thermal Heat at 50%.' },
+        // West Branch: Anomaly Harvest
+        { id: 'w_anom_1', name: 'Rift Radar Array', x: -95, y: 0, baseCost: 1, costMult: 1.8, maxRank: 4, parents: ['origin'], desc: '+12% Quantum Rift spawn frequency per rank.' },
+        { id: 'w_anom_2', name: 'Dimensional Echoes', x: -190, y: 0, baseCost: 2, costMult: 2.0, maxRank: 5, parents: ['w_anom_1'], desc: '+4% global EpS per 100 total generators owned per rank.' },
+        { id: 'w_anom_3', name: 'Aether Siphon Lens', x: -275, y: -70, baseCost: 3, costMult: 2.2, maxRank: 4, parents: ['w_anom_2'], desc: '+40% Quantum Rift instant energy & surge duration per rank.' },
+        { id: 'w_anom_4', name: 'Dark Matter Alchemy', x: -275, y: 70, baseCost: 4, costMult: 2.4, maxRank: 5, parents: ['w_anom_2'], desc: '+20% Dark Matter Shards gained on Rebirth per rank.' },
+        { id: 'w_anom_5', name: 'Milestone Resonance', x: -365, y: 0, baseCost: 6, costMult: 2.5, maxRank: 4, parents: ['w_anom_3', 'w_anom_4'], desc: 'Boosts generator milestone multipliers from 2.0x to +0.125x per rank.' },
+        { id: 'w_anom_apex', name: 'Void Harvester', x: -460, y: 0, baseCost: 16, costMult: 2.8, maxRank: 2, parents: ['w_anom_5'], desc: 'APEX: +50% Dark Matter Shards earned on every Singularity Rebirth.' },
+        // Diagonal Synergy Nodes
+        { id: 'd_ne_1', name: 'Overdrive Cooling', x: 135, y: -135, baseCost: 3, costMult: 2.1, maxRank: 4, parents: ['n_yield_1', 'e_auto_1'], desc: '-8% Overdrive ability cooldowns per rank.' },
+        { id: 'd_ne_2', name: 'Harmonic Compounding', x: 220, y: -220, baseCost: 5, costMult: 2.4, maxRank: 3, parents: ['d_ne_1'], desc: 'Achievements grant an extra +1.5% EpS each per rank.' },
+        { id: 'd_se_1', name: 'Sustained Surge', x: 135, y: 135, baseCost: 3, costMult: 2.1, maxRank: 4, parents: ['s_pulse_1', 'e_auto_1'], desc: '+2.5s duration for Plasma Surge & Auto-Cascade per rank.' },
+        { id: 'd_se_2', name: 'Temporal Capacitor', x: 220, y: 220, baseCost: 5, costMult: 2.4, maxRank: 3, parents: ['d_se_1'], desc: '+30s bonus EpS yield on Chronos Warp per rank.' },
+        { id: 'd_sw_1', name: 'Rift Resonance Coil', x: -135, y: 135, baseCost: 3, costMult: 2.1, maxRank: 4, parents: ['s_pulse_1', 'w_anom_1'], desc: '+1.5% chance per manual pulse to trigger a mini-rift burst.' },
+        { id: 'd_sw_2', name: 'Zero-Point Singularity', x: -220, y: 220, baseCost: 6, costMult: 2.5, maxRank: 3, parents: ['d_sw_1'], desc: 'Compounding 1.35x global synthesis multiplier per rank.' },
+        { id: 'd_nw_1', name: 'Relic Amplification', x: -135, y: -135, baseCost: 3, costMult: 2.1, maxRank: 4, parents: ['n_yield_1', 'w_anom_1'], desc: '+25% effectiveness of Relic Cores per rank.' },
+        { id: 'd_nw_2', name: 'Sub-Space Thrusters', x: -220, y: -220, baseCost: 5, costMult: 2.3, maxRank: 4, parents: ['d_nw_1'], desc: '-10% Fleet Expedition travel time per rank.' }
+    ];
+
+    const ACHIEVEMENTS = [
+        { id: 'a_1', name: 'First Spark', desc: 'Pulse the Quantum Core 1 time.', check: s => s.totalClicks >= 1 },
+        { id: 'a_2', name: 'Kinetic Operator', desc: 'Pulse the Quantum Core 100 times.', check: s => s.totalClicks >= 100 },
+        { id: 'a_3', name: 'Plasma Overloader', desc: 'Pulse the Quantum Core 1,000 times.', check: s => s.totalClicks >= 1000 },
+        { id: 'a_4', name: 'Vacuum Tapper', desc: 'Own 1 Zero-Point Capacitor.', check: s => s.genOwned[0] >= 1 },
+        { id: 'a_5', name: 'Capacitor Array', desc: 'Own 50 Zero-Point Capacitors.', check: s => s.genOwned[0] >= 50 },
+        { id: 'a_6', name: 'Fusion Ignition', desc: 'Own 1 Tokamak Fusion Torus.', check: s => s.genOwned[2] >= 1 },
+        { id: 'a_7', name: 'Antimatter Containment', desc: 'Own 1 Antimatter Penning Trap.', check: s => s.genOwned[3] >= 1 },
+        { id: 'a_8', name: 'Stellar Engineer', desc: 'Own 1 Dyson Swarm Node.', check: s => s.genOwned[7] >= 1 },
+        { id: 'a_9', name: 'Event Horizon Architect', desc: 'Own 1 Kerr Black Hole Rig.', check: s => s.genOwned[9] >= 1 },
+        { id: 'a_10', name: 'Megastructure Grid', desc: 'Own 250 total generators.', check: s => s.genOwned.reduce((a, b) => a + b, 0) >= 250 },
+        { id: 'a_11', name: 'Planetary Grid', desc: 'Own 1,000 total generators.', check: s => s.genOwned.reduce((a, b) => a + b, 0) >= 1000 },
+        { id: 'a_12', name: 'Kilowatt Milestone', desc: 'Synthesize 1,000 total Aether Energy.', check: s => s.totalEnergyAllTime >= 1e3 },
+        { id: 'a_13', name: 'Megawatt Milestone', desc: 'Synthesize 1.00 M total Aether Energy.', check: s => s.totalEnergyAllTime >= 1e6 },
+        { id: 'a_14', name: 'Gigawatt Milestone', desc: 'Synthesize 1.00 B total Aether Energy.', check: s => s.totalEnergyAllTime >= 1e9 },
+        { id: 'a_15', name: 'Terawatt Milestone', desc: 'Synthesize 1.00 T total Aether Energy.', check: s => s.totalEnergyAllTime >= 1e12 },
+        { id: 'a_16', name: 'First Collapse', desc: 'Complete 1 Singularity Rebirth.', check: s => s.rebirthCount >= 1 },
+        { id: 'a_17', name: 'Singularity Veteran', desc: 'Complete 5 Singularity Rebirths.', check: s => s.rebirthCount >= 5 },
+        { id: 'a_18', name: 'Relic Hunter', desc: 'Recover at least 1 Relic Core.', check: s => Object.keys(s.unlockedRelics).length >= 1 }
+    ];
+
+    const SAVE_KEY = 'aether_core_save_v3';
+
+    let state = {
+        energy: 0,
+        runEnergy: 0,
+        totalEnergyAllTime: 0,
+        darkMatterShards: 0,
+        totalShardsEarned: 0,
+        rebirthCount: 0,
+        totalClicks: 0,
+        overclockHeat: 0,
+        anomalySurgeTimer: 0,
+        playTimeSec: 0,
+        masteryXp: 0,
+        directiveIndex: 0,
+        tutorialCompleted: false,
+        genOwned: new Array(GENERATORS.length).fill(0),
+        purchasedUpgrades: {},
+        skillRanks: {},
+        unlockedAchievements: {},
+        unlockedRelics: {},
+        activeExpedition: null,
+        abilities: {
+            surge: { active: 0, cd: 0 },
+            warp: { active: 0, cd: 0 },
+            cascade: { active: 0, cd: 0 }
+        },
+        lastSavedAt: Date.now()
+    };
+
+    function getSkillRank(id) {
+        return state.skillRanks[id] || 0;
+    }
+
+    function isSkillNodeAvailable(node) {
+        if (node.parents.length === 0) return true;
+        return node.parents.some(pid => getSkillRank(pid) > 0);
+    }
+
+    function getSkillNodeCost(node) {
+        const r = getSkillRank(node.id);
+        return Math.floor(node.baseCost * Math.pow(node.costMult, r));
+    }
+
+    // ============================================================================
+    // 4. CORE MATHEMATICAL FORMULAS (MILESTONES, MULTIPLIERS & REBIRTH SHARDS)
+    // ============================================================================
+    function getGeneratorCost(genIdx, count = 1) {
+        const g = GENERATORS[genIdx];
+        const owned = state.genOwned[genIdx];
+        const relicDisc = state.unlockedRelics['rel_5'] ? 0.06 : 0;
+        const costDiscount = Math.max(0.40, 1 - getSkillRank('e_auto_1') * 0.04 - relicDisc);
+        const growth = 1.15;
+
+        if (count === 1) {
+            return Math.floor(g.baseCost * Math.pow(growth, owned) * costDiscount);
+        }
+        // Geometric series sum for bulk buying
+        const first = g.baseCost * Math.pow(growth, owned) * costDiscount;
+        return Math.floor(first * (Math.pow(growth, count) - 1) / (growth - 1));
+    }
+
+    function getMaxAffordableGenCount(genIdx) {
+        const g = GENERATORS[genIdx];
+        const owned = state.genOwned[genIdx];
+        const relicDisc = state.unlockedRelics['rel_5'] ? 0.06 : 0;
+        const costDiscount = Math.max(0.40, 1 - getSkillRank('e_auto_1') * 0.04 - relicDisc);
+        const growth = 1.15;
+        const first = g.baseCost * Math.pow(growth, owned) * costDiscount;
+        if (state.energy < first) return 0;
+        const n = Math.floor(Math.log((state.energy * (growth - 1)) / first + 1) / Math.log(growth));
+        return Math.max(1, n);
+    }
+
+    function getGeneratorMilestoneMult(owned) {
+        const thresholds = [25, 50, 100, 150, 200, 300, 400, 500];
+        const perStep = 2.0 + getSkillRank('w_anom_5') * 0.125;
+        let mult = 1;
+        for (const t of thresholds) {
+            if (owned >= t) mult *= perStep;
+        }
+        return mult;
+    }
+
+    function getGeneratorSingleEps(genIdx) {
+        const g = GENERATORS[genIdx];
+        let mult = getGeneratorMilestoneMult(state.genOwned[genIdx]);
+
+        // Tech Lab specific generator upgrades
+        if (state.purchasedUpgrades[`u_g_${genIdx}_a`]) mult *= 2;
+        if (state.purchasedUpgrades[`u_g_${genIdx}_b`]) mult *= 2;
+        if (state.purchasedUpgrades[`u_g_${genIdx}_c`]) mult *= 3;
+
+        // Rebirth Skill Tree tier-specific bonuses
+        if (genIdx >= 4 && genIdx <= 7) {
+            mult *= (1 + getSkillRank('n_yield_3') * 0.50);
+        }
+        if (genIdx >= 8 && genIdx <= 11) {
+            mult *= (1 + getSkillRank('n_yield_5') * 1.00);
+        }
+
+        return g.baseEps * mult;
+    }
+
+    function getMaxOverclockMult() {
+        let bonus = 0;
+        if (state.purchasedUpgrades['u_oc_1']) bonus += 0.75;
+        if (state.purchasedUpgrades['u_oc_2']) bonus += 1.0;
+        if (state.purchasedUpgrades['u_oc_3']) bonus += 1.5;
+        if (state.unlockedRelics['rel_6']) bonus += 0.75;
+        bonus += getSkillRank('s_pulse_2') * 0.5;
+        return 2.0 + bonus;
+    }
+
+    function getCurrentOverclockMult() {
+        const maxM = getMaxOverclockMult();
+        return 1.0 + (state.overclockHeat / 100) * (maxM - 1.0);
+    }
+
+    function getGlobalMultiplier() {
+        let mult = 1.0;
+        const relicScale = 1 + getSkillRank('d_nw_1') * 0.25;
+
+        // 1. Origin Singularity (+150%)
+        if (getSkillRank('origin') > 0) mult *= 2.5;
+
+        // 2. Dark Matter Shards base bonus (+12% per shard + Vacuum Polarization skill)
+        const shardBonusPer = 0.12 + getSkillRank('n_yield_2') * 0.08;
+        mult *= (1 + state.darkMatterShards * shardBonusPer);
+
+        // 3. Dark Matter Resonance (+35% per rank)
+        mult *= (1 + getSkillRank('n_yield_1') * 0.35);
+
+        // 4. Galactic Filaments (compounding 1.25x per rank)
+        const galRank = getSkillRank('n_yield_4');
+        if (galRank > 0) mult *= Math.pow(1.25, galRank);
+
+        // 5. Apex Omega Cosmogenesis (3x per rank)
+        const apexRank = getSkillRank('n_yield_apex');
+        if (apexRank > 0) mult *= Math.pow(3, apexRank);
+
+        // 5b. Zero-Point Singularity diagonal synergy (1.35x per rank)
+        const zpRank = getSkillRank('d_sw_2');
+        if (zpRank > 0) mult *= Math.pow(1.35, zpRank);
+
+        // 6. Dimensional Echoes (+4% per 100 total buildings per rank)
+        const totalBuildings = state.genOwned.reduce((a, b) => a + b, 0);
+        const echoRank = getSkillRank('w_anom_2');
+        if (echoRank > 0) {
+            mult *= (1 + Math.floor(totalBuildings / 100) * 0.04 * echoRank);
+        }
+
+        // 7. Achievements (+4% per unlocked achievement + Harmonic Compounding synergy)
+        const achCount = Object.keys(state.unlockedAchievements).length;
+        const achBonusPer = 0.04 + getSkillRank('d_ne_2') * 0.015;
+        mult *= (1 + achCount * achBonusPer);
+
+        // 7b. Relic Core Multipliers
+        if (state.unlockedRelics['rel_1']) mult *= (1 + 0.45 * relicScale);
+        if (state.unlockedRelics['rel_8']) mult *= (1 + 0.75 * relicScale);
+
+        // 7c. Operator Mastery Level Bonus (+6% per Mastery Level)
+        const mastery = getMasteryInfo();
+        mult *= (1 + mastery.bonusPct / 100);
+
+        // 8. Thermal Resonance Overclock
+        mult *= getCurrentOverclockMult();
+
+        // 9. Quantum Anomaly Surge (2.0x) & Rebalanced Plasma Boost Ability (1.65x)
+        if (state.anomalySurgeTimer > 0) mult *= 2.0;
+        if (state.abilities && state.abilities.surge.active > 0) mult *= 1.65;
+
+        return mult;
+    }
+
+    function getGeneratorSingleEps(genIdx) {
+        const g = GENERATORS[genIdx];
+        let mult = getGeneratorMilestoneMult(state.genOwned[genIdx]);
+
+        // Tech Lab specific generator upgrades
+        if (state.purchasedUpgrades[`u_g_${genIdx}_a`]) mult *= 2;
+        if (state.purchasedUpgrades[`u_g_${genIdx}_b`]) mult *= 2;
+        if (state.purchasedUpgrades[`u_g_${genIdx}_c`]) mult *= 3;
+
+        // Rebirth Skill Tree tier-specific bonuses
+        if (genIdx >= 4 && genIdx <= 7) {
+            mult *= (1 + getSkillRank('n_yield_3') * 0.50);
+        }
+        if (genIdx >= 8 && genIdx <= 11) {
+            mult *= (1 + getSkillRank('n_yield_5') * 1.00);
+        }
+
+        return g.baseEps * mult;
+    }
+
+    function getMaxOverclockMult() {
+        let bonus = 0;
+        if (state.purchasedUpgrades['u_oc_1']) bonus += 0.75;
+        if (state.purchasedUpgrades['u_oc_2']) bonus += 1.0;
+        if (state.purchasedUpgrades['u_oc_3']) bonus += 1.5;
+        if (state.unlockedRelics['rel_6']) bonus += 0.75;
+        bonus += getSkillRank('s_pulse_2') * 0.5;
+        return 2.0 + bonus;
+    }
+
+    function getCurrentOverclockMult() {
+        const maxM = getMaxOverclockMult();
+        return 1.0 + (state.overclockHeat / 100) * (maxM - 1.0);
+    }
+
+    function getGlobalMultiplier() {
+        let mult = 1.0;
+        const relicScale = 1 + getSkillRank('d_nw_1') * 0.25;
+
+        // 1. Origin Singularity (+150%)
+        if (getSkillRank('origin') > 0) mult *= 2.5;
+
+        // 2. Dark Matter Shards base bonus (+12% per shard + Vacuum Polarization skill)
+        const shardBonusPer = 0.12 + getSkillRank('n_yield_2') * 0.08;
+        mult *= (1 + state.darkMatterShards * shardBonusPer);
+
+        // 3. Dark Matter Resonance (+35% per rank)
+        mult *= (1 + getSkillRank('n_yield_1') * 0.35);
+
+        // 4. Galactic Filaments (compounding 1.25x per rank)
+        const galRank = getSkillRank('n_yield_4');
+        if (galRank > 0) mult *= Math.pow(1.25, galRank);
+
+        // 5. Apex Omega Cosmogenesis (3x per rank)
+        const apexRank = getSkillRank('n_yield_apex');
+        if (apexRank > 0) mult *= Math.pow(3, apexRank);
+
+        // 5b. Zero-Point Singularity diagonal synergy (1.35x per rank)
+        const zpRank = getSkillRank('d_sw_2');
+        if (zpRank > 0) mult *= Math.pow(1.35, zpRank);
+
+        // 6. Dimensional Echoes (+4% per 100 total buildings per rank)
+        const totalBuildings = state.genOwned.reduce((a, b) => a + b, 0);
+        const echoRank = getSkillRank('w_anom_2');
+        if (echoRank > 0) {
+            mult *= (1 + Math.floor(totalBuildings / 100) * 0.04 * echoRank);
+        }
+
+        // 7. Achievements (+4% per unlocked achievement + Harmonic Compounding synergy)
+        const achCount = Object.keys(state.unlockedAchievements).length;
+        const achBonusPer = 0.04 + getSkillRank('d_ne_2') * 0.015;
+        mult *= (1 + achCount * achBonusPer);
+
+        // 7b. Relic Core Multipliers
+        if (state.unlockedRelics['rel_1']) mult *= (1 + 0.45 * relicScale);
+        if (state.unlockedRelics['rel_8']) mult *= (1 + 0.75 * relicScale);
+
+        // 7c. Operator Mastery Level Bonus (+6% per Mastery Level)
+        const mastery = getMasteryInfo();
+        mult *= (1 + mastery.bonusPct / 100);
+
+        // 8. Thermal Resonance Overclock
+        mult *= getCurrentOverclockMult();
+
+        // 9. Quantum Anomaly Surge (2.5x) & Active Plasma Surge Ability (3.0x)
+        if (state.anomalySurgeTimer > 0) mult *= 2.5;
+        if (state.abilities && state.abilities.surge.active > 0) mult *= 3.0;
+
+        return mult;
+    }
+
+    function getTotalEps() {
+        let raw = 0;
+        for (let i = 0; i < GENERATORS.length; i++) {
+            raw += getGeneratorSingleEps(i) * state.genOwned[i];
+        }
+        const tickSpeedMult = 1 + getSkillRank('e_auto_2') * 0.08;
+        return raw * getGlobalMultiplier() * tickSpeedMult;
+    }
+
+    function getEnergyPerClick() {
+        let base = 1;
+        if (state.purchasedUpgrades['u_click_1']) base *= 2;
+        if (state.purchasedUpgrades['u_click_4']) base *= 3;
+        if (state.unlockedRelics['rel_2']) {
+            base *= (2 + getSkillRank('d_nw_1') * 0.25);
+        }
+        base *= (1 + getSkillRank('s_pulse_1') * 0.60);
+
+        // Percentage of EpS added to manual clicks
+        let epsPct = 0;
+        if (state.purchasedUpgrades['u_click_2']) epsPct += 0.015;
+        if (state.purchasedUpgrades['u_click_3']) epsPct += 0.035;
+        if (state.purchasedUpgrades['u_click_4']) epsPct += 0.05;
+        if (state.purchasedUpgrades['u_click_5']) epsPct += 0.10;
+        epsPct += getSkillRank('s_pulse_3') * 0.025;
+
+        const epsContribution = getTotalEps() * epsPct;
+        return (base * getGlobalMultiplier()) + epsContribution;
+    }
+
+    // Dynamic Rebirth Scaling: Base requirement starts at 250M and scales exponentially
+    // with both rebirth count and accumulated permanent Dark Matter Shards & Skill Nodes.
+    function getRebirthEnergyScale() {
+        const unlockedSkillLevels = Object.values(state.skillRanks || {}).reduce((a, b) => a + b, 0);
+        const rebirthGrowth = Math.pow(3.2, state.rebirthCount);
+        const bonusGrowth = 1 + (state.totalShardsEarned * 0.45) + (unlockedSkillLevels * 0.25);
+        return 2.5e8 * rebirthGrowth * bonusGrowth;
+    }
+
+    function getShardAlchemyMultiplier() {
+        const relicShardMult = state.unlockedRelics['rel_3'] ? 0.25 : 0;
+        return 1 + getSkillRank('w_anom_4') * 0.20 + getSkillRank('w_anom_apex') * 0.50 + relicShardMult;
+    }
+
+    // Singularity Rebirth Formula: Shards scale on 2.4th root of (Run Energy / Scaled Threshold)
+    function calculatePendingShards() {
+        const reqScale = getRebirthEnergyScale();
+        if (state.runEnergy < reqScale) return 0;
+        const rawUnits = Math.pow(state.runEnergy / reqScale, 1 / 2.4);
+        return Math.max(1, Math.floor(rawUnits * getShardAlchemyMultiplier()));
+    }
+
+    function getNextShardEnergyRequirement() {
+        const reqScale = getRebirthEnergyScale();
+        if (state.runEnergy < reqScale) return reqScale;
+        const pending = calculatePendingShards();
+        const targetShards = pending + 1;
+        const requiredUnits = targetShards / getShardAlchemyMultiplier();
+        return reqScale * Math.pow(requiredUnits, 2.4);
+    }
+
+    // ============================================================================
+    // 5. USER INTERACTIONS: CORE PULSING, ABILITIES, EXPEDITIONS, GENERATORS & REBIRTH
+    // ============================================================================
+    const vortexCanvas = document.getElementById('core-vortex-canvas');
+    const vortexCtx = vortexCanvas ? vortexCanvas.getContext('2d') : null;
+    let vortexParticles = Array.from({ length: 46 }, () => ({
+        angle: Math.random() * Math.PI * 2,
+        radius: 65 + Math.random() * 95,
+        speed: 0.4 + Math.random() * 0.9,
+        size: 1.2 + Math.random() * 2.2,
+        alpha: 0.25 + Math.random() * 0.55
+    }));
+    let pulseShockwaves = [];
+
+    function updateAndRenderCoreVortex(dt) {
+        if (!vortexCanvas || !vortexCtx) return;
+        const rect = vortexCanvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        if (vortexCanvas.width !== Math.floor(rect.width) || vortexCanvas.height !== Math.floor(rect.height)) {
+            vortexCanvas.width = Math.floor(rect.width);
+            vortexCanvas.height = Math.floor(rect.height);
+        }
+        const w = vortexCanvas.width;
+        const h = vortexCanvas.height;
+        const cx = w * 0.5;
+        const cy = h * 0.43;
+
+        vortexCtx.clearRect(0, 0, w, h);
+
+        const speedMult = 1 + (state.overclockHeat / 100) * 2.6 + (state.abilities.surge.active > 0 ? 1.5 : 0);
+        for (const p of vortexParticles) {
+            p.angle += p.speed * speedMult * dt;
+            const px = cx + Math.cos(p.angle) * p.radius;
+            const py = cy + Math.sin(p.angle) * p.radius;
+            vortexCtx.fillStyle = `rgba(52, 211, 153, ${p.alpha})`;
+            vortexCtx.beginPath();
+            vortexCtx.arc(px, py, p.size, 0, Math.PI * 2);
+            vortexCtx.fill();
+        }
+
+        // Orbiting Reactor Drones representing owned generator tiers
+        const activeTiers = state.genOwned.filter(c => c > 0).length;
+        for (let d = 0; d < activeTiers; d++) {
+            const orbitR = 112 + (d % 3) * 14;
+            const ang = (performance.now() * 0.0008 * (d % 2 === 0 ? 1 : -1)) + d * ((Math.PI * 2) / Math.max(1, activeTiers));
+            const dx = cx + Math.cos(ang) * orbitR;
+            const dy = cy + Math.sin(ang) * orbitR;
+            vortexCtx.fillStyle = '#a7f3d0';
+            vortexCtx.beginPath();
+            vortexCtx.arc(dx, dy, 2.8, 0, Math.PI * 2);
+            vortexCtx.fill();
+        }
+
+        // Expanding shockwaves on manual core pulse
+        for (let i = pulseShockwaves.length - 1; i >= 0; i--) {
+            const sw = pulseShockwaves[i];
+            sw.r += 190 * dt;
+            sw.alpha -= 1.6 * dt;
+            if (sw.alpha <= 0) {
+                pulseShockwaves.splice(i, 1);
+                continue;
+            }
+            vortexCtx.strokeStyle = `rgba(16, 185, 129, ${sw.alpha})`;
+            vortexCtx.lineWidth = 2;
+            vortexCtx.beginPath();
+            vortexCtx.arc(cx, cy, sw.r, 0, Math.PI * 2);
+            vortexCtx.stroke();
+        }
+    }
+
+    function activateAbility(key) {
+        if (!areAbilitiesUnlocked()) {
+            showToast('Reach 1.50 K Aether Energy to unlock Reactor Protocols.');
+            return;
+        }
+        if (!state.abilities) {
+            state.abilities = { surge: { active: 0, cd: 0 }, warp: { active: 0, cd: 0 }, cascade: { active: 0, cd: 0 } };
+        }
+        const ab = state.abilities[key];
+        if (!ab || ab.cd > 0) return;
+
+        const cdMult = Math.max(0.55, 1 - getSkillRank('d_ne_1') * 0.08);
+        const bonusDur = getSkillRank('d_se_1') * 2.0;
+        addMasteryXp(10);
+
+        if (key === 'surge') {
+            ab.active = 12 + bonusDur;
+            ab.cd = Math.round(90 * cdMult);
+            qAudio.playAscend();
+            showToast(`PLASMA BOOST ENGAGED: +65% Aether Output for ${ab.active.toFixed(0)}s!`);
+        } else if (key === 'warp') {
+            const warpSec = 20 + getSkillRank('d_se_2') * 10;
+            const gain = Math.max(30, getTotalEps() * warpSec);
+            state.energy += gain;
+            state.runEnergy += gain;
+            state.totalEnergyAllTime += gain;
+            ab.cd = Math.round(120 * cdMult);
+            qAudio.playAscend();
+            showToast(`FLUX SIPHON: Harvested +${fmt(gain)} Aether (${warpSec}s of EpS)!`);
+        } else if (key === 'cascade') {
+            ab.active = 10 + bonusDur;
+            ab.cd = Math.round(85 * cdMult);
+            qAudio.playAscend();
+            showToast(`PULSE ASSIST ENGAGED: 8 Auto-Pulses/sec for ${ab.active.toFixed(0)}s!`);
+        }
+    }
+
+    function startExpedition(expId) {
+        if (!isFleetUnlocked() || state.activeExpedition) return;
+        const mission = EXPEDITION_MISSIONS.find(m => m.id === expId);
+        if (!mission) return;
+        const speedMult = Math.max(0.4, 1 - getSkillRank('d_nw_2') * 0.10);
+        const dur = Math.max(8, Math.round(mission.duration * speedMult));
+        state.activeExpedition = { id: expId, remaining: dur, total: dur };
+        addMasteryXp(20);
+        qAudio.playPurchase();
+        renderExpeditions();
+        showToast(`Dispatched probe fleet: ${mission.name} (${dur}s).`);
+    }
+
+    function handleCoreClick(e, isAuto = false) {
+        const apexPulse = getSkillRank('s_pulse_apex') > 0;
+        const relicCrit = state.unlockedRelics['rel_7'] ? 0.05 : 0;
+        const critChance = (apexPulse ? 0.10 : 0.05) + relicCrit;
+        const critMult = 5 + getSkillRank('s_pulse_5') * 3;
+        const isCrit = Math.random() < critChance;
+
+        if (!isAuto) {
+            pulseComboCount = Math.min(50, pulseComboCount + 1);
+            pulseComboDecayTimer = 2.2;
+        }
+        const comboMult = 1 + Math.floor(pulseComboCount / 5) * 0.10;
+
+        let gain = getEnergyPerClick() * (isCrit ? critMult : 1) * comboMult;
+        state.energy += gain;
+        state.runEnergy += gain;
+        state.totalEnergyAllTime += gain;
+
+        if (!isAuto) {
+            state.totalClicks++;
+            addMasteryXp(1);
+            state.overclockHeat = Math.min(100, state.overclockHeat + 4.8);
+            qAudio.playPulse(state.overclockHeat / 100, isCrit);
+            pulseShockwaves.push({ r: 58, alpha: 0.75 });
+
+            // Rift Resonance Coil diagonal skill chance for mini-rift energy burst
+            const riftChance = getSkillRank('d_sw_1') * 0.015;
+            if (riftChance > 0 && Math.random() < riftChance) {
+                const miniRift = Math.max(15, getTotalEps() * 8);
+                state.energy += miniRift;
+                state.runEnergy += miniRift;
+                state.totalEnergyAllTime += miniRift;
+            }
+
+            if (e && e.clientX) {
+                spawnFloatingYield(e.clientX, e.clientY, `+${fmt(gain)}`, isCrit);
+            }
+        }
+    }
+
+    function spawnFloatingYield(x, y, text, isCrit = false) {
+        const el = document.createElement('div');
+        el.className = `float-yield ${isCrit ? 'text-emerald-300 text-base sm:text-lg' : 'text-zinc-100 text-xs sm:text-sm'}`;
+        el.style.left = (x + (Math.random() - 0.5) * 26) + 'px';
+        el.style.top = (y - 12) + 'px';
+        el.textContent = isCrit ? `CRIT ${text}` : text;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 850);
+    }
+
+    function setBuyAmount(mode) {
+        buyMode = mode;
+        [1, 10, 100, 'max'].forEach(m => {
+            const btn = document.getElementById(`buy-${m}`);
+            if (m === mode) {
+                btn.className = 'px-2 py-1 rounded-lg bg-emerald-500 text-zinc-950 font-bold cursor-pointer';
+            } else {
+                btn.className = 'px-2 py-1 rounded-lg text-zinc-400 hover:text-white cursor-pointer';
+            }
+        });
+        renderGenerators();
+    }
+
+    function buyGenerator(genIdx) {
+        const count = buyMode === 'max' ? getMaxAffordableGenCount(genIdx) : buyMode;
+        if (count <= 0) return;
+        const cost = getGeneratorCost(genIdx, count);
+        if (state.energy >= cost) {
+            state.energy -= cost;
+            state.genOwned[genIdx] += count;
+            addMasteryXp(Math.min(25, count * 2));
+            qAudio.playPurchase();
+            renderGenerators();
+            renderUpgrades();
+        }
+    }
+
+    function buyUpgrade(upgradeId) {
+        const upg = TECH_UPGRADES.find(u => u.id === upgradeId);
+        if (!upg || state.purchasedUpgrades[upgradeId]) return;
+        if (state.energy >= upg.cost) {
+            state.energy -= upg.cost;
+            state.purchasedUpgrades[upgradeId] = true;
+            addMasteryXp(12);
+            qAudio.playPurchase();
+            renderUpgrades();
+            renderGenerators();
+        }
+    }
+
+    function buyAllUpgrades() {
+        let boughtAny = false;
+        const sorted = [...TECH_UPGRADES].sort((a, b) => a.cost - b.cost);
+        for (const u of sorted) {
+            if (!state.purchasedUpgrades[u.id] && isUpgradeUnlocked(u) && state.energy >= u.cost) {
+                state.energy -= u.cost;
+                state.purchasedUpgrades[u.id] = true;
+                boughtAny = true;
+            }
+        }
+        if (boughtAny) {
+            qAudio.playPurchase();
+            renderUpgrades();
+            renderGenerators();
+            showToast('Researched all affordable Tech Lab upgrades.');
+        }
+    }
+
+    function triggerSingularityRebirth() {
+        const pending = calculatePendingShards();
+        if (pending <= 0) {
+            showToast(`Reach ${fmt(getRebirthEnergyScale())} Run Energy to collapse the core into Dark Matter Shards.`);
+            return;
+        }
+
+        const wasFirstRebirth = !isSkillTreeUnlocked();
+        state.darkMatterShards += pending;
+        state.totalShardsEarned += pending;
+        state.rebirthCount++;
+        addMasteryXp(150);
+
+        // Reset run progress while preserving Dark Matter Shards, Skill Tree & Achievements
+        state.energy = 0;
+        state.runEnergy = 0;
+        state.overclockHeat = 0;
+        state.anomalySurgeTimer = 0;
+        state.purchasedUpgrades = {};
+        state.genOwned = new Array(GENERATORS.length).fill(0);
+
+        // Apply Pre-Seeded Reactor Core skill bonus
+        const preSeed = getSkillRank('e_auto_3');
+        if (preSeed > 0) {
+            state.genOwned[0] = preSeed * 10;
+            state.genOwned[1] = preSeed * 5;
+        }
+
+        qAudio.playAscend();
+        saveGame();
+        renderAll();
+        if (wasFirstRebirth) {
+            showToast(`CONSTELLATION SKILL TREE UNLOCKED! Harvested +${fmt(pending, 0)} Dark Matter Shards.`, 5000);
+        } else {
+            showToast(`SINGULARITY COLLAPSE COMPLETE! Harvested +${fmt(pending, 0)} Dark Matter Shards.`);
+        }
+    }
+
+    function purchaseSelectedSkillNode() {
+        const node = SKILL_TREE_NODES.find(n => n.id === selectedSkillId);
+        if (!node) return;
+        const rank = getSkillRank(node.id);
+        const cost = getSkillNodeCost(node);
+        if (rank >= node.maxRank || !isSkillNodeAvailable(node) || state.darkMatterShards < cost) return;
+
+        state.darkMatterShards -= cost;
+        state.skillRanks[node.id] = rank + 1;
+        addMasteryXp(35);
+        qAudio.playPurchase();
+        updateNodeInspector();
+        renderGenerators();
+        saveGame();
+        showToast(`Upgraded ${node.name} to Rank ${rank + 1}/${node.maxRank}`);
+    }
+
+    // ============================================================================
+    // 6. INTERACTIVE CONSTELLATION SKILL TREE CANVAS (PAN, ZOOM & INSPECT)
+    // ============================================================================
+    const treeCanvas = document.getElementById('skill-tree-canvas');
+    const treeCtx = treeCanvas.getContext('2d');
+    let treeCam = { x: 0, y: 0, zoom: 0.72, dragging: false, lastX: 0, lastY: 0, moved: false };
+    let hoveredSkillId = null;
+    const TREE_CAM_MIN_X = -380;
+    const TREE_CAM_MAX_X = 380;
+    const TREE_CAM_MIN_Y = -360;
+    const TREE_CAM_MAX_Y = 360;
+
+    function clampTreeCamera() {
+        treeCam.x = Math.max(TREE_CAM_MIN_X, Math.min(TREE_CAM_MAX_X, treeCam.x));
+        treeCam.y = Math.max(TREE_CAM_MIN_Y, Math.min(TREE_CAM_MAX_Y, treeCam.y));
+    }
+
+    function resetTreeCamera() {
+        treeCam.x = 0;
+        treeCam.y = 0;
+        treeCam.zoom = 0.72;
+    }
+
+    function selectSkillNode(id) {
+        selectedSkillId = id;
+        updateNodeInspector();
+    }
+
+    function getSkillBranchLabel(id) {
+        if (id === 'origin') return 'CORE SINGULARITY';
+        if (id.startsWith('n_')) return 'NORTH • YIELD BRANCH';
+        if (id.startsWith('e_')) return 'EAST • AUTOMATION BRANCH';
+        if (id.startsWith('s_')) return 'SOUTH • QUANTUM PULSE';
+        if (id.startsWith('w_')) return 'WEST • ANOMALY HARVEST';
+        return 'SYNERGY • HYBRID NODE';
+    }
+
+    function updateNodeInspector() {
+        const node = SKILL_TREE_NODES.find(n => n.id === selectedSkillId) || SKILL_TREE_NODES[0];
+        const rank = getSkillRank(node.id);
+        const cost = getSkillNodeCost(node);
+        const avail = isSkillNodeAvailable(node);
+        const maxed = rank >= node.maxRank;
+
+        document.getElementById('tree-shards-val').textContent = fmt(state.darkMatterShards, 0);
+        document.getElementById('insp-node-name').textContent = node.name.toUpperCase();
+        document.getElementById('insp-node-rank').textContent = `RANK ${rank}/${node.maxRank}`;
+        document.getElementById('insp-node-desc').textContent = node.desc;
+
+        const branchEl = document.getElementById('insp-node-branch');
+        if (branchEl) branchEl.textContent = getSkillBranchLabel(node.id);
+
+        const reqEl = document.getElementById('insp-node-req');
+        if (reqEl) {
+            if (node.parents.length === 0) {
+                reqEl.textContent = 'PREREQUISITE: NONE (ROOT)';
+            } else {
+                const parentNames = node.parents
+                    .map(pid => SKILL_TREE_NODES.find(p => p.id === pid)?.name || pid)
+                    .join(' OR ');
+                reqEl.textContent = avail ? `UNLOCKED VIA: ${parentNames.toUpperCase()}` : `REQUIRES: ${parentNames.toUpperCase()}`;
+            }
+        }
+
+        const btn = document.getElementById('insp-buy-btn');
+        if (maxed) {
+            btn.textContent = 'MAXED';
+            btn.disabled = true;
+        } else if (!avail) {
+            btn.textContent = 'LOCKED';
+            btn.disabled = true;
+        } else {
+            btn.textContent = `UNLOCK (${fmt(cost, 0)} DMS)`;
+            btn.disabled = state.darkMatterShards < cost;
+        }
+    }
+
+    function renderSkillTreeCanvas() {
+        if (activeCenterTab !== 'ascension' || !isSkillTreeUnlocked()) return;
+        const rect = treeCanvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+
+        // Only update canvas buffer dimensions when CSS layout size genuinely changes
+        const targetW = Math.round(rect.width);
+        const targetH = Math.round(rect.height);
+        if (Math.abs(treeCanvas.width - targetW) > 1 || Math.abs(treeCanvas.height - targetH) > 1) {
+            treeCanvas.width = targetW;
+            treeCanvas.height = targetH;
+        }
+
+        const w = treeCanvas.width;
+        const h = treeCanvas.height;
+        treeCtx.clearRect(0, 0, w, h);
+
+        // Subtle starfield background
+        treeCtx.fillStyle = '#090b0c';
+        treeCtx.fillRect(0, 0, w, h);
+
+        clampTreeCamera();
+        treeCtx.save();
+        treeCtx.translate(w / 2 + treeCam.x, h / 2 + treeCam.y);
+        treeCtx.scale(treeCam.zoom, treeCam.zoom);
+
+        // Draw Connection Edges
+        for (const node of SKILL_TREE_NODES) {
+            for (const pid of node.parents) {
+                const parent = SKILL_TREE_NODES.find(p => p.id === pid);
+                if (!parent) continue;
+                const active = getSkillRank(parent.id) > 0;
+                const bothUnlocked = active && getSkillRank(node.id) > 0;
+
+                treeCtx.beginPath();
+                treeCtx.moveTo(parent.x, parent.y);
+                treeCtx.lineTo(node.x, node.y);
+                treeCtx.lineWidth = bothUnlocked ? 3.5 : 2;
+                treeCtx.strokeStyle = bothUnlocked
+                    ? '#10b981'
+                    : active
+                        ? 'rgba(16, 185, 129, 0.35)'
+                        : 'rgba(113, 113, 122, 0.22)';
+                treeCtx.stroke();
+            }
+        }
+
+        // Draw Constellation Nodes
+        for (const node of SKILL_TREE_NODES) {
+            const rank = getSkillRank(node.id);
+            const avail = isSkillNodeAvailable(node);
+            const isSelected = node.id === selectedSkillId;
+            const isHovered = node.id === hoveredSkillId;
+            const isApex = node.id.includes('apex') || node.id === 'origin';
+            const radius = isApex ? 22 : 16;
+
+            if (isSelected || isHovered) {
+                treeCtx.beginPath();
+                treeCtx.arc(node.x, node.y, radius + (isSelected ? 7 : 5), 0, Math.PI * 2);
+                treeCtx.strokeStyle = isSelected ? '#a7f3d0' : 'rgba(52, 211, 153, 0.65)';
+                treeCtx.lineWidth = 2;
+                treeCtx.stroke();
+            }
+
+            treeCtx.beginPath();
+            treeCtx.arc(node.x, node.y, radius, 0, Math.PI * 2);
+            if (rank >= node.maxRank) {
+                treeCtx.fillStyle = '#10b981';
+            } else if (rank > 0) {
+                treeCtx.fillStyle = '#065f46';
+            } else if (avail) {
+                treeCtx.fillStyle = '#18181b';
+            } else {
+                treeCtx.fillStyle = '#0f1113';
+            }
+            treeCtx.fill();
+
+            treeCtx.lineWidth = 2.5;
+            treeCtx.strokeStyle = rank > 0 ? '#34d399' : avail ? '#71717a' : '#27272a';
+            treeCtx.stroke();
+
+            // Rank label inside node
+            treeCtx.fillStyle = rank >= node.maxRank ? '#090b0c' : '#f4f4f5';
+            treeCtx.font = 'bold 10px "JetBrains Mono", monospace';
+            treeCtx.textAlign = 'center';
+            treeCtx.textBaseline = 'middle';
+            treeCtx.fillText(`${rank}/${node.maxRank}`, node.x, node.y);
+        }
+
+        treeCtx.restore();
+
+        // Draw crisp floating label pill for hovered or selected node
+        const labelNode = SKILL_TREE_NODES.find(n => n.id === (hoveredSkillId || selectedSkillId));
+        if (labelNode) {
+            const sx = w / 2 + treeCam.x + labelNode.x * treeCam.zoom;
+            const sy = h / 2 + treeCam.y + labelNode.y * treeCam.zoom - 26;
+            const tag = `${labelNode.name} (${getSkillRank(labelNode.id)}/${labelNode.maxRank})`;
+            treeCtx.font = 'bold 11px "JetBrains Mono", monospace';
+            const tw = treeCtx.measureText(tag).width + 16;
+            const bx = Math.max(8, Math.min(w - tw - 8, sx - tw / 2));
+            const by = Math.max(30, Math.min(h - 28, sy - 11));
+
+            treeCtx.fillStyle = 'rgba(9, 11, 12, 0.92)';
+            treeCtx.strokeStyle = 'rgba(16, 185, 129, 0.65)';
+            treeCtx.lineWidth = 1;
+            treeCtx.beginPath();
+            treeCtx.roundRect(bx, by, tw, 22, 6);
+            treeCtx.fill();
+            treeCtx.stroke();
+
+            treeCtx.fillStyle = '#a7f3d0';
+            treeCtx.textAlign = 'center';
+            treeCtx.textBaseline = 'middle';
+            treeCtx.fillText(tag, bx + tw / 2, by + 11);
+        }
+    }
+
+    treeCanvas.addEventListener('mousedown', (e) => {
+        treeCam.dragging = true;
+        treeCam.moved = false;
+        treeCam.lastX = e.clientX;
+        treeCam.lastY = e.clientY;
+    });
+
+    treeCanvas.addEventListener('mousemove', (e) => {
+        if (treeCam.dragging) return;
+        const rect = treeCanvas.getBoundingClientRect();
+        const worldX = (e.clientX - rect.left - rect.width / 2 - treeCam.x) / treeCam.zoom;
+        const worldY = (e.clientY - rect.top - rect.height / 2 - treeCam.y) / treeCam.zoom;
+        let found = null;
+        for (const node of SKILL_TREE_NODES) {
+            if (Math.hypot(worldX - node.x, worldY - node.y) <= 26) {
+                found = node.id;
+                break;
+            }
+        }
+        hoveredSkillId = found;
+        treeCanvas.style.cursor = found ? 'pointer' : 'grab';
+    });
+
+    treeCanvas.addEventListener('mouseleave', () => {
+        hoveredSkillId = null;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!treeCam.dragging) return;
+        const dx = e.clientX - treeCam.lastX;
+        const dy = e.clientY - treeCam.lastY;
+        if (Math.hypot(dx, dy) > 4) treeCam.moved = true;
+        treeCam.x += dx;
+        treeCam.y += dy;
+        clampTreeCamera();
+        treeCam.lastX = e.clientX;
+        treeCam.lastY = e.clientY;
+    });
+
+    window.addEventListener('mouseup', (e) => {
+        if (!treeCam.dragging) return;
+        treeCam.dragging = false;
+        if (!treeCam.moved) {
+            const rect = treeCanvas.getBoundingClientRect();
+            const worldX = (e.clientX - rect.left - rect.width / 2 - treeCam.x) / treeCam.zoom;
+            const worldY = (e.clientY - rect.top - rect.height / 2 - treeCam.y) / treeCam.zoom;
+            for (const node of SKILL_TREE_NODES) {
+                if (Math.hypot(worldX - node.x, worldY - node.y) <= 26) {
+                    selectSkillNode(node.id);
+                    break;
+                }
+            }
+        }
+    });
+
+    treeCanvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.12 : 0.88;
+        treeCam.zoom = Math.max(0.42, Math.min(1.45, treeCam.zoom * factor));
+    }, { passive: false });
+
+    // ============================================================================
+    // 7. QUANTUM RIFT ANOMALIES & UI RENDERING
+    // ============================================================================
+    function spawnQuantumAnomaly() {
+        const orb = document.createElement('button');
+        orb.className = 'anomaly-orb w-12 h-12 rounded-full bg-emerald-400/20 border-2 border-emerald-300 shadow-[0_0_25px_rgba(16,185,129,0.85)] flex items-center justify-center';
+        orb.style.left = (15 + Math.random() * 70) + 'vw';
+        orb.style.top = (18 + Math.random() * 62) + 'vh';
+        orb.innerHTML = `<span class="w-4 h-4 rounded-full bg-emerald-300 animate-ping"></span>`;
+        orb.title = 'Quantum Rift Anomaly — Click to Siphon!';
+
+        orb.onclick = (e) => {
+            const siphonMult = 1 + getSkillRank('w_anom_3') * 0.40;
+            const instantGain = Math.max(50, getTotalEps() * 35 * siphonMult);
+            state.energy += instantGain;
+            state.runEnergy += instantGain;
+            state.totalEnergyAllTime += instantGain;
+            state.anomalySurgeTimer = Math.round(15 * siphonMult);
+            addMasteryXp(25);
+            qAudio.playAscend();
+            spawnFloatingYield(e.clientX, e.clientY, `RIFT +${fmt(instantGain)}`, true);
+            showToast(`QUANTUM RIFT HARVESTED! +${fmt(instantGain)} Energy & 2.0x Surge (${state.anomalySurgeTimer}s)!`);
+            orb.remove();
+        };
+
+        document.body.appendChild(orb);
+        setTimeout(() => { if (orb.parentNode) orb.remove(); }, 12000);
+    }
+
+    function switchCenterTab(tab) {
+        if (tab === 'expeditions' && !isFleetUnlocked()) {
+            showToast('Synthesize 25.0 K All-Time Aether Energy to unlock the Sub-Space Fleet.');
+            return;
+        }
+        activeCenterTab = tab;
+
+        const tabs = ['research', 'ascension', 'expeditions', 'telemetry'];
+        tabs.forEach(t => {
+            const btn = document.getElementById(`ctab-${t}`);
+            const panel = document.getElementById(`cpanel-${t}`);
+            if (!btn) return;
+            if (t === tab) {
+                btn.className = 'py-2 px-1.5 rounded-xl font-display font-bold text-[11px] tracking-wider uppercase bg-emerald-500 text-zinc-950 shadow cursor-pointer transition-all';
+                if (panel) panel.classList.remove('hidden');
+            } else {
+                btn.className = 'py-2 px-1.5 rounded-xl font-display font-bold text-[11px] tracking-wider uppercase text-zinc-400 hover:text-white cursor-pointer transition-all';
+                if (panel) panel.classList.add('hidden');
+            }
+        });
+
+        if (tab === 'ascension') {
+            const unlocked = isSkillTreeUnlocked();
+            document.getElementById('skill-tree-locked-gate').classList.toggle('hidden', unlocked);
+            document.getElementById('skill-tree-unlocked-wrap').classList.toggle('hidden', !unlocked);
+            if (unlocked) updateNodeInspector();
+        } else if (tab === 'expeditions') {
+            renderExpeditions();
+        } else if (tab === 'telemetry') {
+            renderAchievements();
+        }
+    }
+
+    function isUpgradeUnlocked(u) {
+        if (u.reqType === 'clicks') return state.totalClicks >= u.reqVal;
+        if (u.reqType === 'gen') return state.genOwned[u.genId] >= u.reqVal;
+        return true;
+    }
+
+    function renderGenerators() {
+        const container = document.getElementById('generators-list');
+        if (!container) return;
+
+        // Progressive tier reveal: show owned tiers + next 2 undiscovered tiers
+        let highestOwned = -1;
+        for (let i = 0; i < GENERATORS.length; i++) {
+            if (state.genOwned[i] > 0) highestOwned = i;
+        }
+        const maxVisibleIdx = Math.min(GENERATORS.length - 1, Math.max(2, highestOwned + 2));
+
+        let html = '';
+        for (let i = 0; i <= maxVisibleIdx; i++) {
+            const g = GENERATORS[i];
+            const owned = state.genOwned[i];
+            const count = buyMode === 'max' ? Math.max(1, getMaxAffordableGenCount(i)) : buyMode;
+            const cost = getGeneratorCost(i, count);
+            const canAfford = state.energy >= cost;
+            const eachEps = getGeneratorSingleEps(i) * getGlobalMultiplier() * (1 + getSkillRank('e_auto_2') * 0.08);
+            const totalTierEps = eachEps * owned;
+
+            // Milestone progress bar toward next 2x threshold
+            const milestones = [25, 50, 100, 150, 200, 300, 400, 500];
+            const nextM = milestones.find(m => owned < m) || (Math.floor(owned / 100) + 1) * 100;
+            const prevM = milestones.filter(m => m <= owned).pop() || 0;
+            const mPct = Math.min(100, Math.max(0, ((owned - prevM) / (nextM - prevM)) * 100));
+
+            html += `
+                <button onclick="buyGenerator(${i})" class="w-full text-left p-3 rounded-2xl border transition-all cursor-pointer ${canAfford ? 'bg-zinc-900/90 hover:bg-zinc-800/95 border-emerald-500/45' : 'bg-zinc-950/75 border-zinc-800/90 opacity-75'}">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-emerald-300 border border-zinc-700">${g.code}</span>
+                            <span class="font-display font-bold text-xs sm:text-sm text-white truncate">${g.name}</span>
+                        </div>
+                        <span class="font-display font-bold text-base text-emerald-400 shrink-0">${owned}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] font-mono-tech mt-1.5">
+                        <span class="text-zinc-400">+${fmt(eachEps)}/s ea • <span class="text-zinc-200">${fmt(totalTierEps)}/s</span></span>
+                        <span class="${canAfford ? 'text-emerald-300 font-bold' : 'text-zinc-500'}">${count}x: ${fmt(cost)}</span>
+                    </div>
+                    <div class="mt-2">
+                        <div class="flex justify-between font-mono-tech text-[9px] text-zinc-500 mb-0.5">
+                            <span>NEXT 2x OVERDRIVE: ${owned}/${nextM}</span>
+                            <span>${mPct.toFixed(0)}%</span>
+                        </div>
+                        <div class="w-full h-1 bg-zinc-950 rounded-full overflow-hidden">
+                            <div class="h-full bg-emerald-500/75 transition-all duration-150" style="width: ${mPct}%;"></div>
+                        </div>
+                    </div>
+                </button>
+            `;
+        }
+
+        if (maxVisibleIdx < GENERATORS.length - 1) {
+            html += `
+                <div class="p-3 rounded-2xl bg-zinc-950/60 border border-dashed border-zinc-800 text-center font-mono-tech text-[11px] text-zinc-500">
+                    CLASS-0${maxVisibleIdx + 2} INFRASTRUCTURE SEALED • CONSTRUCT TIER ${maxVisibleIdx + 1} TO REVEAL
+                </div>
+            `;
+        }
+
+        container.innerHTML = html;
+    }
+
+    function renderUpgrades() {
+        const container = document.getElementById('upgrades-list');
+        if (!container) return;
+
+        const avail = TECH_UPGRADES.filter(u => !state.purchasedUpgrades[u.id] && isUpgradeUnlocked(u))
+            .sort((a, b) => a.cost - b.cost);
+
+        document.getElementById('avail-upgrades-count').textContent = avail.length;
+
+        if (avail.length === 0) {
+            container.innerHTML = `
+                <div class="p-6 rounded-2xl bg-zinc-950/70 border border-zinc-800 text-center font-mono-tech text-xs text-zinc-400">
+                    NO NEW TECH BLUEPRINTS READY.<br>
+                    <span class="text-[11px] text-zinc-500 mt-1 block">Pulse the Quantum Core or construct more infrastructure tiers to unlock research.</span>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = avail.map(u => {
+            const canAfford = state.energy >= u.cost;
+            return `
+                <button onclick="buyUpgrade('${u.id}')" class="w-full text-left p-3 rounded-2xl border transition-all cursor-pointer ${canAfford ? 'bg-zinc-900/90 hover:bg-zinc-800 border-emerald-500/50' : 'bg-zinc-950/75 border-zinc-800 opacity-75'}">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-display font-bold text-xs sm:text-sm text-white">${u.name}</span>
+                        <span class="font-mono-tech text-xs px-2 py-0.5 rounded ${canAfford ? 'bg-emerald-500 text-zinc-950 font-bold' : 'bg-zinc-900 text-zinc-400'}">${fmt(u.cost)}</span>
+                    </div>
+                    <p class="text-[11px] text-zinc-300 mt-1 leading-snug">${u.desc}</p>
+                </button>
+            `;
+        }).join('');
+    }
+
+    function ensureExpeditionsPanel() {
+        let panel = document.getElementById('cpanel-expeditions');
+        if (!panel) {
+            const center = document.getElementById('panel-center-section');
+            panel = document.createElement('div');
+            panel.id = 'cpanel-expeditions';
+            panel.className = 'flex-1 overflow-y-auto space-y-3 pr-1 hidden';
+            center.appendChild(panel);
+        }
+        return panel;
+    }
+
+    function renderExpeditions() {
+        const panel = ensureExpeditionsPanel();
+        if (!isFleetUnlocked()) {
+            panel.innerHTML = `
+                <div class="p-6 rounded-2xl bg-zinc-950/85 border border-zinc-800 text-center space-y-2">
+                    <div class="font-display font-bold text-sm text-white uppercase">SUB-SPACE FLEET BAY LOCKED</div>
+                    <p class="text-xs text-zinc-400">Synthesize 25.0 K All-Time Aether Energy to commission deep-space probe missions.</p>
+                </div>
+            `;
+            return;
+        }
+
+        let activeHtml = '';
+        if (state.activeExpedition) {
+            const m = EXPEDITION_MISSIONS.find(x => x.id === state.activeExpedition.id);
+            const pct = Math.min(100, ((state.activeExpedition.total - state.activeExpedition.remaining) / state.activeExpedition.total) * 100);
+            activeHtml = `
+                <div class="bg-zinc-950/90 border border-emerald-400/50 rounded-2xl p-3.5">
+                    <div class="flex justify-between items-center font-mono-tech text-xs">
+                        <span class="text-emerald-300 font-bold">PROBE IN TRANSIT: ${m ? m.name.toUpperCase() : 'EXPEDITION'}</span>
+                        <span class="text-white">${Math.ceil(state.activeExpedition.remaining)}s</span>
+                    </div>
+                    <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden mt-2">
+                        <div class="h-full bg-emerald-400 transition-all duration-150" style="width: ${pct}%;"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        const missionsHtml = EXPEDITION_MISSIONS.map(m => {
+            const estReward = Math.max(150, getTotalEps() * m.rewardSec);
+            return `
+                <div class="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="font-display font-bold text-xs sm:text-sm text-white">${m.name}</div>
+                        <p class="text-[11px] text-zinc-400 mt-0.5">${m.desc}</p>
+                        <div class="font-mono-tech text-[10px] text-emerald-300 mt-1">
+                            DURATION: ${m.duration}s • EST YIELD: +${fmt(estReward)} • RELIC CHANCE: ${Math.round(m.relicChance * 100)}%
+                        </div>
+                    </div>
+                    <button onclick="startExpedition('${m.id}')" ${state.activeExpedition ? 'disabled' : ''} class="shrink-0 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-display font-bold text-xs uppercase cursor-pointer">
+                        LAUNCH
+                    </button>
+                </div>
+            `;
+        }).join('');
+
+        const relicsHtml = RELIC_CORES.map(r => {
+            const owned = !!state.unlockedRelics[r.id];
+            return `
+                <div class="p-2.5 rounded-xl border ${owned ? 'bg-emerald-950/30 border-emerald-500/45' : 'bg-zinc-950/60 border-zinc-800/80 opacity-60'}">
+                    <div class="flex justify-between items-center">
+                        <span class="font-display font-bold text-xs ${owned ? 'text-emerald-300' : 'text-zinc-400'}">${r.name}</span>
+                        <span class="font-mono-tech text-[10px] ${owned ? 'text-emerald-400' : 'text-zinc-500'}">${owned ? 'RECOVERED' : 'UNDISCOVERED'}</span>
+                    </div>
+                    <div class="text-[11px] text-zinc-300 mt-0.5">${r.desc}</div>
+                </div>
+            `;
+        }).join('');
+
+        panel.innerHTML = `
+            ${activeHtml}
+            <div class="space-y-2">${missionsHtml}</div>
+            <div class="pt-2">
+                <div class="font-mono-tech text-xs text-zinc-400 uppercase mb-2">RECOVERED RELIC CORES (${Object.keys(state.unlockedRelics).length}/${RELIC_CORES.length})</div>
+                <div class="grid grid-cols-1 gap-2">${relicsHtml}</div>
+            </div>
+        `;
+    }
+
+    function renderAchievements() {
+        const grid = document.getElementById('achievements-grid');
+        if (!grid) return;
+        const unlockedCount = Object.keys(state.unlockedAchievements).length;
+        document.getElementById('ach-count').textContent = `${unlockedCount}/${ACHIEVEMENTS.length}`;
+
+        grid.innerHTML = ACHIEVEMENTS.map(a => {
+            const done = !!state.unlockedAchievements[a.id];
+            return `
+                <div class="p-2.5 rounded-xl border ${done ? 'bg-emerald-950/25 border-emerald-500/40' : 'bg-zinc-950/65 border-zinc-800/80 opacity-60'}">
+                    <div class="flex justify-between items-center">
+                        <span class="font-display font-bold text-xs ${done ? 'text-white' : 'text-zinc-400'}">${a.name}</span>
+                        <span class="font-mono-tech text-[10px] ${done ? 'text-emerald-400' : 'text-zinc-500'}">${done ? 'UNLOCKED' : 'LOCKED'}</span>
+                    </div>
+                    <div class="text-[11px] text-zinc-400 mt-0.5">${a.desc}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function checkAchievements() {
+        let newlyUnlocked = false;
+        for (const a of ACHIEVEMENTS) {
+            if (!state.unlockedAchievements[a.id] && a.check(state)) {
+                state.unlockedAchievements[a.id] = true;
+                newlyUnlocked = true;
+                addMasteryXp(20);
+                showToast(`MILESTONE UNLOCKED: ${a.name} (+4% Global EpS)`);
+            }
+        }
+        if (newlyUnlocked && activeCenterTab === 'telemetry') {
+            renderAchievements();
+        }
+    }
+
+    function updateEraBadge() {
+        const badge = document.getElementById('era-badge');
+        if (!badge) return;
+        if (state.rebirthCount >= 3) badge.textContent = 'ERA IV: OMEGA SINGULARITY';
+        else if (state.rebirthCount >= 1) badge.textContent = 'ERA III: DARK MATTER LATTICE';
+        else if (state.totalEnergyAllTime >= 25000) badge.textContent = 'ERA II: SUB-SPACE EXPANSION';
+        else badge.textContent = 'ERA I: FISSION IGNITION';
+    }
+
+    function renderAll() {
+        ensureExpeditionsPanel();
+        renderGenerators();
+        renderUpgrades();
+        renderExpeditions();
+        renderAchievements();
+        updateEraBadge();
+        if (isSkillTreeUnlocked()) updateNodeInspector();
+    }
+
+    // ============================================================================
+    // 8. SAVE / LOAD VAULT & OFFLINE SYNTHESIS
+    // ============================================================================
+    function saveGame() {
+        state.lastSavedAt = Date.now();
+        try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+        } catch (e) {}
+    }
+
+    function loadGame() {
+        try {
+            const raw = localStorage.getItem(SAVE_KEY);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            state = {
+                ...state,
+                ...parsed,
+                abilities: {
+                    surge: { active: 0, cd: 0, ...(parsed.abilities?.surge || {}) },
+                    warp: { active: 0, cd: 0, ...(parsed.abilities?.warp || {}) },
+                    cascade: { active: 0, cd: 0, ...(parsed.abilities?.cascade || {}) }
+                }
+            };
+            if (!Array.isArray(state.genOwned) || state.genOwned.length < GENERATORS.length) {
+                const padded = new Array(GENERATORS.length).fill(0);
+                (state.genOwned || []).forEach((v, i) => { if (i < padded.length) padded[i] = v; });
+                state.genOwned = padded;
+            }
+
+            // Calculate Offline Progress (capped at 8 hours, 50% offline efficiency)
+            const elapsedSec = Math.min(28800, Math.max(0, (Date.now() - (state.lastSavedAt || Date.now())) / 1000));
+            if (elapsedSec > 15) {
+                const offlineGain = getTotalEps() * elapsedSec * 0.5;
+                if (offlineGain > 1) {
+                    state.energy += offlineGain;
+                    state.runEnergy += offlineGain;
+                    state.totalEnergyAllTime += offlineGain;
+                    setTimeout(() => showToast(`OFFLINE SYNTHESIS: +${fmt(offlineGain)} Aether harvested while away!`, 4500), 600);
+                }
+            }
+        } catch (e) {}
+    }
+
+    function openSaveModal() {
+        document.getElementById('save-string-box').value = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+        document.getElementById('save-modal').classList.remove('hidden');
+    }
+
+    function closeSaveModal() {
+        document.getElementById('save-modal').classList.add('hidden');
+    }
+
+    function exportSaveString() {
+        const box = document.getElementById('save-string-box');
+        box.value = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+        box.select();
+        document.execCommand('copy');
+        showToast('Save string copied to clipboard!');
+    }
+
+    function importSaveString() {
+        try {
+            const str = document.getElementById('save-string-box').value.trim();
+            if (!str) return;
+            const decoded = JSON.parse(decodeURIComponent(escape(atob(str))));
+            state = { ...state, ...decoded };
+            saveGame();
+            renderAll();
+            closeSaveModal();
+            showToast('Quantum Core save restored successfully!');
+        } catch (e) {
+            showToast('Invalid save string format.');
+        }
+    }
+
+    let wipeArmed = false;
+    function confirmHardReset() {
+        const btn = document.getElementById('btn-hard-reset');
+        if (!wipeArmed) {
+            wipeArmed = true;
+            btn.textContent = 'CLICK AGAIN TO CONFIRM WIPE';
+            setTimeout(() => {
+                wipeArmed = false;
+                btn.textContent = 'WIPE SAVE DATA';
+            }, 3500);
+            return;
+        }
+        localStorage.removeItem(SAVE_KEY);
+        location.reload();
+    }
+
+    // ============================================================================
+    // 9. REAL-TIME SIMULATION LOOP & KEYBOARD SHORTCUTS
+    // ============================================================================
+    let lastFrameTime = performance.now();
+    let uiRefreshAccum = 0;
+
+    function mainLoop(now) {
+        requestAnimationFrame(mainLoop);
+        const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        state.playTimeSec += dt;
+
+        // 1. Passive Aether Synthesis
+        const eps = getTotalEps();
+        if (eps > 0) {
+            const gain = eps * dt;
+            state.energy += gain;
+            state.runEnergy += gain;
+            state.totalEnergyAllTime += gain;
+        }
+
+        // 2. Thermal Heat Decay & Pulse Chain Combo Decay
+        const minHeat = getSkillRank('s_pulse_apex') > 0 ? 50 : 0;
+        const decayRate = state.purchasedUpgrades['u_oc_3'] ? 8.5 : 14.0;
+        state.overclockHeat = Math.max(minHeat, state.overclockHeat - decayRate * dt);
+
+        if (pulseComboDecayTimer > 0) {
+            pulseComboDecayTimer -= dt;
+            if (pulseComboDecayTimer <= 0) pulseComboCount = 0;
+        }
+
+        // 3. Active Overdrive Abilities & Cooldowns
+        if (state.anomalySurgeTimer > 0) state.anomalySurgeTimer = Math.max(0, state.anomalySurgeTimer - dt);
+        ['surge', 'warp', 'cascade'].forEach(k => {
+            const ab = state.abilities[k];
+            if (ab.active > 0) ab.active = Math.max(0, ab.active - dt);
+            if (ab.cd > 0) ab.cd = Math.max(0, ab.cd - dt);
+        });
+
+        // 4. Autonomous Pulse Array & Pulse Assist Ability
+        const autoPulsesPerSec = getSkillRank('s_pulse_4') * 2 + (state.abilities.cascade.active > 0 ? 8 : 0);
+        if (autoPulsesPerSec > 0) {
+            autoPulseAccum += autoPulsesPerSec * dt;
+            while (autoPulseAccum >= 1) {
+                autoPulseAccum -= 1;
+                handleCoreClick(null, true);
+            }
+        }
+
+        // 5. Autonomous Lab AI & Self-Replicating Drones (Skill Tree Automation)
+        if (getSkillRank('e_auto_4') > 0) {
+            autoResearchTimer += dt;
+            if (autoResearchTimer >= 1.5) {
+                autoResearchTimer = 0;
+                buyAllUpgrades();
+            }
+        }
+        if (getSkillRank('e_auto_5') > 0) {
+            autoBuildTimer += dt;
+            if (autoBuildTimer >= 1.0) {
+                autoBuildTimer = 0;
+                let cheapestIdx = -1;
+                let cheapestCost = Infinity;
+                for (let i = 0; i < GENERATORS.length; i++) {
+                    const c = getGeneratorCost(i, 1);
+                    if (c < cheapestCost) { cheapestCost = c; cheapestIdx = i; }
+                }
+                if (cheapestIdx >= 0 && state.energy >= cheapestCost) {
+                    state.energy -= cheapestCost;
+                    state.genOwned[cheapestIdx]++;
+                }
+            }
+        }
+        const perpRank = getSkillRank('e_auto_apex');
+        if (perpRank > 0) {
+            const pending = calculatePendingShards();
+            if (pending > 0) {
+                const passiveGain = pending * 0.02 * perpRank * (dt / 60);
+                state.darkMatterShards += passiveGain;
+                state.totalShardsEarned += passiveGain;
+            }
+        }
+
+        // 6. Active Sub-Space Fleet Expedition Progress
+        if (state.activeExpedition) {
+            state.activeExpedition.remaining -= dt;
+            if (state.activeExpedition.remaining <= 0) {
+                const mission = EXPEDITION_MISSIONS.find(m => m.id === state.activeExpedition.id);
+                state.activeExpedition = null;
+                const reward = Math.max(200, getTotalEps() * (mission ? mission.rewardSec : 45));
+                state.energy += reward;
+                state.runEnergy += reward;
+                state.totalEnergyAllTime += reward;
+                addMasteryXp(40);
+
+                let relicMsg = '';
+                const unownedRelics = RELIC_CORES.filter(r => !state.unlockedRelics[r.id]);
+                if (unownedRelics.length > 0 && Math.random() < (mission ? mission.relicChance : 0.5)) {
+                    const picked = unownedRelics[Math.floor(Math.random() * unownedRelics.length)];
+                    state.unlockedRelics[picked.id] = true;
+                    relicMsg = ` & RECOVERED RELIC: ${picked.name.toUpperCase()}!`;
+                }
+                qAudio.playAscend();
+                showToast(`EXPEDITION RETURNED: +${fmt(reward)} Energy${relicMsg}`, 4500);
+                if (activeCenterTab === 'expeditions') renderExpeditions();
+            }
+        }
+
+        // 7. Rare Quantum Rift Anomaly Spawner
+        anomalySpawnCooldown -= dt * (1 + getSkillRank('w_anom_1') * 0.12 + (state.unlockedRelics['rel_4'] ? 0.30 : 0));
+        if (anomalySpawnCooldown <= 0) {
+            anomalySpawnCooldown = 195 + Math.random() * 85;
+            spawnQuantumAnomaly();
+        }
+
+        // 8. Live HUD & Telemetry Updates
+        document.getElementById('energy-display').textContent = fmt(state.energy);
+        document.getElementById('eps-display').textContent = fmt(eps);
+        document.getElementById('epc-display').textContent = fmt(getEnergyPerClick());
+        document.getElementById('header-shards').textContent = fmt(state.darkMatterShards, 0);
+
+        const pendingShards = calculatePendingShards();
+        document.getElementById('header-pending-shards').textContent = fmt(pendingShards, 0);
+        document.getElementById('rebirth-gain-text').textContent = `+${fmt(pendingShards, 0)} Dark Matter Shards`;
+        document.getElementById('btn-rebirth').disabled = pendingShards <= 0;
+
+        // Combo Badge
+        const comboBadge = document.getElementById('combo-badge');
+        const comboMult = 1 + Math.floor(pulseComboCount / 5) * 0.10;
+        if (comboMult > 1.0) {
+            comboBadge.textContent = `${comboMult.toFixed(1)}x CHAIN`;
+            comboBadge.classList.remove('hidden');
+        } else {
+            comboBadge.classList.add('hidden');
+        }
+
+        // Overclock Bar
+        document.getElementById('overclock-mult-display').textContent = getCurrentOverclockMult().toFixed(2) + 'x';
+        document.getElementById('overclock-bar').style.width = `${state.overclockHeat.toFixed(1)}%`;
+
+        // Abilities Lock & Cooldowns
+        const abUnlocked = areAbilitiesUnlocked();
+        document.getElementById('abilities-locked-banner').classList.toggle('hidden', abUnlocked);
+        document.getElementById('abilities-grid').classList.toggle('hidden', !abUnlocked);
+        if (abUnlocked) {
+            const sAb = state.abilities.surge;
+            document.getElementById('ab-surge-status').textContent = sAb.active > 0 ? `ACTIVE ${sAb.active.toFixed(1)}s` : sAb.cd > 0 ? `CD ${Math.ceil(sAb.cd)}s` : '1.65x EpS (12s)';
+            const wAb = state.abilities.warp;
+            document.getElementById('ab-warp-status').textContent = wAb.cd > 0 ? `CD ${Math.ceil(wAb.cd)}s` : '+20s EpS';
+            const cAb = state.abilities.cascade;
+            document.getElementById('ab-cascade-status').textContent = cAb.active > 0 ? `ACTIVE ${cAb.active.toFixed(1)}s` : cAb.cd > 0 ? `CD ${Math.ceil(cAb.cd)}s` : '8 TAP/S (10s)';
+        }
+
+        // Progressive Tab Labels & Quick Ascend Banner
+        const treeUnlocked = isSkillTreeUnlocked();
+        document.getElementById('ctab-ascension').textContent = treeUnlocked ? 'TREE' : '🔒 TREE';
+        document.getElementById('ctab-expeditions').textContent = isFleetUnlocked() ? 'FLEET' : '🔒 FLEET';
+
+        const qaSub = document.getElementById('quick-ascend-sub');
+        const qaBadge = document.getElementById('quick-ascend-badge');
+        const minRebirthEnergy = getRebirthEnergyScale();
+        if (treeUnlocked) {
+            if (pendingShards > 0) {
+                qaSub.textContent = `READY TO HARVEST +${fmt(pendingShards, 0)} DARK MATTER SHARDS`;
+                qaBadge.textContent = `+${fmt(pendingShards, 0)} DMS`;
+            } else {
+                const pct = Math.min(100, (state.runEnergy / minRebirthEnergy) * 100);
+                qaSub.textContent = `NEXT REBIRTH AT ${fmt(minRebirthEnergy)} ENERGY (${pct.toFixed(1)}%)`;
+                qaBadge.textContent = 'OPEN TREE';
+            }
+        } else {
+            const pct = Math.min(100, (state.runEnergy / minRebirthEnergy) * 100);
+            qaSub.textContent = `REBIRTH AT ${fmt(minRebirthEnergy)} RUN ENERGY (${pct.toFixed(1)}%)`;
+            qaBadge.textContent = pendingShards > 0 ? 'READY!' : 'LOCKED';
+        }
+
+        // Next Shard Threshold Progress Bar
+        const nextReq = getNextShardEnergyRequirement();
+        const shardPct = Math.min(100, (state.runEnergy / nextReq) * 100);
+        document.getElementById('next-shard-progress-text').textContent = `${fmt(state.runEnergy)} / ${fmt(nextReq)} ENERGY`;
+        document.getElementById('next-shard-bar').style.width = `${shardPct}%`;
+        document.getElementById('gate-rebirth-status').textContent = `${state.rebirthCount} / 1 REBIRTH COMPLETED`;
+
+        // Global Telemetry & Mastery
+        const mastery = getMasteryInfo();
+        document.getElementById('stat-global-mult').textContent = fmt(getGlobalMultiplier()) + 'x';
+        const critChance = ((getSkillRank('s_pulse_apex') > 0 ? 10 : 5) + (state.unlockedRelics['rel_7'] ? 5 : 0)).toFixed(1);
+        const critMult = 5 + getSkillRank('s_pulse_5') * 3;
+        document.getElementById('stat-crit-chance').textContent = `${critChance}% (${critMult}x)`;
+        document.getElementById('stat-mastery-lvl').textContent = `LVL ${mastery.level}`;
+
+        document.getElementById('mastery-rank-title').textContent = `LEVEL ${mastery.level} • ${mastery.title}`;
+        document.getElementById('mastery-bonus-badge').textContent = `+${mastery.bonusPct}% EpS`;
+        const xpIntoLevel = mastery.xp - mastery.prevThreshold;
+        const xpSpan = Math.max(1, mastery.nextThreshold - mastery.prevThreshold);
+        document.getElementById('mastery-xp-text').textContent = `${xpIntoLevel} / ${xpSpan} XP`;
+        document.getElementById('mastery-xp-bar').style.width = `${Math.min(100, (xpIntoLevel / xpSpan) * 100)}%`;
+
+        document.getElementById('arch-run-energy').textContent = fmt(state.runEnergy);
+        document.getElementById('arch-total-energy').textContent = fmt(state.totalEnergyAllTime);
+        document.getElementById('arch-clicks').textContent = fmt(state.totalClicks, 0);
+        document.getElementById('arch-rebirths').textContent = fmt(state.rebirthCount, 0);
+        const maxRanks = SKILL_TREE_NODES.reduce((s, n) => s + n.maxRank, 0);
+        const curRanks = SKILL_TREE_NODES.reduce((s, n) => s + getSkillRank(n.id), 0);
+        document.getElementById('arch-tree-pct').textContent = `${Math.round((curRanks / maxRanks) * 100)}%`;
+        document.getElementById('arch-time').textContent = fmtTime(state.playTimeSec);
+
+        updateDirectives();
+        updateTutorialLiveProgress();
+        checkAchievements();
+
+        // Throttled list refresh (4x per second so buttons stay clickable & responsive)
+        uiRefreshAccum += dt;
+        if (uiRefreshAccum >= 0.25) {
+            uiRefreshAccum = 0;
+            renderGenerators();
+            if (activeCenterTab === 'research') renderUpgrades();
+            if (activeCenterTab === 'expeditions' && state.activeExpedition) renderExpeditions();
+            updateEraBadge();
+        }
+
+        updateAndRenderCoreVortex(dt);
+        renderSkillTreeCanvas();
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT')) {
+            return;
+        }
+        if (e.code === 'Space') {
+            e.preventDefault();
+            if (!e.repeat) {
+                const btn = document.getElementById('reactor-btn');
+                const rect = btn ? btn.getBoundingClientRect() : { left: 200, top: 300, width: 100, height: 100 };
+                handleCoreClick({ clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 }, false);
+            }
+        }
+    });
+
+    window.onload = function () {
+        loadGame();
+        renderAll();
+        setInterval(saveGame, 15000);
+        if (!state.tutorialCompleted) {
+            setTimeout(() => startTutorial(false), 450);
+        }
+        requestAnimationFrame(mainLoop);
+    };
+    </script>
+</body>
+</html>

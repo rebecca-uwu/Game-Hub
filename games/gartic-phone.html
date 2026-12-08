@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gartic Phone - The Telephone Game!</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Nunito', sans-serif;
+            background: radial-gradient(circle at 50% 15%, #5b21b6 0%, #2e1065 55%, #170736 100%);
+            color: #ffffff;
+        }
+        .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        .gp-pattern {
+            background-image:
+                radial-gradient(rgba(255, 255, 255, 0.08) 2px, transparent 2px),
+                radial-gradient(rgba(192, 132, 252, 0.07) 2px, transparent 2px);
+            background-size: 36px 36px;
+            background-position: 0 0, 18px 18px;
+        }
+        .gp-panel {
+            background: rgba(34, 14, 74, 0.86);
+            border: 3px solid rgba(168, 85, 247, 0.45);
+            border-radius: 26px;
+            box-shadow: 0 18px 45px rgba(9, 2, 24, 0.65), inset 0 2px 0 rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(8px);
+        }
+        .gp-card-white {
+            background: #ffffff;
+            color: #1e1b4b;
+            border-radius: 22px;
+            box-shadow: 0 12px 30px rgba(10, 3, 28, 0.45);
+        }
+        .btn-gp-primary {
+            background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+            color: #3b0764;
+            box-shadow: 0 5px 0 #b45309;
+            transition: transform 0.1s, filter 0.15s;
+        }
+        .btn-gp-primary:hover {
+            filter: brightness(1.06);
+            transform: translateY(-2px);
+        }
+        .btn-gp-primary:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #b45309;
+        }
+        .btn-gp-pink {
+            background: linear-gradient(180deg, #f472b6 0%, #db2777 100%);
+            color: #ffffff;
+            box-shadow: 0 5px 0 #9d174d;
+            transition: transform 0.1s, filter 0.15s;
+        }
+        .btn-gp-pink:hover {
+            filter: brightness(1.07);
+            transform: translateY(-2px);
+        }
+        .btn-gp-pink:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #9d174d;
+        }
+        .btn-gp-purple {
+            background: linear-gradient(180deg, #8b5cf6 0%, #6d28d9 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 0 #4c1d95;
+            transition: transform 0.1s, filter 0.15s;
+        }
+        .btn-gp-purple:hover {
+            filter: brightness(1.08);
+        }
+        .btn-gp-purple:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #4c1d95;
+        }
+        #gpCanvas {
+            touch-action: none;
+            background: #ffffff;
+            cursor: crosshair;
+        }
+        .tool-selected {
+            outline: 3px solid #7c3aed;
+            background-color: #ede9fe !important;
+            transform: scale(1.08);
+        }
+        .swatch-selected {
+            outline: 3px solid #1e1b4b;
+            transform: scale(1.18);
+            z-index: 5;
+        }
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(192, 132, 252, 0.45);
+            border-radius: 999px;
+        }
+        @keyframes bubbleIn {
+            0% { transform: translateY(14px) scale(0.94); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        .bubble-in {
+            animation: bubbleIn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+    </style>
+</head>
+<body class="gp-pattern flex flex-col items-center justify-center">
+
+    <!-- 1. HOME / CHARACTER & ROOM ENTRY SCREEN -->
+    <div id="homeScreen" class="w-full h-full flex flex-col items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-3xl flex justify-between items-center mb-3">
+            <a href="/" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-purple-300/30 text-xs font-extrabold text-purple-100 transition">
+                ← ARCADE HUB
+            </a>
+            <span class="text-xs font-extrabold text-purple-200/80">PASTURE &amp; PIXEL PARTY</span>
+        </div>
+
+        <div class="text-center mb-5">
+            <div class="inline-flex items-center gap-2 bg-white/10 border border-purple-300/30 px-4 py-1 rounded-full text-xs font-extrabold tracking-widest uppercase text-purple-200 mb-2">
+                <span>📞 THE TELEPHONE GAME</span> • <span>WRITE • DRAW • GUESS</span>
+            </div>
+            <h1 class="font-display text-5xl sm:text-6xl font-bold tracking-wide text-white drop-shadow-[0_6px_0_rgba(23,7,54,0.95)]">
+                GARTIC <span class="text-amber-300">PHONE</span>
+            </h1>
+            <p class="text-purple-200 font-bold text-sm sm:text-base mt-1">
+                Write a weird sentence, pass it to a friend to draw, and laugh at how it transforms!
+            </p>
+        </div>
+
+        <div class="gp-panel w-full max-w-3xl p-5 sm:p-7 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Left: Avatar & Nickname -->
+            <div class="bg-purple-950/60 border-2 border-purple-500/30 rounded-2xl p-4 flex flex-col justify-between">
+                <div>
+                    <h2 class="font-display text-lg font-bold text-amber-300 mb-3 text-center tracking-wide">
+                        CHOOSE A CHARACTER AND A NICKNAME
+                    </h2>
+
+                    <div class="flex flex-col items-center mb-4">
+                        <div class="relative">
+                            <div id="avatarPreview" class="w-24 h-24 rounded-full bg-gradient-to-tr from-fuchsia-500 via-purple-500 to-indigo-500 flex items-center justify-center text-5xl border-4 border-amber-300 shadow-xl">
+                                🦊
+                            </div>
+                            <button id="randomAvatarBtn" type="button" title="Randomize Avatar" class="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-amber-300 text-purple-950 font-black text-sm shadow-md hover:scale-110 transition cursor-pointer">
+                                🎲
+                            </button>
+                        </div>
+                        <div id="avatarPickerGrid" class="grid grid-cols-6 gap-1.5 w-full mt-3"></div>
+                    </div>
+
+                    <input id="nicknameInput" type="text" maxlength="16" placeholder="CoolNickname"
+                        class="w-full px-4 py-2.5 rounded-xl bg-white text-indigo-950 font-extrabold text-center text-lg border-3 border-purple-400 focus:border-amber-300 outline-none">
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-purple-400/20 flex items-center justify-between text-xs font-bold text-purple-200">
+                    <span id="serverStatusText">🔄 Connecting to party servers...</span>
+                    <button id="sfxToggleHome" type="button" class="px-2.5 py-1 rounded-lg bg-purple-800/80 hover:bg-purple-700 cursor-pointer">🔊 SFX ON</button>
+                </div>
+            </div>
+
+            <!-- Right: Start Private Room or Join Room Code -->
+            <div class="flex flex-col justify-between gap-4">
+                <div class="bg-purple-950/60 border-2 border-purple-500/30 rounded-2xl p-5 flex-1 flex flex-col justify-center text-center">
+                    <div class="text-4xl mb-2">🎉</div>
+                    <h3 class="font-display text-2xl font-bold text-white mb-1">HOST A PARTY ROOM</h3>
+                    <p class="text-xs text-purple-200 font-bold mb-4">
+                        Create a room, share the 5-letter code with friends, or add Practice Bots to play right away!
+                    </p>
+                    <button id="createRoomBtn" type="button" class="btn-gp-primary w-full py-3.5 rounded-2xl font-display font-bold text-xl tracking-wide cursor-pointer">
+                        🚀 START ROOM
+                    </button>
+                </div>
+
+                <div class="bg-purple-950/60 border-2 border-pink-500/30 rounded-2xl p-5">
+                    <h3 class="font-display text-lg font-bold text-pink-300 mb-2 text-center">JOIN WITH ROOM CODE</h3>
+                    <div class="flex gap-2">
+                        <input id="joinCodeInput" type="text" maxlength="6" placeholder="CODE"
+                            class="flex-1 px-3 py-2.5 rounded-xl bg-white text-indigo-950 font-display font-bold text-center text-xl uppercase tracking-widest outline-none border-2 border-pink-300">
+                        <button id="joinRoomBtn" type="button" class="btn-gp-pink px-6 py-2.5 rounded-xl font-display font-bold text-lg cursor-pointer">
+                            JOIN
+                        </button>
+                    </div>
+                    <p id="homeErrorMsg" class="text-xs font-extrabold text-rose-300 text-center mt-2 hidden"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. WAITING LOBBY & PRESET MODE SELECTOR SCREEN -->
+    <div id="lobbyScreen" class="hidden w-full h-full flex flex-col items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="w-full max-w-5xl flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3">
+                <span class="font-display text-2xl sm:text-3xl font-bold text-white">GARTIC <span class="text-amber-300">PHONE</span></span>
+                <div class="bg-purple-950/90 border-2 border-amber-300/70 px-3.5 py-1 rounded-xl flex items-center gap-2">
+                    <span class="text-xs font-extrabold text-purple-200">ROOM CODE:</span>
+                    <span id="lobbyRoomCode" class="font-display text-lg font-bold text-amber-300 tracking-widest">-----</span>
+                    <button id="copyInviteBtn" type="button" class="px-2.5 py-0.5 rounded-lg bg-amber-300 text-purple-950 font-extrabold text-xs hover:brightness-110 cursor-pointer">
+                        📋 INVITE
+                    </button>
+                </div>
+            </div>
+            <button id="leaveLobbyBtn" type="button" class="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 font-extrabold text-xs sm:text-sm cursor-pointer">
+                EXIT ROOM
+            </button>
+        </div>
+
+        <div class="gp-panel w-full max-w-5xl p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Left: Players Grid (5 cols) -->
+            <div class="lg:col-span-5 bg-purple-950/60 border-2 border-purple-500/30 rounded-2xl p-4 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-display text-lg font-bold text-amber-300">PLAYERS (<span id="lobbyPlayerCount">1</span>/12)</h3>
+                        <button id="addBotBtn" type="button" class="btn-gp-purple px-3 py-1 rounded-xl font-bold text-xs cursor-pointer">
+                            🤖 + PRACTICE BOT
+                        </button>
+                    </div>
+                    <div id="lobbyPlayersGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2 max-h-[320px] overflow-y-auto pr-1"></div>
+                </div>
+                <p class="text-[11px] text-purple-300 font-bold mt-3 text-center">
+                    Tip: Share the Room Code with friends or add Practice Bots to test the Telephone chain!
+                </p>
+            </div>
+
+            <!-- Right: Gartic Phone Game Modes & Start Button (7 cols) -->
+            <div class="lg:col-span-7 bg-purple-950/60 border-2 border-purple-500/30 rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+                <div>
+                    <h3 class="font-display text-xl font-bold text-center text-white mb-3">SELECT A GAME MODE</h3>
+
+                    <div id="modeCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
+                        <button type="button" data-mode="normal" class="mode-card text-left p-3.5 rounded-2xl border-2 border-amber-300 bg-purple-800/80 transition cursor-pointer">
+                            <div class="font-display text-base font-bold text-amber-300">📞 NORMAL TELEPHONE</div>
+                            <div class="text-xs text-purple-100 font-semibold mt-0.5">Classic Gartic Phone! Write a prompt, draw it, guess what you see, and watch the chain mutate!</div>
+                        </button>
+                        <button type="button" data-mode="secret" class="mode-card text-left p-3.5 rounded-2xl border-2 border-purple-500/40 bg-purple-900/40 hover:bg-purple-800/50 transition cursor-pointer">
+                            <div class="font-display text-base font-bold text-pink-300">🕵️ SECRET MODE</div>
+                            <div class="text-xs text-purple-200 font-semibold mt-0.5">Mystery timer & hidden progress! Draw fast without knowing who else has finished.</div>
+                        </button>
+                        <button type="button" data-mode="knockoff" class="mode-card text-left p-3.5 rounded-2xl border-2 border-purple-500/40 bg-purple-900/40 hover:bg-purple-800/50 transition cursor-pointer">
+                            <div class="font-display text-base font-bold text-cyan-300">⚡ SPEED KNOCK-OFF</div>
+                            <div class="text-xs text-purple-200 font-semibold mt-0.5">Half the drawing time (35s)! Chaotic stick-figure masterpieces guaranteed.</div>
+                        </button>
+                        <button type="button" data-mode="icebreaker" class="mode-card text-left p-3.5 rounded-2xl border-2 border-purple-500/40 bg-purple-900/40 hover:bg-purple-800/50 transition cursor-pointer">
+                            <div class="font-display text-base font-bold text-emerald-300">🎲 RANDOM PROMPTS</div>
+                            <div class="text-xs text-purple-200 font-semibold mt-0.5">Starts directly with wacky pre-generated prompts so everyone jumps straight into drawing!</div>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-col items-center">
+                    <button id="startPhoneGameBtn" type="button" class="btn-gp-primary w-full max-w-sm py-3.5 rounded-2xl font-display font-bold text-2xl tracking-wide cursor-pointer">
+                        ▶️ START GAME
+                    </button>
+                    <p id="waitingForHostText" class="hidden text-sm font-extrabold text-amber-300 animate-pulse py-2">
+                        ⏳ Waiting for the Room Host to start the game...
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. ACTIVE TELEPHONE ROUND SCREEN (WRITE -> DRAW -> GUESS) -->
+    <div id="roundScreen" class="hidden w-full h-full flex flex-col items-center justify-between p-2.5 sm:p-4 max-w-[1200px] mx-auto">
+        <header class="w-full gp-panel px-4 py-2.5 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-2.5">
+                <span class="font-display text-xl sm:text-2xl font-bold text-amber-300" id="stepCounterBadge">STEP 1 / 3</span>
+                <span id="doneCounterBadge" class="bg-purple-950/90 border border-purple-400/40 px-3 py-1 rounded-xl text-xs font-extrabold text-purple-200">
+                    0 / 1 DONE
+                </span>
+            </div>
+
+            <div class="flex-1 max-w-md flex items-center gap-2.5">
+                <span class="text-lg">⏱️</span>
+                <div class="flex-1 h-3.5 bg-purple-950 rounded-full overflow-hidden border border-purple-400/40">
+                    <div id="roundTimerFill" class="h-full bg-gradient-to-r from-emerald-400 via-amber-300 to-rose-500 transition-all duration-200" style="width: 100%"></div>
+                </div>
+                <span id="roundTimerNum" class="font-display font-bold text-xl text-white w-8 text-center">60</span>
+            </div>
+
+            <button id="sfxToggleRound" type="button" class="p-2 rounded-xl bg-purple-900/80 hover:bg-purple-800 text-sm cursor-pointer">🔊</button>
+        </header>
+
+        <main class="flex-1 w-full min-h-0 flex flex-col items-center justify-center my-2">
+            <!-- STAGE A: WRITE A PROMPT -->
+            <div id="writeStage" class="hidden gp-panel w-full max-w-2xl p-6 sm:p-8 text-center bubble-in">
+                <div class="text-5xl mb-3">✍️</div>
+                <h2 class="font-display text-3xl sm:text-4xl font-bold text-amber-300 mb-2">WRITE A SENTENCE!</h2>
+                <p class="text-purple-200 font-bold text-sm sm:text-base mb-5">
+                    Be creative! Another player will have to draw whatever you write.
+                </p>
+
+                <div class="flex gap-2 mb-4">
+                    <input id="promptInput" type="text" maxlength="65" placeholder="e.g., A giraffe riding a tiny skateboard on Mars"
+                        class="flex-1 px-4 py-3.5 rounded-2xl bg-white text-indigo-950 font-extrabold text-base sm:text-lg outline-none border-3 border-purple-400 focus:border-amber-300">
+                    <button id="dicePromptBtn" type="button" title="Random Funny Idea" class="btn-gp-purple px-4 rounded-2xl text-2xl cursor-pointer">
+                        🎲
+                    </button>
+                </div>
+
+                <button id="submitPromptBtn" type="button" class="btn-gp-primary px-10 py-3.5 rounded-2xl font-display font-bold text-xl cursor-pointer">
+                    ✅ DONE!
+                </button>
+            </div>
+
+            <!-- STAGE B: DRAW THE PROMPT -->
+            <div id="drawStage" class="hidden w-full h-full flex flex-col items-center justify-between gap-2">
+                <div class="gp-panel px-5 py-2 text-center shrink-0">
+                    <div class="text-[11px] font-extrabold uppercase tracking-widest text-purple-300">IT'S TIME TO DRAW:</div>
+                    <div id="promptToDrawText" class="font-display text-xl sm:text-2xl font-bold text-amber-300">
+                        "A penguin eating spicy tacos"
+                    </div>
+                </div>
+
+                <div class="flex-1 w-full min-h-0 flex flex-col md:flex-row items-center justify-center gap-2.5">
+                    <div id="gpPalette" class="gp-panel p-2 flex md:flex-col flex-wrap justify-center gap-1.5 shrink-0"></div>
+
+                    <div class="gp-card-white p-1.5 h-full max-h-[520px] aspect-[16/10] max-w-full flex items-center justify-center overflow-hidden">
+                        <canvas id="gpCanvas" class="w-full h-full rounded-2xl block"></canvas>
+                    </div>
+
+                    <div class="gp-panel p-2 flex md:flex-col flex-wrap items-center justify-center gap-1.5 shrink-0">
+                        <button type="button" data-size="4" class="gp-size-btn w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer" title="Fine">
+                            <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                        </button>
+                        <button type="button" data-size="9" class="gp-size-btn tool-selected w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer" title="Medium">
+                            <span class="w-3 h-3 rounded-full bg-white"></span>
+                        </button>
+                        <button type="button" data-size="18" class="gp-size-btn w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer" title="Thick">
+                            <span class="w-4 h-4 rounded-full bg-white"></span>
+                        </button>
+                        <button type="button" data-size="30" class="gp-size-btn w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer" title="Huge">
+                            <span class="w-5 h-5 rounded-full bg-white"></span>
+                        </button>
+
+                        <div class="w-6 h-px bg-purple-400/30 my-0.5 hidden md:block"></div>
+
+                        <button id="gpToolBrush" type="button" class="gp-tool-btn tool-selected w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-base cursor-pointer" title="Brush">🖌️</button>
+                        <button id="gpToolBucket" type="button" class="gp-tool-btn w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-base cursor-pointer" title="Fill Bucket">🪣</button>
+                        <button id="gpToolEraser" type="button" class="gp-tool-btn w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-base cursor-pointer" title="Eraser">🧽</button>
+                        <button id="gpToolUndo" type="button" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-base cursor-pointer" title="Undo">↩️</button>
+                        <button id="gpToolClear" type="button" class="w-9 h-9 rounded-xl bg-rose-500/40 hover:bg-rose-500/60 text-base cursor-pointer" title="Clear All">🗑️</button>
+                    </div>
+                </div>
+
+                <button id="submitDrawingBtn" type="button" class="btn-gp-primary px-9 py-2.5 rounded-2xl font-display font-bold text-xl shrink-0 cursor-pointer">
+                    ✅ DONE!
+                </button>
+            </div>
+
+            <!-- STAGE C: GUESS THE DRAWING -->
+            <div id="guessStage" class="hidden gp-panel w-full max-w-2xl p-4 sm:p-6 flex flex-col items-center text-center bubble-in">
+                <div class="text-xs font-extrabold uppercase tracking-widest text-pink-300 mb-1">WHAT IS THIS DRAWING?</div>
+                <div class="gp-card-white p-1.5 w-full max-w-lg aspect-[16/10] mb-4 overflow-hidden">
+                    <img id="drawingToGuessImg" alt="Friend's drawing" class="w-full h-full object-contain rounded-xl bg-white">
+                </div>
+
+                <div class="w-full max-w-lg flex gap-2">
+                    <input id="guessSentenceInput" type="text" maxlength="65" placeholder="Describe what you see..."
+                        class="flex-1 px-4 py-3 rounded-2xl bg-white text-indigo-950 font-extrabold text-base sm:text-lg outline-none border-3 border-pink-400 focus:border-amber-300">
+                    <button id="submitGuessBtn" type="button" class="btn-gp-primary px-6 py-3 rounded-2xl font-display font-bold text-lg cursor-pointer">
+                        ✅ DONE!
+                    </button>
+                </div>
+            </div>
+
+            <!-- STAGE D: SUBMITTED / WAITING FOR OTHERS -->
+            <div id="submittedWaitStage" class="hidden gp-panel w-full max-w-md p-8 text-center bubble-in">
+                <div class="text-6xl mb-3 animate-bounce">📨</div>
+                <h2 class="font-display text-3xl font-bold text-amber-300 mb-2">SENT TO NEXT PLAYER!</h2>
+                <p class="text-purple-200 font-bold text-sm mb-4">
+                    Waiting for everyone else to finish their turn...
+                </p>
+                <div id="waitingPlayersPills" class="flex flex-wrap justify-center gap-2"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 4. END-OF-GAME ALBUM SHOWCASE SCREEN -->
+    <div id="albumScreen" class="hidden w-full h-full flex flex-col items-center justify-between p-3 sm:p-5 max-w-4xl mx-auto">
+        <header class="w-full gp-panel px-5 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2.5">
+                <span class="text-2xl">📖</span>
+                <div>
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-purple-300">TELEPHONE ALBUM</div>
+                    <h2 id="albumBookTitle" class="font-display text-xl sm:text-2xl font-bold text-amber-300">
+                        🦊 Player's Story Chain
+                    </h2>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <span id="albumBookCounter" class="bg-purple-950 px-3 py-1 rounded-xl text-xs font-extrabold text-purple-200 border border-purple-400/30">
+                    ALBUM 1 / 4
+                </span>
+                <button id="backToLobbyBtn" type="button" class="btn-gp-pink px-4 py-2 rounded-xl font-display font-bold text-sm cursor-pointer">
+                    🔄 PLAY AGAIN
+                </button>
+            </div>
+        </header>
+
+        <main id="albumFeedContainer" class="flex-1 w-full min-h-0 overflow-y-auto my-3 px-2 space-y-4"></main>
+
+        <footer id="albumControlsBar" class="w-full gp-panel px-5 py-3 flex items-center justify-between gap-3 shrink-0">
+            <button id="prevBookBtn" type="button" class="btn-gp-purple px-4 py-2 rounded-xl font-display font-bold text-sm cursor-pointer">
+                ⬅️ PREV ALBUM
+            </button>
+
+            <button id="nextRevealStepBtn" type="button" class="btn-gp-primary px-7 py-2.5 rounded-2xl font-display font-bold text-lg cursor-pointer">
+                ⬇️ REVEAL NEXT STEP
+            </button>
+
+            <button id="nextBookBtn" type="button" class="btn-gp-purple px-4 py-2 rounded-xl font-display font-bold text-sm cursor-pointer">
+                NEXT ALBUM ➡️
+            </button>
+        </footer>
+    </div>
+
+    <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-amber-300 text-purple-950 px-5 py-2.5 rounded-2xl font-extrabold text-sm shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
+
+    <!-- 5. WEBSOCKET MULTIPLAYER + GARTIC PHONE ENGINE -->
+    <script>
+        class PhoneSFX {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) this.ctx = new AC();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            }
+            beep(f1, f2, dur, type = 'triangle', vol = 0.12, delay = 0) {
+                if (!this.enabled || !this.ctx) return;
+                const t = this.ctx.currentTime + delay;
+                const osc = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(f1, t);
+                if (f2) osc.frequency.exponentialRampToValueAtTime(f2, t + dur);
+                g.gain.setValueAtTime(vol, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+                osc.connect(g);
+                g.connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + dur + 0.02);
+            }
+            pop() { this.beep(480, 720, 0.1, 'sine', 0.11); }
+            done() {
+                this.beep(523.25, null, 0.1, 'triangle', 0.13, 0);
+                this.beep(783.99, null, 0.16, 'triangle', 0.14, 0.08);
+            }
+            stepAdvance() { this.beep(392, 587.33, 0.18, 'triangle', 0.14); }
+            revealItem() { this.beep(440, 659.25, 0.14, 'sine', 0.12); }
+        }
+        const sfx = new PhoneSFX();
+
+        const FUNNY_PROMPTS = [
+            "A giraffe riding a tiny skateboard on Mars",
+            "Shrek working as a Starbucks barista",
+            "A penguin eating spicy tacos in a sauna",
+            "Batman crying over spilled milk",
+            "A muscular goldfish lifting weights",
+            "An octopus playing four electric guitars at once",
+            "A dinosaur trying to make a bed with tiny arms",
+            "A cat wearing a business suit running late for work",
+            "Spaghetti monster attacking New York City",
+            "A banana slipping on a human peel",
+            "Santa Claus surfing a giant tsunami",
+            "A toaster proposing marriage to a microwave",
+            "A raccoon stealing the Mona Lisa",
+            "An alien confused by a rubber duck",
+            "A knight fighting a giant angry broccoli"
+        ];
+
+        const BOT_GUESSES = [
+            "A very confused potato doing yoga",
+            "An angry duck chasing a skateboarder",
+            "A wizard cooking spaghetti in space",
+            "A monster truck with chicken legs",
+            "A happy cactus hugging a balloon",
+            "A superhero who forgot how to fly"
+        ];
+
+        const AVATARS = ["🦊", "🐼", "🐸", "🦁", "🐙", "🐧", "🦄", "🐯", "🐶", "🐨", "🐵", "🐲"];
+        const COLORS = [
+            "#000000", "#64748b", "#ffffff", "#ef4444", "#f97316", "#eab308",
+            "#22c55e", "#06b6d4", "#3b82f6", "#8b5cf6", "#ec4899", "#78350f",
+            "#fca5a5", "#fdba74", "#86efac", "#7dd3fc", "#d8b4fe", "#d6d3d1"
+        ];
+
+        let ws = null;
+        let userId = null;
+
+        const state = {
+            avatar: AVATARS[0],
+            nickname: "Player",
+            roomCode: null,
+            roomData: null,
+            entriesMap: {},
+            hasSubmittedCurrentStep: false,
+            lastRenderedStepKey: "",
+            color: "#000000",
+            size: 9,
+            tool: "brush",
+            isDrawing: false,
+            undoStack: [],
+            clockInterval: null
+        };
+
+        function connectWebSocket() {
+            const st = document.getElementById('serverStatusText');
+            const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${proto}//${window.location.host}`);
+
+            ws.onopen = () => {
+                st.textContent = "🟢 Connected • Ready to Play!";
+            };
+
+            ws.onmessage = (event) => {
+                let msg;
+                try { msg = JSON.parse(event.data); } catch (_e) { return; }
+                if (!msg || !msg.type) return;
+
+                if (msg.type === 'welcome') {
+                    userId = msg.id;
+                } else if (msg.type === 'gp_error') {
+                    showHomeError(msg.message || "Room error.");
+                } else if (msg.type === 'gp_state') {
+                    const prevStatus = state.roomData?.status;
+                    const prevStep = state.roomData?.currentStep;
+                    state.roomData = msg.room;
+                    state.roomCode = msg.room.code;
+                    state.entriesMap = msg.entries || {};
+
+                    document.getElementById('homeScreen').classList.add('hidden');
+                    document.getElementById('lobbyRoomCode').textContent = state.roomCode;
+
+                    if (state.roomData.status === 'playing' && (prevStatus !== 'playing' || prevStep !== state.roomData.currentStep)) {
+                        state.hasSubmittedCurrentStep = false;
+                        sfx.stepAdvance();
+                    }
+                    renderAllScreens();
+                }
+            };
+
+            ws.onclose = () => {
+                st.textContent = "🔴 Reconnecting to server...";
+                setTimeout(connectWebSocket, 2500);
+            };
+        }
+
+        function wsSend(payload) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify(payload));
+            } else {
+                toast("Reconnecting to server...");
+            }
+        }
+
+        const canvas = document.getElementById('gpCanvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const CW = 800;
+        const CH = 500;
+        canvas.width = CW;
+        canvas.height = CH;
+
+        function resetCanvasWhite() {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, CW, CH);
+            state.undoStack = [];
+            saveUndoSnapshot();
+        }
+
+        function saveUndoSnapshot() {
+            if (state.undoStack.length >= 15) state.undoStack.shift();
+            state.undoStack.push(ctx.getImageData(0, 0, CW, CH));
+        }
+
+        function undoCanvas() {
+            if (state.undoStack.length <= 1) return;
+            state.undoStack.pop();
+            const prev = state.undoStack[state.undoStack.length - 1];
+            if (prev) ctx.putImageData(prev, 0, 0);
+        }
+
+        resetCanvasWhite();
+
+        function toast(msg) {
+            const el = document.getElementById('toastBox');
+            el.textContent = msg;
+            el.style.opacity = '1';
+            clearTimeout(el._t);
+            el._t = setTimeout(() => { el.style.opacity = '0'; }, 2300);
+        }
+
+        function initUI() {
+            const grid = document.getElementById('avatarPickerGrid');
+            AVATARS.forEach(av => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.textContent = av;
+                b.className = 'text-xl p-1 rounded-xl bg-purple-900/70 hover:bg-purple-700 border border-purple-400/30 transition cursor-pointer';
+                b.addEventListener('click', () => {
+                    state.avatar = av;
+                    document.getElementById('avatarPreview').textContent = av;
+                    sfx.pop();
+                });
+                grid.appendChild(b);
+            });
+
+            document.getElementById('randomAvatarBtn').addEventListener('click', () => {
+                state.avatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+                document.getElementById('avatarPreview').textContent = state.avatar;
+                sfx.pop();
+            });
+
+            const pal = document.getElementById('gpPalette');
+            COLORS.forEach((hex, idx) => {
+                const sw = document.createElement('button');
+                sw.type = 'button';
+                sw.className = `w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 border-white/60 cursor-pointer transition ${idx === 0 ? 'swatch-selected' : ''}`;
+                sw.style.backgroundColor = hex;
+                sw.addEventListener('click', () => {
+                    state.color = hex;
+                    if (state.tool === 'eraser') selectDrawTool('brush');
+                    document.querySelectorAll('#gpPalette button').forEach(x => x.classList.remove('swatch-selected'));
+                    sw.classList.add('swatch-selected');
+                });
+                pal.appendChild(sw);
+            });
+
+            document.querySelectorAll('.gp-size-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.size = parseInt(btn.dataset.size, 10);
+                    document.querySelectorAll('.gp-size-btn').forEach(b => b.classList.remove('tool-selected'));
+                    btn.classList.add('tool-selected');
+                });
+            });
+
+            document.getElementById('gpToolBrush').addEventListener('click', () => selectDrawTool('brush'));
+            document.getElementById('gpToolBucket').addEventListener('click', () => selectDrawTool('bucket'));
+            document.getElementById('gpToolEraser').addEventListener('click', () => selectDrawTool('eraser'));
+            document.getElementById('gpToolUndo').addEventListener('click', undoCanvas);
+            document.getElementById('gpToolClear').addEventListener('click', () => {
+                resetCanvasWhite();
+                sfx.pop();
+            });
+
+            document.querySelectorAll('.mode-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    if (!state.roomData || state.roomData.hostId !== userId) {
+                        toast("Only the Room Host can change the game mode!");
+                        return;
+                    }
+                    wsSend({ type: 'gp_update', patch: { mode: card.dataset.mode } });
+                    sfx.pop();
+                });
+            });
+        }
+
+        function selectDrawTool(name) {
+            state.tool = name;
+            document.querySelectorAll('.gp-tool-btn').forEach(b => b.classList.remove('tool-selected'));
+            const map = { brush: 'gpToolBrush', bucket: 'gpToolBucket', eraser: 'gpToolEraser' };
+            if (map[name]) document.getElementById(map[name]).classList.add('tool-selected');
+        }
+
+        function getCanvasPoint(e) {
+            const rect = canvas.getBoundingClientRect();
+            const cx = e.touches ? e.touches[0].clientX : e.clientX;
+            const cy = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: Math.round(((cx - rect.left) / rect.width) * CW),
+                y: Math.round(((cy - rect.top) / rect.height) * CH)
+            };
+        }
+
+        function bucketFloodFill(sx, sy, hex) {
+            const x0 = Math.max(0, Math.min(CW - 1, sx));
+            const y0 = Math.max(0, Math.min(CH - 1, sy));
+            const img = ctx.getImageData(0, 0, CW, CH);
+            const data = img.data;
+            const idx0 = (y0 * CW + x0) * 4;
+            const tr = data[idx0], tg = data[idx0 + 1], tb = data[idx0 + 2];
+
+            const num = parseInt(hex.replace('#', ''), 16);
+            const fr = (num >> 16) & 255, fg = (num >> 8) & 255, fb = num & 255;
+            if (Math.abs(tr - fr) < 10 && Math.abs(tg - fg) < 10 && Math.abs(tb - fb) < 10) return;
+
+            const visited = new Uint8Array(CW * CH);
+            const stack = [x0, y0];
+            while (stack.length > 0) {
+                const y = stack.pop();
+                const x = stack.pop();
+                const pos = y * CW + x;
+                if (visited[pos]) continue;
+                const i = pos * 4;
+                if (Math.abs(data[i] - tr) <= 35 && Math.abs(data[i + 1] - tg) <= 35 && Math.abs(data[i + 2] - tb) <= 35) {
+                    visited[pos] = 1;
+                    data[i] = fr; data[i + 1] = fg; data[i + 2] = fb; data[i + 3] = 255;
+                    if (x > 0) stack.push(x - 1, y);
+                    if (x < CW - 1) stack.push(x + 1, y);
+                    if (y > 0) stack.push(x, y - 1);
+                    if (y < CH - 1) stack.push(x, y + 1);
+                }
+            }
+            ctx.putImageData(img, 0, 0);
+            saveUndoSnapshot();
+        }
+
+        let lastPt = null;
+        canvas.addEventListener('pointerdown', (e) => {
+            const pt = getCanvasPoint(e);
+            if (state.tool === 'bucket') {
+                bucketFloodFill(pt.x, pt.y, state.color);
+                return;
+            }
+            state.isDrawing = true;
+            lastPt = pt;
+            const col = state.tool === 'eraser' ? '#ffffff' : state.color;
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, state.size / 2, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (!state.isDrawing || !lastPt) return;
+            const pt = getCanvasPoint(e);
+            const col = state.tool === 'eraser' ? '#ffffff' : state.color;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = state.size;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(lastPt.x, lastPt.y);
+            ctx.lineTo(pt.x, pt.y);
+            ctx.stroke();
+            lastPt = pt;
+        });
+
+        window.addEventListener('pointerup', () => {
+            if (state.isDrawing) {
+                state.isDrawing = false;
+                lastPt = null;
+                saveUndoSnapshot();
+            }
+        });
+
+        function createRoom() {
+            sfx.init();
+            const nick = document.getElementById('nicknameInput').value.trim() || "HostPlayer";
+            state.nickname = nick;
+            document.getElementById('homeErrorMsg').classList.add('hidden');
+            wsSend({ type: 'gp_create', name: nick, avatar: state.avatar });
+            sfx.pop();
+        }
+
+        function joinRoom() {
+            sfx.init();
+            const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+            if (code.length < 4) {
+                showHomeError("Please enter a 5-character room code.");
+                return;
+            }
+            const nick = document.getElementById('nicknameInput').value.trim() || "Friend";
+            state.nickname = nick;
+            document.getElementById('homeErrorMsg').classList.add('hidden');
+            wsSend({ type: 'gp_join', code, name: nick, avatar: state.avatar });
+            sfx.pop();
+        }
+
+        function showHomeError(msg) {
+            const el = document.getElementById('homeErrorMsg');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        function addPracticeBot() {
+            const r = state.roomData;
+            if (!r || r.hostId !== userId) return;
+            const currentBots = Object.values(r.players || {}).filter(p => p.isBot).length;
+            if (currentBots >= 5) {
+                toast("Maximum 5 Practice Bots!");
+                return;
+            }
+            const botNames = ["DoodleBot", "SketchyAI", "PicassoBot", "WaffleBot", "PixelPal"];
+            const botAvatars = ["🤖", "👾", "🛸", "🦖", "🦆"];
+            const botId = "bot_" + Math.random().toString(36).slice(2, 7);
+            const players = { ...(r.players || {}) };
+            const order = [...(r.playerOrder || [])];
+
+            players[botId] = {
+                uid: botId,
+                name: botNames[currentBots % botNames.length],
+                avatar: botAvatars[currentBots % botAvatars.length],
+                isBot: true,
+                joinedAt: Date.now()
+            };
+            order.push(botId);
+            wsSend({ type: 'gp_update', patch: { players, playerOrder: order } });
+            sfx.pop();
+        }
+
+        function getAssignedBookOwnerId(playerOrder, myUid, step) {
+            const n = playerOrder.length;
+            if (n === 0) return myUid;
+            const myIdx = playerOrder.indexOf(myUid);
+            if (myIdx === -1) return playerOrder[0];
+            const ownerIdx = (myIdx - step + n * 10) % n;
+            return playerOrder[ownerIdx];
+        }
+
+        function exitRoom() {
+            wsSend({ type: 'gp_leave' });
+            state.roomCode = null;
+            state.roomData = null;
+            state.entriesMap = {};
+            document.getElementById('lobbyScreen').classList.add('hidden');
+            document.getElementById('roundScreen').classList.add('hidden');
+            document.getElementById('albumScreen').classList.add('hidden');
+            document.getElementById('homeScreen').classList.remove('hidden');
+        }
+
+        function startPhoneMatch() {
+            const r = state.roomData;
+            if (!r || r.hostId !== userId) return;
+
+            let order = [...(r.playerOrder || [])];
+            const players = { ...(r.players || {}) };
+
+            if (order.length < 2) {
+                const autoBots = [
+                    { uid: "bot_auto1", name: "DoodleBot", avatar: "🤖", isBot: true, joinedAt: Date.now() },
+                    { uid: "bot_auto2", name: "SketchyAI", avatar: "👾", isBot: true, joinedAt: Date.now() + 1 }
+                ];
+                autoBots.forEach(b => {
+                    players[b.uid] = b;
+                    order.push(b.uid);
+                });
+                toast("Added 2 Practice Bots so you can play the Telephone chain!");
+            }
+
+            const totalSteps = order.length;
+            const nextEpoch = (r.matchEpoch || 1) + 1;
+            const isIcebreaker = r.mode === 'icebreaker';
+            const firstDuration = isIcebreaker ? (r.mode === 'knockoff' ? 35 : 65) : 45;
+
+            wsSend({
+                type: 'gp_update',
+                resetEntries: true,
+                patch: {
+                    players,
+                    playerOrder: order,
+                    status: 'playing',
+                    currentStep: isIcebreaker ? 1 : 0,
+                    totalSteps,
+                    stepStartTime: Date.now(),
+                    stepDuration: firstDuration,
+                    submittedUids: [],
+                    albumBookIndex: 0,
+                    albumRevealStep: 0,
+                    matchEpoch: nextEpoch
+                }
+            });
+
+            if (isIcebreaker) {
+                const shuffled = [...FUNNY_PROMPTS].sort(() => Math.random() - 0.5);
+                for (let i = 0; i < order.length; i++) {
+                    const ownerId = order[i];
+                    wsSend({
+                        type: 'gp_entry',
+                        entry: {
+                            matchEpoch: nextEpoch,
+                            bookOwnerId: ownerId,
+                            step: 0,
+                            authorId: ownerId,
+                            type: 'text',
+                            content: shuffled[i % shuffled.length],
+                            ts: Date.now()
+                        }
+                    });
+                }
+            }
+        }
+
+        function generateBotCartoonDataURL(promptText) {
+            const off = document.createElement('canvas');
+            off.width = CW;
+            off.height = CH;
+            const c = off.getContext('2d');
+            c.fillStyle = "#ffffff";
+            c.fillRect(0, 0, CW, CH);
+
+            const hash = promptText.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+            const colors = ["#ef4444", "#3b82f6", "#22c55e", "#f97316", "#8b5cf6", "#ec4899"];
+            const mainCol = colors[hash % colors.length];
+            const secCol = colors[(hash + 2) % colors.length];
+
+            c.lineWidth = 8;
+            c.lineCap = 'round';
+            c.strokeStyle = mainCol;
+
+            c.beginPath();
+            c.arc(680, 90, 42, 0, Math.PI * 2);
+            c.fillStyle = "#fde047";
+            c.fill();
+            c.stroke();
+
+            c.beginPath();
+            c.arc(380, 200, 65, 0, Math.PI * 2);
+            c.fillStyle = secCol;
+            c.fill();
+            c.stroke();
+
+            c.fillStyle = "#ffffff";
+            c.beginPath();
+            c.arc(358, 185, 16, 0, Math.PI * 2);
+            c.arc(402, 185, 16, 0, Math.PI * 2);
+            c.fill();
+            c.stroke();
+
+            c.fillStyle = "#000000";
+            c.beginPath();
+            c.arc(362, 185, 7, 0, Math.PI * 2);
+            c.arc(406, 185, 7, 0, Math.PI * 2);
+            c.fill();
+
+            c.beginPath();
+            c.arc(380, 205, 32, 0.2, Math.PI - 0.2);
+            c.stroke();
+
+            c.beginPath();
+            c.moveTo(380, 265);
+            c.lineTo(380, 385);
+            c.moveTo(380, 300);
+            c.lineTo(290, 250);
+            c.moveTo(380, 300);
+            c.lineTo(470, 255);
+            c.moveTo(380, 385);
+            c.lineTo(320, 460);
+            c.moveTo(380, 385);
+            c.lineTo(445, 460);
+            c.stroke();
+
+            return off.toDataURL('image/png', 0.72);
+        }
+
+        function tickRoundClock() {
+            const r = state.roomData;
+            if (!r || r.status !== 'playing') return;
+
+            const elapsed = (Date.now() - (r.stepStartTime || Date.now())) / 1000;
+            const remaining = Math.max(0, Math.ceil((r.stepDuration || 60) - elapsed));
+
+            document.getElementById('roundTimerNum').textContent = r.mode === 'secret' ? '??' : remaining;
+            const pct = Math.max(0, Math.min(100, (remaining / (r.stepDuration || 60)) * 100));
+            document.getElementById('roundTimerFill').style.width = `${pct}%`;
+
+            if (remaining <= 0 && !state.hasSubmittedCurrentStep) {
+                submitMyCurrentStep(true);
+            }
+
+            if (r.hostId !== userId) return;
+
+            const order = r.playerOrder || [];
+            const submitted = new Set(r.submittedUids || []);
+            const step = r.currentStep || 0;
+            const isDrawStep = step % 2 === 1;
+
+            if (elapsed > 2.2) {
+                for (const uid of order) {
+                    if (r.players?.[uid]?.isBot && !submitted.has(uid)) {
+                        submitted.add(uid);
+                        const bookOwnerId = getAssignedBookOwnerId(order, uid, step);
+                        if (step === 0) {
+                            const prompt = FUNNY_PROMPTS[Math.floor(Math.random() * FUNNY_PROMPTS.length)];
+                            wsSend({
+                                type: 'gp_entry',
+                                markSubmittedUid: uid,
+                                entry: {
+                                    matchEpoch: r.matchEpoch || 1,
+                                    bookOwnerId,
+                                    step: 0,
+                                    authorId: uid,
+                                    type: 'text',
+                                    content: prompt,
+                                    ts: Date.now()
+                                }
+                            });
+                        } else if (isDrawStep) {
+                            const prevEntry = state.entriesMap[`${bookOwnerId}_${step - 1}`];
+                            const imgData = generateBotCartoonDataURL(prevEntry?.content || "funny doodle");
+                            wsSend({
+                                type: 'gp_entry',
+                                markSubmittedUid: uid,
+                                entry: {
+                                    matchEpoch: r.matchEpoch || 1,
+                                    bookOwnerId,
+                                    step,
+                                    authorId: uid,
+                                    type: 'drawing',
+                                    content: imgData,
+                                    ts: Date.now()
+                                }
+                            });
+                        } else {
+                            const guess = BOT_GUESSES[Math.floor(Math.random() * BOT_GUESSES.length)];
+                            wsSend({
+                                type: 'gp_entry',
+                                markSubmittedUid: uid,
+                                entry: {
+                                    matchEpoch: r.matchEpoch || 1,
+                                    bookOwnerId,
+                                    step,
+                                    authorId: uid,
+                                    type: 'text',
+                                    content: guess,
+                                    ts: Date.now()
+                                }
+                            });
+                        }
+                    }
+                }
+            }
+
+            if (submitted.size >= order.length || remaining <= -2) {
+                const nextStep = step + 1;
+                if (nextStep >= (r.totalSteps || order.length)) {
+                    wsSend({
+                        type: 'gp_update',
+                        patch: {
+                            status: 'album',
+                            albumBookIndex: 0,
+                            albumRevealStep: 0
+                        }
+                    });
+                } else {
+                    const nextIsDraw = nextStep % 2 === 1;
+                    const nextDur = nextIsDraw ? (r.mode === 'knockoff' ? 35 : 65) : 45;
+                    wsSend({
+                        type: 'gp_update',
+                        patch: {
+                            currentStep: nextStep,
+                            stepStartTime: Date.now(),
+                            stepDuration: nextDur,
+                            submittedUids: []
+                        }
+                    });
+                }
+            }
+        }
+
+        function submitMyCurrentStep(autoTriggered = false) {
+            const r = state.roomData;
+            if (!r || r.status !== 'playing' || state.hasSubmittedCurrentStep) return;
+
+            const step = r.currentStep || 0;
+            const order = r.playerOrder || [];
+            const bookOwnerId = getAssignedBookOwnerId(order, userId, step);
+            const isDrawStep = step % 2 === 1;
+
+            let payload = null;
+            if (step === 0) {
+                let txt = document.getElementById('promptInput').value.trim();
+                if (!txt) {
+                    if (!autoTriggered) {
+                        toast("Write a sentence or click the 🎲 dice button!");
+                        return;
+                    }
+                    txt = FUNNY_PROMPTS[Math.floor(Math.random() * FUNNY_PROMPTS.length)];
+                }
+                payload = { type: 'text', content: txt };
+            } else if (isDrawStep) {
+                const dataUrl = canvas.toDataURL('image/png', 0.72);
+                payload = { type: 'drawing', content: dataUrl };
+            } else {
+                let guess = document.getElementById('guessSentenceInput').value.trim();
+                if (!guess) {
+                    if (!autoTriggered) {
+                        toast("Type what you think the drawing shows!");
+                        return;
+                    }
+                    guess = "Something mysterious!";
+                }
+                payload = { type: 'text', content: guess };
+            }
+
+            state.hasSubmittedCurrentStep = true;
+            if (!autoTriggered) sfx.done();
+
+            wsSend({
+                type: 'gp_entry',
+                markSubmittedUid: userId,
+                entry: {
+                    matchEpoch: r.matchEpoch || 1,
+                    bookOwnerId,
+                    step,
+                    authorId: userId,
+                    type: payload.type,
+                    content: payload.content,
+                    ts: Date.now()
+                }
+            });
+        }
+
+        function renderAllScreens() {
+            const r = state.roomData;
+            if (!r) return;
+
+            document.getElementById('lobbyScreen').classList.toggle('hidden', r.status !== 'lobby');
+            document.getElementById('roundScreen').classList.toggle('hidden', r.status !== 'playing');
+            document.getElementById('albumScreen').classList.toggle('hidden', r.status !== 'album');
+
+            if (r.status === 'lobby') renderLobby(r);
+            else if (r.status === 'playing') renderPlayingRound(r);
+            else if (r.status === 'album') renderAlbumShowcase(r);
+        }
+
+        function renderLobby(r) {
+            const isHost = r.hostId === userId;
+            const order = r.playerOrder || [];
+            document.getElementById('lobbyPlayerCount').textContent = order.length;
+
+            const grid = document.getElementById('lobbyPlayersGrid');
+            grid.innerHTML = order.map(uid => {
+                const p = r.players?.[uid];
+                if (!p) return '';
+                return `
+                    <div class="flex items-center gap-2.5 bg-purple-900/75 border ${uid === userId ? 'border-amber-300' : 'border-purple-400/30'} p-2.5 rounded-2xl">
+                        <span class="text-3xl">${p.avatar}</span>
+                        <div class="min-w-0">
+                            <div class="font-extrabold text-sm text-white truncate">${escapeHtml(p.name)}</div>
+                            <div class="text-[10px] font-extrabold uppercase ${uid === r.hostId ? 'text-amber-300' : 'text-purple-300'}">
+                                ${uid === r.hostId ? '👑 HOST' : p.isBot ? '🤖 BOT' : 'PLAYER'}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.querySelectorAll('.mode-card').forEach(card => {
+                const active = card.dataset.mode === (r.mode || 'normal');
+                card.classList.toggle('border-amber-300', active);
+                card.classList.toggle('bg-purple-800/80', active);
+                card.classList.toggle('border-purple-500/40', !active);
+                card.classList.toggle('bg-purple-900/40', !active);
+            });
+
+            document.getElementById('startPhoneGameBtn').classList.toggle('hidden', !isHost);
+            document.getElementById('addBotBtn').classList.toggle('hidden', !isHost);
+            document.getElementById('waitingForHostText').classList.toggle('hidden', isHost);
+        }
+
+        function renderPlayingRound(r) {
+            const step = r.currentStep || 0;
+            const total = r.totalSteps || (r.playerOrder || []).length;
+            const submitted = r.submittedUids || [];
+
+            document.getElementById('stepCounterBadge').textContent = `STEP ${step + 1} / ${total}`;
+            document.getElementById('doneCounterBadge').textContent =
+                r.mode === 'secret' ? `SECRET MODE` : `${submitted.length} / ${total} DONE`;
+
+            const writeEl = document.getElementById('writeStage');
+            const drawEl = document.getElementById('drawStage');
+            const guessEl = document.getElementById('guessStage');
+            const waitEl = document.getElementById('submittedWaitStage');
+
+            const doneAlready = state.hasSubmittedCurrentStep || submitted.includes(userId);
+            if (doneAlready) {
+                writeEl.classList.add('hidden');
+                drawEl.classList.add('hidden');
+                guessEl.classList.add('hidden');
+                waitEl.classList.remove('hidden');
+
+                document.getElementById('waitingPlayersPills').innerHTML = (r.playerOrder || []).map(uid => {
+                    const p = r.players?.[uid];
+                    const ok = submitted.includes(uid);
+                    return `<span class="px-3 py-1 rounded-full text-xs font-extrabold border ${ok ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200' : 'bg-purple-950 border-purple-500/40 text-purple-300'}">
+                        ${p?.avatar || '👤'} ${escapeHtml(p?.name || 'Player')} ${ok ? '✅' : '⏳'}
+                    </span>`;
+                }).join('');
+                return;
+            }
+
+            waitEl.classList.add('hidden');
+            const order = r.playerOrder || [];
+            const bookOwnerId = getAssignedBookOwnerId(order, userId, step);
+            const stepKey = `${r.matchEpoch}_${step}_${bookOwnerId}`;
+
+            if (step === 0) {
+                writeEl.classList.remove('hidden');
+                drawEl.classList.add('hidden');
+                guessEl.classList.add('hidden');
+                if (state.lastRenderedStepKey !== stepKey) {
+                    state.lastRenderedStepKey = stepKey;
+                    document.getElementById('promptInput').value = '';
+                }
+            } else if (step % 2 === 1) {
+                writeEl.classList.add('hidden');
+                drawEl.classList.remove('hidden');
+                guessEl.classList.add('hidden');
+                const prevText = state.entriesMap[`${bookOwnerId}_${step - 1}`]?.content || "Draw something funny!";
+                document.getElementById('promptToDrawText').textContent = `"${prevText}"`;
+                if (state.lastRenderedStepKey !== stepKey) {
+                    state.lastRenderedStepKey = stepKey;
+                    resetCanvasWhite();
+                }
+            } else {
+                writeEl.classList.add('hidden');
+                drawEl.classList.add('hidden');
+                guessEl.classList.remove('hidden');
+                const prevImg = state.entriesMap[`${bookOwnerId}_${step - 1}`]?.content || "";
+                if (prevImg) document.getElementById('drawingToGuessImg').src = prevImg;
+                if (state.lastRenderedStepKey !== stepKey) {
+                    state.lastRenderedStepKey = stepKey;
+                    document.getElementById('guessSentenceInput').value = '';
+                }
+            }
+        }
+
+        function renderAlbumShowcase(r) {
+            const order = r.playerOrder || [];
+            const bookIdx = Math.max(0, Math.min(order.length - 1, r.albumBookIndex || 0));
+            const ownerId = order[bookIdx];
+            const owner = r.players?.[ownerId];
+            const totalSteps = r.totalSteps || order.length;
+            const revealMax = Math.max(0, Math.min(totalSteps - 1, r.albumRevealStep || 0));
+            const isHost = r.hostId === userId;
+
+            document.getElementById('albumBookTitle').textContent = `${owner?.avatar || '📖'} ${owner?.name || 'Player'}'s Telephone Album`;
+            document.getElementById('albumBookCounter').textContent = `ALBUM ${bookIdx + 1} / ${order.length}`;
+
+            const feed = document.getElementById('albumFeedContainer');
+            let html = '';
+            for (let s = 0; s <= revealMax; s++) {
+                const entry = state.entriesMap[`${ownerId}_${s}`];
+                const author = entry ? r.players?.[entry.authorId] : null;
+                const authorLabel = `${author?.avatar || '👤'} ${escapeHtml(author?.name || 'Player')}`;
+
+                if (!entry) {
+                    html += `<div class="gp-panel p-4 text-center text-sm text-purple-300">Step ${s + 1}: (Skipped)</div>`;
+                    continue;
+                }
+
+                if (entry.type === 'text') {
+                    html += `
+                        <div class="flex flex-col ${s === 0 ? 'items-start' : 'items-end'} bubble-in">
+                            <span class="text-xs font-extrabold text-purple-200 mb-1 px-2">
+                                ${authorLabel} ${s === 0 ? 'started with:' : 'guessed:'}
+                            </span>
+                            <div class="gp-card-white px-5 py-3.5 max-w-xl font-display text-xl sm:text-2xl font-bold text-indigo-950 border-4 ${s === 0 ? 'border-amber-300' : 'border-pink-400'}">
+                                "${escapeHtml(entry.content)}"
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="flex flex-col items-center bubble-in">
+                            <span class="text-xs font-extrabold text-cyan-200 mb-1">
+                                ${authorLabel} drew:
+                            </span>
+                            <div class="gp-card-white p-2 w-full max-w-md aspect-[16/10] border-4 border-cyan-400 overflow-hidden">
+                                <img src="${entry.content}" alt="Album sketch" class="w-full h-full object-contain rounded-xl bg-white">
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+            feed.innerHTML = html;
+            feed.scrollTop = feed.scrollHeight;
+
+            document.getElementById('albumControlsBar').classList.toggle('hidden', !isHost);
+            document.getElementById('backToLobbyBtn').classList.toggle('hidden', !isHost);
+
+            const revealBtn = document.getElementById('nextRevealStepBtn');
+            if (revealMax < totalSteps - 1) {
+                revealBtn.textContent = "⬇️ REVEAL NEXT STEP";
+            } else if (bookIdx < order.length - 1) {
+                revealBtn.textContent = "📖 NEXT PLAYER'S ALBUM ➡️";
+            } else {
+                revealBtn.textContent = "🎉 ALL ALBUMS COMPLETE!";
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        document.getElementById('createRoomBtn').addEventListener('click', createRoom);
+        document.getElementById('joinRoomBtn').addEventListener('click', joinRoom);
+        document.getElementById('joinCodeInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') joinRoom();
+        });
+
+        document.getElementById('copyInviteBtn').addEventListener('click', () => {
+            if (!state.roomCode) return;
+            navigator.clipboard?.writeText(state.roomCode);
+            toast(`📋 Copied Room Code: ${state.roomCode}`);
+        });
+
+        document.getElementById('addBotBtn').addEventListener('click', addPracticeBot);
+        document.getElementById('startPhoneGameBtn').addEventListener('click', startPhoneMatch);
+        document.getElementById('leaveLobbyBtn').addEventListener('click', exitRoom);
+
+        document.getElementById('dicePromptBtn').addEventListener('click', () => {
+            document.getElementById('promptInput').value = FUNNY_PROMPTS[Math.floor(Math.random() * FUNNY_PROMPTS.length)];
+            sfx.pop();
+        });
+
+        document.getElementById('submitPromptBtn').addEventListener('click', () => submitMyCurrentStep(false));
+        document.getElementById('promptInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') submitMyCurrentStep(false);
+        });
+
+        document.getElementById('submitDrawingBtn').addEventListener('click', () => submitMyCurrentStep(false));
+
+        document.getElementById('submitGuessBtn').addEventListener('click', () => submitMyCurrentStep(false));
+        document.getElementById('guessSentenceInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') submitMyCurrentStep(false);
+        });
+
+        document.getElementById('nextRevealStepBtn').addEventListener('click', () => {
+            const r = state.roomData;
+            if (!r || r.hostId !== userId) return;
+            const totalSteps = r.totalSteps || (r.playerOrder || []).length;
+            const orderLen = (r.playerOrder || []).length;
+
+            if ((r.albumRevealStep || 0) < totalSteps - 1) {
+                sfx.revealItem();
+                wsSend({ type: 'gp_update', patch: { albumRevealStep: (r.albumRevealStep || 0) + 1 } });
+            } else if ((r.albumBookIndex || 0) < orderLen - 1) {
+                sfx.revealItem();
+                wsSend({
+                    type: 'gp_update',
+                    patch: {
+                        albumBookIndex: (r.albumBookIndex || 0) + 1,
+                        albumRevealStep: 0
+                    }
+                });
+            }
+        });
+
+        document.getElementById('prevBookBtn').addEventListener('click', () => {
+            const r = state.roomData;
+            if (!r || r.hostId !== userId) return;
+            const prevIdx = Math.max(0, (r.albumBookIndex || 0) - 1);
+            wsSend({ type: 'gp_update', patch: { albumBookIndex: prevIdx, albumRevealStep: (r.totalSteps || 1) - 1 } });
+        });
+
+        document.getElementById('nextBookBtn').addEventListener('click', () => {
+            const r = state.roomData;
+            if (!r || r.hostId !== userId) return;
+            const orderLen = (r.playerOrder || []).length;
+            const nextIdx = Math.min(orderLen - 1, (r.albumBookIndex || 0) + 1);
+            wsSend({ type: 'gp_update', patch: { albumBookIndex: nextIdx, albumRevealStep: 0 } });
+        });
+
+        document.getElementById('backToLobbyBtn').addEventListener('click', () => {
+            const r = state.roomData;
+            if (!r || r.hostId !== userId) return;
+            wsSend({
+                type: 'gp_update',
+                patch: { status: 'lobby', currentStep: 0, submittedUids: [] }
+            });
+        });
+
+        function toggleSfx() {
+            sfx.enabled = !sfx.enabled;
+            document.getElementById('sfxToggleHome').textContent = sfx.enabled ? "🔊 SFX ON" : "🔇 SFX OFF";
+            document.getElementById('sfxToggleRound').textContent = sfx.enabled ? "🔊" : "🔇";
+        }
+        document.getElementById('sfxToggleHome').addEventListener('click', toggleSfx);
+        document.getElementById('sfxToggleRound').addEventListener('click', toggleSfx);
+
+        window.onload = () => {
+            initUI();
+            connectWebSocket();
+            state.clockInterval = setInterval(tickRoundClock, 400);
+        };
+    </script>
+</body>
+</html>

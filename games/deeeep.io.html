@@ -1,0 +1,3230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Deeeep.io - Ocean Evolution!</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0277bd;
+            font-family: 'Fredoka', sans-serif;
+            color: #ffffff;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            cursor: crosshair;
+        }
+
+        /* Start Menu Overlay */
+        #startMenu {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(135, 206, 235, 0.35) 0%, rgba(1, 87, 155, 0.72) 45%, rgba(4, 15, 32, 0.92) 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            backdrop-filter: blur(4px);
+        }
+
+        .logo-wrap {
+            text-align: center;
+            margin-bottom: 20px;
+            animation: bobTitle 3.2s ease-in-out infinite;
+        }
+
+        @keyframes bobTitle {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); }
+        }
+
+        .logo-title {
+            font-size: clamp(3.4rem, 7vw, 5.2rem);
+            font-weight: 700;
+            color: #ffffff;
+            text-shadow: 0 6px 0 #01579b, 0 12px 25px rgba(0, 0, 0, 0.5);
+            letter-spacing: 1px;
+        }
+
+        .logo-title span {
+            color: #4fc3f7;
+        }
+
+        .logo-sub {
+            font-size: 1.05rem;
+            color: #b3e5fc;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+        }
+
+        .menu-panel {
+            background: rgba(7, 36, 66, 0.9);
+            border: 3px solid #29b6f6;
+            border-radius: 22px;
+            padding: 24px 30px;
+            width: min(92vw, 440px);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        #deathBanner {
+            display: none;
+            background: rgba(183, 28, 28, 0.88);
+            border: 2px solid #ef9a9a;
+            border-radius: 12px;
+            padding: 10px 14px;
+            text-align: center;
+            font-size: 0.94rem;
+            color: #ffebee;
+        }
+
+        .starter-row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .starter-btn {
+            flex: 1;
+            background: rgba(2, 119, 189, 0.45);
+            border: 2px solid rgba(129, 212, 250, 0.45);
+            border-radius: 14px;
+            padding: 8px;
+            color: #fff;
+            font-family: 'Fredoka', sans-serif;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s;
+        }
+
+        .starter-btn.selected {
+            background: rgba(3, 169, 244, 0.75);
+            border-color: #ffeb3b;
+            transform: scale(1.03);
+        }
+
+        #nicknameInput {
+            width: 100%;
+            padding: 13px 16px;
+            border-radius: 14px;
+            border: 3px solid #0288d1;
+            background: #ffffff;
+            color: #01579b;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 600;
+            text-align: center;
+            outline: none;
+        }
+
+        #nicknameInput:focus {
+            border-color: #ffeb3b;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        #playBtn {
+            flex: 2;
+            padding: 14px;
+            border-radius: 15px;
+            border: none;
+            background: linear-gradient(180deg, #29b6f6 0%, #0277bd 100%);
+            color: #ffffff;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.45rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #01579b, 0 10px 20px rgba(0, 0, 0, 0.4);
+            transition: transform 0.1s, filter 0.15s;
+        }
+
+        #playBtn:hover {
+            filter: brightness(1.1);
+            transform: translateY(-2px);
+        }
+
+        #playBtn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #01579b;
+        }
+
+        #treeBtn {
+            flex: 1;
+            padding: 14px 10px;
+            border-radius: 15px;
+            border: 2px solid #81d4fa;
+            background: rgba(1, 87, 155, 0.8);
+            color: #e1f5fe;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.98rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        #treeBtn:hover {
+            background: rgba(2, 136, 209, 0.9);
+        }
+
+        .controls-guide {
+            background: rgba(2, 20, 40, 0.65);
+            border-radius: 12px;
+            padding: 11px 14px;
+            font-size: 0.84rem;
+            line-height: 1.5;
+            color: #b3e5fc;
+            border: 1px solid rgba(129, 212, 250, 0.25);
+        }
+
+        .key {
+            background: #0277bd;
+            border: 1px solid #4fc3f7;
+            border-radius: 5px;
+            padding: 1px 6px;
+            font-weight: 700;
+            color: #fff;
+            font-size: 0.78rem;
+        }
+
+        /* Evolution Tree Modal */
+        #treeModal {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 16, 32, 0.88);
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .tree-card {
+            background: #062849;
+            border: 3px solid #29b6f6;
+            border-radius: 20px;
+            width: min(95vw, 820px);
+            max-height: 86vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .tree-header {
+            padding: 14px 20px;
+            background: #01579b;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .tree-body {
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .tier-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.06);
+            padding: 8px 12px;
+            border-radius: 12px;
+        }
+
+        .tier-label {
+            min-width: 72px;
+            font-weight: 700;
+            color: #4fc3f7;
+            font-size: 0.9rem;
+        }
+
+        .tier-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tier-chip {
+            background: rgba(2, 119, 189, 0.45);
+            border: 1px solid #4fc3f7;
+            border-radius: 10px;
+            padding: 5px 10px;
+            font-size: 0.82rem;
+        }
+
+        /* In-Game HUD Layer */
+        #hudLayer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 25;
+            display: none;
+        }
+
+        #topLeftHud {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .hud-badge {
+            background: rgba(4, 24, 46, 0.68);
+            border: 2px solid rgba(129, 212, 250, 0.3);
+            border-radius: 12px;
+            padding: 6px 13px;
+            font-size: 0.9rem;
+            text-shadow: 0 1px 2px #000;
+        }
+
+        #soundBtn {
+            pointer-events: auto;
+            cursor: pointer;
+            background: rgba(4, 24, 46, 0.78);
+            border: 2px solid rgba(129, 212, 250, 0.35);
+            color: #fff;
+            border-radius: 11px;
+            padding: 6px 12px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        /* Leaderboard */
+        #leaderboard {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 220px;
+            background: rgba(4, 24, 46, 0.68);
+            border: 2px solid rgba(129, 212, 250, 0.28);
+            border-radius: 14px;
+            padding: 10px 12px;
+        }
+
+        #leaderboard h3 {
+            text-align: center;
+            font-size: 0.98rem;
+            color: #4fc3f7;
+            margin-bottom: 5px;
+        }
+
+        .lb-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.82rem;
+            padding: 2px 5px;
+            border-radius: 5px;
+        }
+
+        .lb-item.me {
+            background: rgba(255, 235, 59, 0.25);
+            color: #fff59d;
+            font-weight: 700;
+        }
+
+        /* Evolution Selection Choices at Top Center */
+        #evoChoices {
+            position: fixed;
+            top: 64px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            background: rgba(4, 26, 52, 0.94);
+            border: 3px solid #ffeb3b;
+            border-radius: 20px;
+            padding: 14px 20px;
+            pointer-events: auto;
+            z-index: 90;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7), 0 0 24px rgba(255, 235, 59, 0.25);
+            backdrop-filter: blur(6px);
+        }
+
+        #evoChoicesTitle {
+            color: #ffeb3b;
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+        }
+
+        #evoButtonsRow {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .evo-choice-btn {
+            background: linear-gradient(180deg, #0288d1 0%, #014f86 100%);
+            border: 2px solid #81d4fa;
+            border-radius: 15px;
+            padding: 10px 14px;
+            color: #fff;
+            font-family: 'Fredoka', sans-serif;
+            cursor: pointer;
+            pointer-events: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 118px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+            transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+        }
+
+        .evo-choice-btn:hover {
+            transform: translateY(-3px) scale(1.06);
+            border-color: #ffeb3b;
+            box-shadow: 0 8px 18px rgba(255, 235, 59, 0.35);
+        }
+
+        .evo-choice-btn:active {
+            transform: scale(0.98);
+        }
+
+        #evoChoicesTitle {
+            color: #ffeb3b;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        #evoButtonsRow {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .evo-choice-btn {
+            background: linear-gradient(180deg, #0288d1 0%, #01579b 100%);
+            border: 2px solid #81d4fa;
+            border-radius: 14px;
+            padding: 8px 12px;
+            color: #fff;
+            font-family: 'Fredoka', sans-serif;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 110px;
+            transition: transform 0.12s, border-color 0.12s;
+        }
+
+        .evo-choice-btn:hover {
+            transform: scale(1.06);
+            border-color: #ffeb3b;
+        }
+
+        .evo-choice-btn .e-name {
+            font-weight: 700;
+            font-size: 0.92rem;
+            color: #ffeb3b;
+            margin-top: 4px;
+        }
+
+        .evo-choice-btn .e-skill {
+            font-size: 0.74rem;
+            color: #e1f5fe;
+        }
+
+        /* Bottom Status & Boost Bars (Signature Deeeep.io Bottom Layout) */
+        #bottomHud {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(74vw, 560px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        #envBarsRow {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .env-bar-wrap {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            background: rgba(4, 20, 38, 0.78);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            border-radius: 10px;
+            padding: 3px 9px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .env-track {
+            width: 78px;
+            height: 10px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .env-fill {
+            height: 100%;
+            width: 100%;
+            transition: width 0.1s linear;
+        }
+
+        /* Deeeep.io Segmented Boost Bar */
+        #boostSegmentsRow {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            width: 65%;
+        }
+
+        .boost-seg {
+            flex: 1;
+            height: 14px;
+            background: rgba(4, 20, 38, 0.75);
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .boost-seg-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #00e5ff, #2979ff);
+        }
+
+        /* Charge Boost Gauge */
+        #chargeBarWrap {
+            width: 45%;
+            height: 8px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 6px;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 0.12s;
+        }
+
+        #chargeBarFill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #ffeb3b, #ff3d00);
+        }
+
+        /* XP Bar */
+        .xp-track {
+            width: 100%;
+            height: 24px;
+            background: rgba(4, 20, 38, 0.82);
+            border: 2px solid rgba(129, 212, 250, 0.4);
+            border-radius: 13px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #xpFill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00e676, #00b0ff);
+            transition: width 0.2s ease-out;
+        }
+
+        #xpText {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.84rem;
+            font-weight: 700;
+            text-shadow: 0 1px 3px #000;
+        }
+
+        #abilityPrompt {
+            font-size: 0.8rem;
+            color: #e1f5fe;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 2px 10px;
+            border-radius: 8px;
+        }
+
+        /* Mobile Boost Button */
+        #mobileBoostBtn {
+            display: none;
+            position: absolute;
+            bottom: 65px;
+            left: 16px;
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            background: rgba(2, 136, 209, 0.78);
+            border: 3px solid #fff;
+            color: #fff;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.8rem;
+            pointer-events: auto;
+        }
+
+        @media (max-width: 768px) {
+            #leaderboard { width: 155px; }
+            #mobileBoostBtn { display: block; }
+            #bottomHud { width: 60vw; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD Layer -->
+    <div id="hudLayer">
+        <div id="topLeftHud">
+            <div class="hud-badge">
+                <span id="hudAnimalInfo">Tier 1: Clownfish</span> • <span id="hudBiomeInfo">Temperate Ocean</span>
+            </div>
+            <div>
+                <button id="soundBtn">🔊 SFX: ON</button>
+            </div>
+        </div>
+
+        <!-- Tier Evolution Choices -->
+        <div id="evoChoices">
+            <div id="evoChoicesTitle">⬆️ CHOOSE YOUR EVOLUTION (Press 1 - 5)</div>
+            <div id="evoButtonsRow"></div>
+        </div>
+
+        <!-- Top Right Leaderboard -->
+        <div id="leaderboard">
+            <h3>🌊 OCEAN LEADERS</h3>
+            <div id="lbList"></div>
+        </div>
+
+        <button id="mobileBoostBtn">HOLD<br>BOOST</button>
+
+        <!-- Bottom Status Bars -->
+        <div id="bottomHud">
+            <div id="envBarsRow">
+                <div class="env-bar-wrap" id="barOxygen">
+                    <span>🫧 O2</span>
+                    <div class="env-track"><div class="env-fill" id="fillOxygen" style="background:#4fc3f7;"></div></div>
+                </div>
+                <div class="env-bar-wrap" id="barTemp">
+                    <span>❄️ TEMP</span>
+                    <div class="env-track"><div class="env-fill" id="fillTemp" style="background:#80deea;"></div></div>
+                </div>
+                <div class="env-bar-wrap" id="barPressure">
+                    <span>⬇️ PRESS</span>
+                    <div class="env-track"><div class="env-fill" id="fillPressure" style="background:#ce93d8;"></div></div>
+                </div>
+                <div class="env-bar-wrap" id="barSalinity">
+                    <span>🌿 SALT</span>
+                    <div class="env-track"><div class="env-fill" id="fillSalinity" style="background:#a5d6a7;"></div></div>
+                </div>
+            </div>
+
+            <div id="chargeBarWrap"><div id="chargeBarFill"></div></div>
+            <div id="boostSegmentsRow"></div>
+
+            <div class="xp-track">
+                <div id="xpFill"></div>
+                <div id="xpText">0 / 60 XP</div>
+            </div>
+            <div id="abilityPrompt">Click / Space: Boost • Hold Click / Space: Charged Ability</div>
+        </div>
+    </div>
+
+    <!-- Evolution Tree Modal -->
+    <div id="treeModal">
+        <div class="tree-card">
+            <div class="tree-header">
+                <h3>🐟 DEEEEP.IO 10-TIER EVOLUTION TREE</h3>
+                <button id="closeTreeBtn" style="background:#ef5350;border:none;color:#fff;padding:6px 14px;border-radius:10px;font-family:'Fredoka',sans-serif;font-weight:700;cursor:pointer;">CLOSE</button>
+            </div>
+            <div class="tree-body" id="treeBody"></div>
+        </div>
+    </div>
+
+    <!-- Main Menu Overlay -->
+    <div id="startMenu">
+        <div class="logo-wrap">
+            <div class="logo-title">deeeep<span>.io</span></div>
+            <div class="logo-sub">Dive deep, leap into the sky, and rule the ocean food chain!</div>
+        </div>
+
+        <div class="menu-panel">
+            <div id="deathBanner"></div>
+
+            <div style="text-align:center;font-size:0.88rem;color:#81d4fa;font-weight:600;">CHOOSE STARTER FISH</div>
+            <div class="starter-row">
+                <button class="starter-btn selected" id="pickClownfish">
+                    <canvas id="prevClown" width="52" height="64"></canvas>
+                    <strong>Clownfish</strong>
+                    <span style="font-size:0.75rem;color:#b3e5fc;">Shallow Ocean</span>
+                </button>
+                <button class="starter-btn" id="pickBlobfish">
+                    <canvas id="prevBlob" width="52" height="64"></canvas>
+                    <strong>Blobfish</strong>
+                    <span style="font-size:0.75rem;color:#ce93d8;">Deep Sea Abyss</span>
+                </button>
+            </div>
+
+            <input type="text" id="nicknameInput" maxlength="16" placeholder="Enter ocean name..." value="DeepSeeker">
+
+            <div class="btn-row">
+                <button id="playBtn">PLAY</button>
+                <button id="treeBtn">📜 TREE</button>
+            </div>
+
+            <div class="controls-guide">
+                <div>• <span class="key">Mouse</span> Swim toward cursor (leap out of water into the sky!)</div>
+                <div>• <span class="key">Tap Click / Space</span> Dash Boost (consumes 1 blue boost bar)</div>
+                <div>• <span class="key">Hold Click / Space</span> <strong>Charged Boost</strong> (Orca Grab, Squid Drag, Shark Lunge, Whale Suction, Ink!)</div>
+                <div>• Watch your <strong>O2, Temp, Pressure & Salinity</strong> across biomes!</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    /**
+     * ============================================================================
+     * DEEEEP.IO 1:1 FAITHFUL RECREATION
+     * Rectangular/Capsule stylized marine vector creatures, 10-Tier Evolution Tree,
+     * 5 Biomes (Ocean, Arctic, Deep Abyss, Swamp, Sky with gravity & air jumps),
+     * Charged Boost Abilities (Grab/Throw, Deep Drag, Blood Lunge, Whale Suction,
+     * Ink Cloud, Dam Hiding), & WebAudio Ocean SFX.
+     * ============================================================================
+     */
+
+    // ============================================================================
+    // 1. PROCEDURAL WEB AUDIO OCEAN SOUND ENGINE
+    // ============================================================================
+    class OceanSFX {
+        constructor() {
+            this.enabled = true;
+            this.ctx = null;
+        }
+        init() {
+            if (!this.ctx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        }
+        playEat(big = false) {
+            if (!this.enabled || !this.ctx) return;
+            const t = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = big ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(big ? 260 : 520, t);
+            osc.frequency.exponentialRampToValueAtTime(big ? 640 : 820, t + 0.08);
+            g.gain.setValueAtTime(0.13, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+            osc.connect(g); g.connect(this.ctx.destination);
+            osc.start(t); osc.stop(t + 0.1);
+        }
+        playBoost(charged = false) {
+            if (!this.enabled || !this.ctx) return;
+            const t = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = charged ? 'sawtooth' : 'triangle';
+            osc.frequency.setValueAtTime(charged ? 310 : 210, t);
+            osc.frequency.exponentialRampToValueAtTime(charged ? 95 : 110, t + 0.18);
+            g.gain.setValueAtTime(0.14, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+            osc.connect(g); g.connect(this.ctx.destination);
+            osc.start(t); osc.stop(t + 0.2);
+        }
+        playSplash() {
+            if (!this.enabled || !this.ctx) return;
+            const t = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(280, t);
+            osc.frequency.exponentialRampToValueAtTime(140, t + 0.14);
+            g.gain.setValueAtTime(0.11, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+            osc.connect(g); g.connect(this.ctx.destination);
+            osc.start(t); osc.stop(t + 0.16);
+        }
+        playGrab() {
+            if (!this.enabled || !this.ctx) return;
+            const t = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(160, t);
+            osc.frequency.exponentialRampToValueAtTime(80, t + 0.16);
+            g.gain.setValueAtTime(0.14, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+            osc.connect(g); g.connect(this.ctx.destination);
+            osc.start(t); osc.stop(t + 0.18);
+        }
+        playHurt() {
+            if (!this.enabled || !this.ctx) return;
+            const t = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, t);
+            osc.frequency.exponentialRampToValueAtTime(65, t + 0.18);
+            g.gain.setValueAtTime(0.16, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+            osc.connect(g); g.connect(this.ctx.destination);
+            osc.start(t); osc.stop(t + 0.2);
+        }
+        playEvolve() {
+            if (!this.enabled || !this.ctx) return;
+            [440, 554.37, 659.25, 880].forEach((f, i) => {
+                const t = this.ctx.currentTime + i * 0.07;
+                const osc = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(f, t);
+                g.gain.setValueAtTime(0.13, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+                osc.connect(g); g.connect(this.ctx.destination);
+                osc.start(t); osc.stop(t + 0.22);
+            });
+        }
+    }
+    const sfx = new OceanSFX();
+
+    // ============================================================================
+    // 2. COMPLETE 10-TIER DEEEEP.IO ANIMAL DATABASE
+    // ============================================================================
+    const TIER_XP = [0, 0, 60, 180, 420, 900, 1900, 3800, 7500, 15000, 32000];
+
+    // Biomes: 'ocean', 'arctic', 'deep', 'swamp', 'sky'
+    const ANIMALS = {
+        // TIER 1
+        clownfish: {
+            id: 'clownfish', name: 'Clownfish', tier: 1, w: 34, h: 48, speed: 270,
+            boosts: 2, hp: 100, dmg: 20, color: '#ff6d00', stripe: '#ffffff',
+            biomes: ['ocean'], breathesAir: false, flies: false,
+            chargedSkill: 'Speed Burst', desc: 'Fast near anemones. Starter ocean fish.'
+        },
+        blobfish: {
+            id: 'blobfish', name: 'Blobfish', tier: 1, w: 38, h: 46, speed: 250,
+            boosts: 2, hp: 110, dmg: 20, color: '#f8bbd0', stripe: '#f48fb1',
+            biomes: ['deep'], breathesAir: false, flies: false,
+            chargedSkill: 'Pressure Puff', desc: 'Thrives in the Deep Sea Abyss!'
+        },
+
+        // TIER 2
+        crab: {
+            id: 'crab', name: 'Crab', tier: 2, w: 46, h: 38, speed: 255,
+            boosts: 2, hp: 150, dmg: 30, color: '#e53935', stripe: '#ff8a80',
+            biomes: ['ocean', 'swamp'], breathesAir: false, flies: false, floorWalker: true,
+            chargedSkill: 'Shell Guard', desc: 'Walks on sea floor & islands. Hold boost to block damage.'
+        },
+        kingcrab: {
+            id: 'kingcrab', name: 'King Crab', tier: 2, w: 50, h: 40, speed: 255,
+            boosts: 2, hp: 160, dmg: 35, color: '#d84315', stripe: '#ffab91',
+            biomes: ['arctic', 'deep'], breathesAir: false, flies: false, floorWalker: true,
+            chargedSkill: 'Spiky Armor', desc: 'Reflects damage when guarding on Arctic/Deep floors.'
+        },
+
+        // TIER 3
+        jellyfish: {
+            id: 'jellyfish', name: 'Jellyfish', tier: 3, w: 42, h: 52, speed: 245,
+            boosts: 2, hp: 180, dmg: 35, color: '#e040fb', stripe: '#ea80fc',
+            biomes: ['ocean', 'arctic', 'deep'], breathesAir: false, flies: false, poisonTouch: true,
+            chargedSkill: 'Venom Tentacles', desc: 'Poisons any predator or prey that touches you!'
+        },
+        flyingfish: {
+            id: 'flyingfish', name: 'Flying Fish', tier: 3, w: 36, h: 54, speed: 295,
+            boosts: 2, hp: 170, dmg: 35, color: '#29b6f6', stripe: '#e1f5fe',
+            biomes: ['ocean'], breathesAir: false, flies: true,
+            chargedSkill: 'Sky Glide', desc: 'Glides effortlessly through the air above waves!'
+        },
+
+        // TIER 4
+        squid: {
+            id: 'squid', name: 'Squid', tier: 4, w: 42, h: 64, speed: 280,
+            boosts: 2, hp: 220, dmg: 45, color: '#ff7043', stripe: '#ffccbc',
+            biomes: ['ocean', 'deep'], breathesAir: false, flies: false, hideStill: true,
+            chargedSkill: 'Ink Cloud', desc: 'Turns invisible when still; hold boost to shoot blinding ink!'
+        },
+        auk: {
+            id: 'auk', name: 'Little Auk', tier: 4, w: 40, h: 56, speed: 285,
+            boosts: 2, hp: 220, dmg: 45, color: '#263238', stripe: '#ffffff',
+            biomes: ['arctic', 'ocean'], breathesAir: true, flies: true,
+            chargedSkill: 'Arctic Dive', desc: 'Flies in the sky and dives fast for Arctic fish.'
+        },
+
+        // TIER 5
+        seagull: {
+            id: 'seagull', name: 'Seagull', tier: 5, w: 46, h: 64, speed: 295,
+            boosts: 2, hp: 270, dmg: 55, color: '#eceff1', stripe: '#ffb300',
+            biomes: ['ocean', 'swamp'], breathesAir: true, flies: true,
+            chargedSkill: 'Sky Swoop', desc: 'Flies in the sky! Eats island coconuts, apples & flappy ducks.'
+        },
+        seal: {
+            id: 'seal', name: 'Seal', tier: 5, w: 48, h: 72, speed: 290,
+            boosts: 2, hp: 300, dmg: 60, color: '#cfd8dc', stripe: '#90a4ae',
+            biomes: ['arctic'], breathesAir: true, flies: false,
+            chargedSkill: 'Ice Slide', desc: 'Super fast near icebergs in the Arctic!'
+        },
+
+        // TIER 6
+        ray: {
+            id: 'ray', name: 'Ray', tier: 6, w: 68, h: 52, speed: 275,
+            boosts: 2, hp: 360, dmg: 70, color: '#8d6e63', stripe: '#d7ccc8',
+            biomes: ['ocean', 'swamp'], breathesAir: false, flies: false, hideFloor: true,
+            chargedSkill: 'Sand Camouflage', desc: 'Stay still near ocean floor to turn 90% invisible!'
+        },
+        pelican: {
+            id: 'pelican', name: 'Pelican', tier: 6, w: 52, h: 74, speed: 290,
+            boosts: 2, hp: 360, dmg: 70, color: '#fff8e1', stripe: '#ff8f00',
+            biomes: ['ocean', 'swamp'], breathesAir: true, flies: true,
+            chargedSkill: 'Pouch Scoop', desc: 'Flies & dives to scoop up small fish!'
+        },
+
+        // TIER 7
+        beaver: {
+            id: 'beaver', name: 'Beaver', tier: 7, w: 52, h: 78, speed: 285,
+            boosts: 3, hp: 460, dmg: 85, color: '#6d4c41', stripe: '#4e342e',
+            biomes: ['ocean', 'swamp'], breathesAir: true, flies: false, hideDams: true,
+            chargedSkill: 'Dam Ambush', desc: 'Hides inside floating Beaver Dams! Hold boost to lunge.'
+        },
+        penguin: {
+            id: 'penguin', name: 'Penguin', tier: 7, w: 48, h: 76, speed: 315,
+            boosts: 3, hp: 450, dmg: 85, color: '#212121', stripe: '#ffffff',
+            biomes: ['arctic'], breathesAir: true, flies: false,
+            chargedSkill: 'Torpedo Swim', desc: 'Fastest swimmer in the Arctic!'
+        },
+
+        // TIER 8
+        octopus: {
+            id: 'octopus', name: 'Octopus', tier: 8, w: 56, h: 82, speed: 285,
+            boosts: 3, hp: 560, dmg: 100, color: '#d81b60', stripe: '#f48fb1',
+            biomes: ['ocean', 'deep'], breathesAir: false, flies: false, hideStill: true,
+            chargedSkill: 'Mega Ink Blast', desc: 'Hold boost to unleash a giant blinding ink cloud!'
+        },
+        seaturtle: {
+            id: 'seaturtle', name: 'Sea Turtle', tier: 8, w: 62, h: 84, speed: 275,
+            boosts: 3, hp: 640, dmg: 95, color: '#43a047', stripe: '#a5d6a7',
+            biomes: ['ocean'], breathesAir: true, flies: false, armor: 0.35,
+            chargedSkill: 'Armored Shell', desc: '35% armor reduction! Eats jellyfish safely.'
+        },
+
+        // TIER 9
+        hammerhead: {
+            id: 'hammerhead', name: 'Hammerhead Shark', tier: 9, w: 66, h: 98, speed: 295,
+            boosts: 3, hp: 720, dmg: 125, color: '#78909c', stripe: '#cfd8dc',
+            biomes: ['ocean'], breathesAir: false, flies: false,
+            chargedSkill: 'Hammer Slam', desc: 'Hold boost for a high-damage stun lunge!'
+        },
+        dolphin: {
+            id: 'dolphin', name: 'Dolphin', tier: 9, w: 58, h: 94, speed: 315,
+            boosts: 3, hp: 700, dmg: 120, color: '#42a5f5', stripe: '#e3f2fd',
+            biomes: ['ocean'], breathesAir: true, flies: false,
+            chargedSkill: 'Wave Leap Speed', desc: 'Jumping out of water stacks speed boosts!'
+        },
+        narwhal: {
+            id: 'narwhal', name: 'Narwhal', tier: 9, w: 60, h: 98, speed: 300,
+            boosts: 3, hp: 740, dmg: 130, color: '#90a4ae', stripe: '#eceff1',
+            biomes: ['arctic'], breathesAir: true, flies: false,
+            chargedSkill: 'Tusk Bleed', desc: 'Hold boost to impale prey with your tusk, causing bleed!'
+        },
+
+        // TIER 10 (APEX PREDATORS)
+        shark: {
+            id: 'shark', name: 'Great White Shark', tier: 10, w: 74, h: 118, speed: 305,
+            boosts: 3, hp: 900, dmg: 165, color: '#546e7a', stripe: '#eceff1',
+            biomes: ['ocean'], breathesAir: false, flies: false,
+            chargedSkill: 'Blood Frenzy Lunge', desc: 'Hold boost to lock onto prey and rocket forward with massive bite!'
+        },
+        orca: {
+            id: 'orca', name: 'Orca', tier: 10, w: 74, h: 118, speed: 305,
+            boosts: 3, hp: 900, dmg: 160, color: '#111111', stripe: '#ffffff',
+            biomes: ['ocean', 'arctic'], breathesAir: true, flies: false,
+            chargedSkill: 'Grab & Throw', desc: 'Hold boost to GRAB animals in your jaws and throw them!'
+        },
+        giantsquid: {
+            id: 'giantsquid', name: 'Giant Squid', tier: 10, w: 72, h: 124, speed: 305,
+            boosts: 3, hp: 900, dmg: 160, color: '#c62828', stripe: '#ff8a80',
+            biomes: ['deep'], breathesAir: false, flies: false,
+            chargedSkill: 'Abyssal Drag', desc: 'Hold boost to GRAB surface prey and drag them into the crushing Deep!'
+        },
+        whale: {
+            id: 'whale', name: 'Whale', tier: 10, w: 88, h: 138, speed: 275,
+            boosts: 3, hp: 1250, dmg: 145, color: '#1e88e5', stripe: '#bbdefb',
+            biomes: ['ocean', 'arctic'], breathesAir: true, flies: false,
+            chargedSkill: 'Suction Inhale', desc: 'Hold boost to create a massive vortex pulling prey into your mouth!'
+        },
+        cachalot: {
+            id: 'cachalot', name: 'Cachalot', tier: 10, w: 86, h: 134, speed: 275,
+            boosts: 3, hp: 1200, dmg: 155, color: '#455a64', stripe: '#90a4ae',
+            biomes: ['ocean', 'deep'], breathesAir: true, flies: false,
+            chargedSkill: 'Sonic Blast', desc: 'Hold boost to emit a deep sonar wave that slows & damages prey!'
+        }
+    };
+
+    const TIER_LIST = {};
+    Object.values(ANIMALS).forEach(a => {
+        if (!TIER_LIST[a.tier]) TIER_LIST[a.tier] = [];
+        TIER_LIST[a.tier].push(a);
+    });
+
+    // ============================================================================
+    // 3. WORLD GEOMETRY & BIOME BOUNDARIES
+    // ============================================================================
+    // Horizontal X: 0..2200 = Arctic | 2200..5400 = Temperate Ocean | 5400..7200 = Swamp
+    // Vertical Y: 0..950 = Sky (Air) | 950..2750 = Shallow/Mid Water | 2750..4200 = Deep Sea Abyss
+    const WORLD_W = 7200;
+    const WORLD_H = 4200;
+    const WATER_LEVEL = 950;
+    const DEEP_LEVEL = 2750;
+    const ARCTIC_END_X = 2200;
+    const SWAMP_START_X = 5400;
+
+    const BOT_NAMES = [
+        "OrcaKing", "DeepDiver", "SharkBait", "SquidLord", "Blobby", "PenguinSlide",
+        "WhaleShark", "JellySting", "Flipper", "Abyssal", "Kraken", "NarwhalTusk",
+        "BeaverDam", "MantaRay", "Cachalot", "SeaTurtle", "Pelican", "FlyingFish",
+        "Frostbite", "SwampThing", "Goliath", "Nemo", "TidalWave", "Neptune"
+    ];
+
+    // ============================================================================
+    // 4. GAME STATE & CANVAS SETUP
+    // ============================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+
+    function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const state = {
+        gameState: 'MENU', // 'MENU' | 'PLAYING' | 'DEAD'
+        starterChoice: 'clownfish',
+        player: null,
+        animals: [],
+        foods: [],
+        islands: [],
+        icebergs: [],
+        beaverDams: [],
+        volcanoes: [],
+        anemones: [],
+        kelpStalks: [],
+        corals: [],
+        shipwrecks: [],
+        ambientMotes: [],
+        inkClouds: [],
+        particles: [],
+        floatingTexts: [],
+        mouseX: width / 2,
+        mouseY: height / 2,
+        holdingBoost: false,
+        chargeTime: 0,
+        camera: { x: 3800, y: 1600, zoom: 1.0 },
+        time: 0,
+        lastTime: 0,
+        lbTimer: 0
+    };
+
+    function rand(min, max) { return Math.random() * (max - min) + min; }
+    function dist(x1, y1, x2, y2) { return Math.hypot(x2 - x1, y2 - y1); }
+
+    function getBiomeAt(x, y) {
+        if (y < WATER_LEVEL) return 'sky';
+        if (y >= DEEP_LEVEL) return 'deep';
+        if (x < ARCTIC_END_X) return 'arctic';
+        if (x >= SWAMP_START_X) return 'swamp';
+        return 'ocean';
+    }
+
+    // ============================================================================
+    // 5. WORLD GENERATION (Islands, Icebergs, Beaver Dams, Volcanoes, Anemones)
+    // ============================================================================
+    function initWorld() {
+        state.foods = [];
+        state.islands = [];
+        state.icebergs = [];
+        state.beaverDams = [];
+        state.volcanoes = [];
+        state.anemones = [];
+        state.kelpStalks = [];
+        state.corals = [];
+        state.shipwrecks = [];
+        state.ambientMotes = [];
+        state.inkClouds = [];
+        state.particles = [];
+        state.floatingTexts = [];
+
+        // 1. Islands at water surface (Temperate Ocean & Swamp)
+        const islandXs = [2650, 3550, 4450, 5050, 5850, 6650];
+        islandXs.forEach((ix, idx) => {
+            const w = rand(280, 420);
+            const h = rand(85, 115);
+            state.islands.push({
+                x: ix,
+                y: WATER_LEVEL + 10,
+                w,
+                h,
+                isSwamp: ix >= SWAMP_START_X,
+                trees: [ix - w * 0.25, ix + w * 0.22],
+                spawnTimer: rand(0, 3)
+            });
+        });
+
+        // 2. Floating Icebergs in the Arctic (X: 200..2050)
+        for (let i = 0; i < 6; i++) {
+            state.icebergs.push({
+                x: 280 + i * 310,
+                y: WATER_LEVEL + 5,
+                w: rand(190, 270),
+                h: rand(70, 95)
+            });
+        }
+
+        // 3. Floating Beaver Dams (Ocean & Swamp surface)
+        for (let i = 0; i < 8; i++) {
+            state.beaverDams.push({
+                x: rand(2400, 6900),
+                y: WATER_LEVEL + 8,
+                w: 115,
+                h: 44
+            });
+        }
+
+        // 4. Hydrothermal Volcano Vents (Deep Sea floor + a few mid-ocean vents)
+        for (let i = 0; i < 14; i++) {
+            const vx = rand(300, WORLD_W - 300);
+            const vy = i < 10 ? WORLD_H - 25 : DEEP_LEVEL - 25;
+            state.volcanoes.push({
+                x: vx,
+                y: vy,
+                w: 95,
+                h: 65,
+                eruptTimer: rand(0, 2)
+            });
+        }
+
+        // 5. Sea Anemones (hiding spots for small fish Tier 1-3)
+        for (let i = 0; i < 16; i++) {
+            state.anemones.push({
+                x: rand(2300, 5300),
+                y: rand(WATER_LEVEL + 180, DEEP_LEVEL - 120),
+                r: 46
+            });
+        }
+
+        // 6. Swaying Kelp Forests, Coral Reefs, Sunken Shipwrecks & Marine Snow Motes
+        for (let i = 0; i < 42; i++) {
+            const kx = rand(2150, 5450);
+            const baseY = DEEP_LEVEL - 8;
+            state.kelpStalks.push({
+                x: kx,
+                y: baseY,
+                height: rand(140, 290),
+                segments: Math.floor(rand(6, 11)),
+                phase: rand(0, Math.PI * 2),
+                color: Math.random() < 0.5 ? '#2e7d32' : '#388e3c'
+            });
+        }
+
+        for (let i = 0; i < 24; i++) {
+            state.corals.push({
+                x: rand(2250, 5350),
+                y: DEEP_LEVEL - 6,
+                w: rand(44, 82),
+                h: rand(36, 68),
+                color: ['#ff7043', '#ec407a', '#ab47bc', '#ffa726', '#26c6da'][i % 5]
+            });
+        }
+
+        [2950, 4650].forEach((wx, idx) => {
+            state.shipwrecks.push({
+                x: wx,
+                y: DEEP_LEVEL - 18,
+                w: 220,
+                h: 72,
+                tilt: idx === 0 ? -0.14 : 0.12
+            });
+        });
+
+        for (let i = 0; i < 150; i++) {
+            state.ambientMotes.push({
+                x: rand(0, WORLD_W),
+                y: rand(WATER_LEVEL + 20, WORLD_H - 20),
+                r: rand(1.5, 4.2),
+                vy: rand(-18, -6),
+                drift: rand(0, Math.PI * 2),
+                isBio: Math.random() < 0.45
+            });
+        }
+
+        // 7. Populate rich initial food ecosystem
+        for (let i = 0; i < 420; i++) spawnAmbientFood();
+    }
+
+    function spawnFood(type, x, y, vx = 0, vy = 0) {
+        const defs = {
+            plankton: { r: 7, xp: 6, heal: 3, color: '#69f0ae' },
+            algae: { r: 9, xp: 10, heal: 4, color: '#00e676' },
+            volcanoFood: { r: 9, xp: 18, heal: 6, color: '#ff9100' },
+            fruit: { r: 12, xp: 24, heal: 8, color: '#ff5252' },
+            flappyDuck: { r: 16, xp: 55, heal: 12, color: '#ffeb3b' },
+            meat: { r: 16, xp: 95, heal: 18, color: '#ef5350' }
+        };
+        const d = defs[type] || defs.plankton;
+        state.foods.push({
+            type, x, y, vx, vy,
+            r: d.r, xp: d.xp, heal: d.heal, color: d.color,
+            bob: Math.random() * Math.PI * 2
+        });
+    }
+
+    function spawnAmbientFood() {
+        const roll = Math.random();
+        if (roll < 0.14) {
+            // Sky Flappy Ducks! (Iconic Deeeep.io high-XP air food chain)
+            const fx = rand(300, WORLD_W - 300);
+            const fy = rand(280, WATER_LEVEL - 140);
+            spawnFood('flappyDuck', fx, fy, (Math.random() < 0.5 ? 1 : -1) * 75, 0);
+        } else if (roll < 0.72) {
+            // Underwater plankton
+            const fx = rand(120, WORLD_W - 120);
+            const fy = rand(WATER_LEVEL + 40, WORLD_H - 60);
+            spawnFood('plankton', fx, fy);
+        } else {
+            // Seafloor algae
+            const fx = rand(120, WORLD_W - 120);
+            const fy = Math.random() < 0.5 ? DEEP_LEVEL - 18 : WORLD_H - 18;
+            spawnFood('algae', fx, fy);
+        }
+    }
+
+    // ============================================================================
+    // 6. ANIMAL ENTITY FACTORY & EVOLUTION
+    // ============================================================================
+    function createAnimal(name, animalKey, isPlayer = false) {
+        const def = ANIMALS[animalKey];
+        let x, y;
+        if (def.biomes.includes('deep') && !def.biomes.includes('ocean')) {
+            x = rand(1200, 6000);
+            y = rand(DEEP_LEVEL + 200, WORLD_H - 250);
+        } else if (def.biomes.includes('arctic') && !def.biomes.includes('ocean')) {
+            x = rand(250, ARCTIC_END_X - 250);
+            y = rand(WATER_LEVEL + 180, DEEP_LEVEL - 250);
+        } else if (def.biomes.includes('swamp') && !def.biomes.includes('ocean')) {
+            x = rand(SWAMP_START_X + 250, WORLD_W - 250);
+            y = rand(WATER_LEVEL + 180, DEEP_LEVEL - 250);
+        } else {
+            x = rand(ARCTIC_END_X + 300, SWAMP_START_X - 300);
+            y = rand(WATER_LEVEL + 160, DEEP_LEVEL - 300);
+        }
+
+        return {
+            id: Math.random().toString(36).slice(2),
+            name,
+            isPlayer,
+            key: animalKey,
+            tier: def.tier,
+            xp: TIER_XP[def.tier] || 0,
+            x, y,
+            vx: 0, vy: 0,
+            angle: -Math.PI / 2,
+            hp: def.hp,
+            maxHp: def.hp,
+            boosts: def.boosts,
+            maxBoosts: def.boosts,
+            boostRegen: 0,
+            // Environmental gauges (0..100, 100 = safe)
+            oxygen: 100,
+            temp: 100,
+            pressure: 100,
+            salinity: 100,
+            // Combat & Ability states
+            hurtTimer: 0,
+            spawnProtect: isPlayer ? 4.0 : 1.0,
+            stunTimer: 0,
+            bleedTimer: 0,
+            poisonTimer: 0,
+            suctionTimer: 0,
+            grabbedBy: null,
+            grabbing: null,
+            grabTimer: 0,
+            hiding: false,
+            inWater: true,
+            dolphinLeapStacks: 0,
+            pendingChoices: null,
+            swimPhase: Math.random() * Math.PI * 2,
+            aiTimer: 0,
+            aiAngle: -Math.PI / 2
+        };
+    }
+
+    function evolveAnimal(animal, newKey) {
+        const def = ANIMALS[newKey];
+        if (!def) return;
+        animal.key = newKey;
+        animal.tier = def.tier;
+        animal.maxHp = def.hp;
+        animal.hp = def.hp;
+        animal.maxBoosts = def.boosts;
+        animal.boosts = def.boosts;
+        animal.boostRegen = 0;
+        animal.oxygen = 100;
+        animal.temp = 100;
+        animal.pressure = 100;
+        animal.salinity = 100;
+        animal.hurtTimer = 0;
+        animal.spawnProtect = 1.5;
+        animal.poisonTimer = 0;
+        animal.bleedTimer = 0;
+        animal.pendingChoices = null;
+
+        if (animal.isPlayer) {
+            sfx.playEvolve();
+            document.getElementById('evoChoices').style.display = 'none';
+            spawnParticleRing(animal.x, animal.y, 90, '#ffeb3b');
+            spawnFloatingText(`EVOLVED: ${def.name.toUpperCase()}!`, animal.x, animal.y - 60, '#ffeb3b');
+            checkPlayerEvolution();
+        }
+    }
+
+    function addXP(animal, amount, fx = animal.x, fy = animal.y) {
+        animal.xp += amount;
+        if (animal.isPlayer && amount >= 5) {
+            spawnFloatingText(`+${Math.round(amount)}`, fx, fy - 24, '#69f0ae');
+        }
+
+        const nextTier = animal.tier + 1;
+        if (nextTier <= 10 && animal.xp >= TIER_XP[nextTier]) {
+            const choices = TIER_LIST[nextTier];
+            if (animal.isPlayer) {
+                if (!animal.pendingChoices) {
+                    animal.pendingChoices = choices;
+                    showEvolutionChoices(choices);
+                }
+            } else {
+                const pick = choices[Math.floor(Math.random() * choices.length)];
+                evolveAnimal(animal, pick.id);
+            }
+        }
+    }
+
+    function spawnFloatingText(text, x, y, color = '#fff') {
+        state.floatingTexts.push({ text, x, y, color, alpha: 1.0 });
+    }
+
+    function spawnParticleRing(x, y, radius, color) {
+        state.particles.push({ x, y, radius, color, timer: 0.4, maxTimer: 0.4 });
+    }
+
+    // ============================================================================
+    // 7. BOOST & CHARGED BOOST ABILITIES (Grab, Drag, Suction, Ink, Blood Lunge)
+    // ============================================================================
+    function releaseGrab(holder, throwSpeed = 680) {
+        if (!holder.grabbing) return;
+        const victim = holder.grabbing;
+        holder.grabbing = null;
+        victim.grabbedBy = null;
+        victim.vx = Math.cos(holder.angle) * throwSpeed;
+        victim.vy = Math.sin(holder.angle) * throwSpeed;
+        victim.stunTimer = 0.75;
+        victim.hp -= ANIMALS[holder.key].dmg * 0.4;
+        if (victim.hp <= 0) killAnimal(victim, holder);
+    }
+
+    function executeBoost(animal, isCharged = false) {
+        if (animal.boosts < 1 || animal.stunTimer > 0) return;
+        const def = ANIMALS[animal.key];
+
+        if (animal.grabbing) {
+            releaseGrab(animal, 760);
+            sfx.playBoost(true);
+            return;
+        }
+
+        animal.boosts -= 1;
+        animal.hiding = false;
+        if (animal.isPlayer) sfx.playBoost(isCharged);
+
+        const dashPower = isCharged ? 780 : 580;
+        animal.vx += Math.cos(animal.angle) * dashPower;
+        animal.vy += Math.sin(animal.angle) * dashPower;
+        spawnParticleRing(animal.x, animal.y, Math.max(def.w, def.h) * 0.7, isCharged ? '#ffeb3b' : '#4fc3f7');
+
+        if (!isCharged) return;
+
+        switch (animal.key) {
+            case 'squid':
+            case 'octopus': {
+                const cloudR = animal.key === 'octopus' ? 190 : 125;
+                state.inkClouds.push({
+                    x: animal.x - Math.cos(animal.angle) * 40,
+                    y: animal.y - Math.sin(animal.angle) * 40,
+                    r: cloudR,
+                    ownerId: animal.id,
+                    timer: 4.5
+                });
+                spawnFloatingText("INK BLAST!", animal.x, animal.y - 30, '#ce93d8');
+                break;
+            }
+            case 'whale': {
+                animal.suctionTimer = 2.6;
+                spawnFloatingText("SUCTION VORTEX!", animal.x, animal.y - 40, '#81d4fa');
+                break;
+            }
+            case 'cachalot': {
+                spawnParticleRing(animal.x, animal.y, 260, '#b39ddb');
+                state.animals.forEach(other => {
+                    if (other.id === animal.id || other.hiding) return;
+                    if (dist(animal.x, animal.y, other.x, other.y) < 260) {
+                        other.stunTimer = 1.6;
+                        other.hp -= 65;
+                        if (other.hp <= 0) killAnimal(other, animal);
+                    }
+                });
+                break;
+            }
+            case 'orca':
+            case 'giantsquid': {
+                animal.grabTimer = 0.45;
+                break;
+            }
+            case 'shark':
+            case 'hammerhead':
+            case 'narwhal': {
+                animal.grabTimer = 0.5;
+                break;
+            }
+        }
+    }
+
+    // ============================================================================
+    // 8. COMBAT, GRABBING, BIOME SURVIVAL METERS & DEATH
+    // ============================================================================
+    function killAnimal(victim, killer) {
+        const chunks = Math.min(8, 2 + Math.floor(victim.tier / 2));
+        const chunkXP = Math.max(18, Math.floor((victim.xp * 0.5) / chunks));
+        for (let i = 0; i < chunks; i++) {
+            const ang = (Math.PI * 2 * i) / chunks;
+            state.foods.push({
+                type: 'meat',
+                x: victim.x,
+                y: victim.y,
+                vx: Math.cos(ang) * rand(60, 150),
+                vy: Math.sin(ang) * rand(60, 150),
+                r: 15,
+                xp: chunkXP,
+                heal: 16,
+                color: '#ef5350',
+                bob: 0
+            });
+        }
+
+        if (killer) {
+            const bonus = Math.max(30, Math.floor(victim.xp * 0.45) + victim.tier * 25);
+            addXP(killer, bonus, victim.x, victim.y);
+            killer.hp = Math.min(killer.maxHp, killer.hp + killer.maxHp * 0.2);
+            if (killer.isPlayer) sfx.playEat(true);
+        }
+
+        if (victim.grabbing) releaseGrab(victim, 200);
+        if (victim.grabbedBy) victim.grabbedBy.grabbing = null;
+
+        if (victim.isPlayer) {
+            sfx.playHurt();
+            state.gameState = 'DEAD';
+            state.player = null;
+            state.holdingBoost = false;
+            state.chargeTime = 0;
+            state.animals = state.animals.filter(a => !a.isPlayer);
+
+            const byText = killer ? `${killer.name} (${ANIMALS[killer.key].name})` : "harsh ocean conditions";
+            const banner = document.getElementById('deathBanner');
+            banner.style.display = 'block';
+            banner.innerHTML = `💀 Defeated by <strong>${byText}</strong>!<br>Final Score: <strong>${Math.floor(victim.xp).toLocaleString()} XP</strong>`;
+            document.getElementById('startMenu').style.display = 'flex';
+            document.getElementById('hudLayer').style.display = 'none';
+            document.getElementById('evoChoices').style.display = 'none';
+        } else {
+            const idx = state.animals.indexOf(victim);
+            if (idx !== -1) {
+                const newTier = Math.min(9, Math.floor(Math.pow(Math.random(), 1.5) * 9) + 1);
+                const pool = TIER_LIST[newTier];
+                const pick = pool[Math.floor(Math.random() * pool.length)];
+                state.animals[idx] = createAnimal(victim.name, pick.id, false);
+            }
+        }
+    }
+
+    function resolveAnimalCollisions() {
+        const list = state.animals;
+        for (let i = 0; i < list.length; i++) {
+            const a = list[i];
+            if (a.hiding || a.grabbedBy) continue;
+
+            for (let j = i + 1; j < list.length; j++) {
+                const b = list[j];
+                if (b.hiding || b.grabbedBy) continue;
+
+                const defA = ANIMALS[a.key];
+                const defB = ANIMALS[b.key];
+                const radA = (defA.w + defA.h) * 0.24;
+                const radB = (defB.w + defB.h) * 0.24;
+                const d = dist(a.x, a.y, b.x, b.y);
+                const minDist = radA + radB;
+
+                if (d >= minDist || d === 0) continue;
+
+                // Check Orca / Giant Squid active Grab
+                if (a.grabTimer > 0 && !a.grabbing && (a.key === 'orca' || a.key === 'giantsquid') && b.tier <= 9) {
+                    a.grabbing = b;
+                    b.grabbedBy = a;
+                    a.grabTimer = 0;
+                    a.grabHoldTime = 2.6;
+                    if (a.isPlayer || b.isPlayer) sfx.playGrab();
+                    spawnFloatingText("GRABBED!", b.x, b.y - 30, '#ffeb3b');
+                    continue;
+                }
+                if (b.grabTimer > 0 && !b.grabbing && (b.key === 'orca' || b.key === 'giantsquid') && a.tier <= 9) {
+                    b.grabbing = a;
+                    a.grabbedBy = b;
+                    b.grabTimer = 0;
+                    b.grabHoldTime = 2.6;
+                    if (a.isPlayer || b.isPlayer) sfx.playGrab();
+                    spawnFloatingText("GRABBED!", a.x, a.y - 30, '#ffeb3b');
+                    continue;
+                }
+
+                // Separate overlapping hitboxes
+                const nx = (b.x - a.x) / d;
+                const ny = (b.y - a.y) / d;
+                const overlap = minDist - d;
+                a.x -= nx * overlap * 0.5;
+                a.y -= ny * overlap * 0.5;
+                b.x += nx * overlap * 0.5;
+                b.y += ny * overlap * 0.5;
+
+                // Head-on clash damage calculation (Deeeep.io directional head-hitbox combat!)
+                if (a.hurtTimer <= 0 && b.hurtTimer <= 0 && a.spawnProtect <= 0 && b.spawnProtect <= 0) {
+                    // Check who is facing whom more directly
+                    const dirAtoB = Math.atan2(b.y - a.y, b.x - a.x);
+                    const dirBtoA = dirAtoB + Math.PI;
+                    const alignA = Math.cos(a.angle - dirAtoB);
+                    const alignB = Math.cos(b.angle - dirBtoA);
+
+                    // Scale damage cleanly by tier difference & weapon power so fights last several hits!
+                    const tierDiffA = Math.max(0.35, 1 + (a.tier - b.tier) * 0.14);
+                    const tierDiffB = Math.max(0.35, 1 + (b.tier - a.tier) * 0.14);
+
+                    let dmgToB = defA.dmg * 0.42 * tierDiffA * (alignA > 0.15 ? 1.0 : 0.4);
+                    let dmgToA = defB.dmg * 0.42 * tierDiffB * (alignB > 0.15 ? 1.0 : 0.4);
+
+                    // Great White Shark Blood Frenzy bonus
+                    if (a.key === 'shark' && a.grabTimer > 0) dmgToB *= 1.35;
+                    if (b.key === 'shark' && b.grabTimer > 0) dmgToA *= 1.35;
+
+                    // Sea Turtle Armor reduction
+                    if (defB.armor) dmgToB *= (1 - defB.armor);
+                    if (defA.armor) dmgToA *= (1 - defA.armor);
+
+                    // Jellyfish poison on touch (unless Sea Turtle)
+                    if (defA.poisonTouch && b.key !== 'seaturtle') b.poisonTimer = 3.0;
+                    if (defB.poisonTouch && a.key !== 'seaturtle') a.poisonTimer = 3.0;
+
+                    // Narwhal Tusk Bleed
+                    if (a.key === 'narwhal' && a.grabTimer > 0) b.bleedTimer = 3.5;
+                    if (b.key === 'narwhal' && b.grabTimer > 0) a.bleedTimer = 3.5;
+
+                    b.hp -= dmgToB;
+                    a.hp -= dmgToA;
+                    a.hurtTimer = 0.55;
+                    b.hurtTimer = 0.55;
+
+                    a.vx -= nx * 240;
+                    a.vy -= ny * 240;
+                    b.vx += nx * 240;
+                    b.vy += ny * 240;
+
+                    if (a.isPlayer || b.isPlayer) sfx.playHurt();
+
+                    if (b.hp <= 0) killAnimal(b, a);
+                    if (a.hp > 0 && a.hp <= 0) killAnimal(a, b);
+                }
+            }
+        }
+    }
+
+    // ============================================================================
+    // 9. AI BOT ECOSYSTEM CONTROLLER
+    // ============================================================================
+    function updateBotAI(bot, dt) {
+        bot.aiTimer -= dt;
+        const def = ANIMALS[bot.key];
+
+        // Return to native biome if drifting into wrong temperature/pressure/salinity
+        if (bot.temp < 45) {
+            bot.aiAngle = 0; // swim right out of Arctic
+        } else if (bot.salinity < 45) {
+            bot.aiAngle = Math.PI; // swim left out of Swamp
+        } else if (bot.pressure < 45) {
+            bot.aiAngle = -Math.PI / 2; // swim up out of Deep Sea
+        } else if (bot.oxygen < 45) {
+            bot.aiAngle = -Math.PI / 2; // surface for air!
+        } else if (bot.aiTimer <= 0) {
+            bot.aiTimer = rand(0.6, 1.8);
+
+            // Look for nearby prey, predators, or food
+            let targetX = null, targetY = null, fleeing = false;
+            for (const other of state.animals) {
+                if (other.id === bot.id || other.hiding) continue;
+                const d = dist(bot.x, bot.y, other.x, other.y);
+                if (other.tier > bot.tier + 1 && d < 320) {
+                    targetX = bot.x - (other.x - bot.x);
+                    targetY = bot.y - (other.y - bot.y);
+                    fleeing = true;
+                    if (bot.boosts >= 1 && d < 200) executeBoost(bot, false);
+                    break;
+                } else if (other.tier < bot.tier && d < 300) {
+                    targetX = other.x;
+                    targetY = other.y;
+                    if (bot.boosts >= 1 && d < 180) executeBoost(bot, bot.tier === 10);
+                    break;
+                }
+            }
+
+            if (targetX === null) {
+                let bestFood = null, bestD = 320;
+                for (const f of state.foods) {
+                    const d = dist(bot.x, bot.y, f.x, f.y);
+                    if (d < bestD) { bestD = d; bestFood = f; }
+                }
+                if (bestFood) {
+                    targetX = bestFood.x;
+                    targetY = bestFood.y;
+                }
+            }
+
+            if (targetX !== null) {
+                bot.aiAngle = Math.atan2(targetY - bot.y, targetX - bot.x);
+            } else {
+                bot.aiAngle += rand(-1.2, 1.2);
+                // Keep inside preferred depth
+                if (!def.flies && bot.y < WATER_LEVEL + 90) bot.aiAngle = Math.PI * 0.35;
+                if (def.biomes.includes('deep') && bot.y < DEEP_LEVEL + 120) bot.aiAngle = Math.PI * 0.5;
+                if (!def.biomes.includes('deep') && bot.y > DEEP_LEVEL - 140) bot.aiAngle = -Math.PI * 0.5;
+            }
+        }
+
+        let diff = bot.aiAngle - bot.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        bot.angle += diff * Math.min(1, dt * 6);
+    }
+
+    // ============================================================================
+    // 10. SIMULATION UPDATE LOOP (Water/Air Physics, Biomes, Abilities)
+    // ============================================================================
+    function update(dt) {
+        state.time += dt;
+
+        // Ambient marine snow / bioluminescent motes
+        for (const m of state.ambientMotes) {
+            m.y += m.vy * dt;
+            m.x += Math.sin(state.time + m.drift) * 14 * dt;
+            if (m.y < WATER_LEVEL + 15) {
+                m.y = WORLD_H - 25;
+                m.x = rand(0, WORLD_W);
+            }
+        }
+
+        // Island coconut/apple fruit spawns
+        for (const isl of state.islands) {
+            isl.spawnTimer -= dt;
+            if (isl.spawnTimer <= 0) {
+                isl.spawnTimer = rand(3.5, 6.5);
+                if (state.foods.length < 480) {
+                    const tx = isl.trees[Math.floor(Math.random() * isl.trees.length)];
+                    spawnFood('fruit', tx + rand(-25, 25), isl.y - isl.h * 0.5 - 25, rand(-20, 20), 30);
+                }
+            }
+        }
+
+        // Deep Sea Hydrothermal Volcanoes erupting hot XP pellets!
+        for (const vol of state.volcanoes) {
+            vol.eruptTimer -= dt;
+            if (vol.eruptTimer <= 0) {
+                vol.eruptTimer = rand(1.4, 2.8);
+                if (state.foods.length < 480) {
+                    spawnFood('volcanoFood', vol.x + rand(-12, 12), vol.y - vol.h - 8, rand(-45, 45), rand(-140, -90));
+                }
+            }
+        }
+
+        if (state.foods.length < 400 && Math.random() < 0.5) spawnAmbientFood();
+
+        // Update Foods & Eating
+        for (let i = state.foods.length - 1; i >= 0; i--) {
+            const f = state.foods[i];
+            f.bob += dt * 4;
+            if (f.type === 'flappyDuck') {
+                f.x += f.vx * dt;
+                f.y += Math.sin(f.bob) * 28 * dt;
+                if (f.x < 150 || f.x > WORLD_W - 150) f.vx *= -1;
+            } else {
+                f.x += f.vx * dt;
+                f.y += f.vy * dt;
+                f.vx *= 0.92;
+                f.vy *= 0.92;
+            }
+
+            for (const a of state.animals) {
+                if (a.hiding || a.grabbedBy) continue;
+                const def = ANIMALS[a.key];
+                const eatR = Math.max(def.w, def.h) * 0.45 + f.r;
+                if (dist(a.x, a.y, f.x, f.y) < eatR) {
+                    addXP(a, f.xp, f.x, f.y);
+                    a.hp = Math.min(a.maxHp, a.hp + f.heal);
+                    a.boostRegen += f.xp * 0.025;
+                    if (a.isPlayer) sfx.playEat(f.type === 'flappyDuck' || f.type === 'meat');
+                    state.foods.splice(i, 1);
+                    break;
+                }
+            }
+        }
+
+        // Update Ink Clouds
+        for (let i = state.inkClouds.length - 1; i >= 0; i--) {
+            state.inkClouds[i].timer -= dt;
+            if (state.inkClouds[i].timer <= 0) state.inkClouds.splice(i, 1);
+        }
+
+        // Update Animals
+        for (const a of state.animals) {
+            const def = ANIMALS[a.key];
+            const spdMag = Math.hypot(a.vx, a.vy);
+            a.swimPhase += dt * (4 + spdMag * 0.025);
+            a.hurtTimer = Math.max(0, a.hurtTimer - dt);
+            a.spawnProtect = Math.max(0, a.spawnProtect - dt);
+            a.stunTimer = Math.max(0, a.stunTimer - dt);
+            a.grabTimer = Math.max(0, a.grabTimer - dt);
+
+            // Regenerate Boost Segments
+            if (a.boosts < a.maxBoosts) {
+                a.boostRegen += dt * 0.28;
+                if (a.boostRegen >= 1.0) {
+                    a.boosts = Math.min(a.maxBoosts, a.boosts + 1);
+                    a.boostRegen = 0;
+                }
+            }
+
+            // Status effects (Poison & Bleed)
+            if (a.poisonTimer > 0) {
+                a.poisonTimer -= dt;
+                a.hp -= dt * 16;
+            }
+            if (a.bleedTimer > 0) {
+                a.bleedTimer -= dt;
+                a.hp -= dt * 20;
+            }
+            if (a.hp <= 0) {
+                killAnimal(a, null);
+                continue;
+            }
+
+            // Whale Suction Vortex Pull
+            if (a.suctionTimer > 0) {
+                a.suctionTimer -= dt;
+                for (const target of state.animals) {
+                    if (target.id === a.id || target.tier >= 10 || target.hiding) continue;
+                    const d = dist(a.x, a.y, target.x, target.y);
+                    if (d < 320) {
+                        const angToWhale = Math.atan2(a.y - target.y, a.x - target.x);
+                        target.vx += Math.cos(angToWhale) * 650 * dt;
+                        target.vy += Math.sin(angToWhale) * 650 * dt;
+                    }
+                }
+            }
+
+            // Active Grab Hold (Orca / Giant Squid carrying prey!)
+            if (a.grabbing) {
+                a.grabHoldTime -= dt;
+                a.grabbing.x = a.x + Math.cos(a.angle) * (def.h * 0.55);
+                a.grabbing.y = a.y + Math.sin(a.angle) * (def.h * 0.55);
+                a.grabbing.hp -= dt * 22;
+                if (a.grabbing.hp <= 0) {
+                    killAnimal(a.grabbing, a);
+                } else if (a.grabHoldTime <= 0) {
+                    releaseGrab(a, 580);
+                }
+            }
+
+            if (a.grabbedBy) continue;
+
+            // Check Water vs Sky transition (Splash!)
+            const wasInWater = a.inWater;
+            a.inWater = a.y >= WATER_LEVEL;
+            if (wasInWater !== a.inWater && a.isPlayer) {
+                sfx.playSplash();
+                spawnParticleRing(a.x, WATER_LEVEL, 42, '#e1f5fe');
+            }
+
+            // Biome Survival Gauges (Oxygen, Temperature, Pressure, Salinity)
+            const biome = getBiomeAt(a.x, a.y);
+
+            // 1. Oxygen
+            if (def.breathesAir) {
+                if (!a.inWater) a.oxygen = Math.min(100, a.oxygen + dt * 35);
+                else a.oxygen = Math.max(0, a.oxygen - dt * 2.2);
+            } else {
+                if (a.inWater) a.oxygen = Math.min(100, a.oxygen + dt * 35);
+                else a.oxygen = Math.max(0, a.oxygen - dt * 7.5);
+            }
+
+            // 2. Temperature (Arctic chill for warm-water creatures)
+            if (biome === 'arctic' && !def.biomes.includes('arctic')) {
+                a.temp = Math.max(0, a.temp - dt * 5.0);
+            } else {
+                a.temp = Math.min(100, a.temp + dt * 15);
+            }
+
+            // 3. Pressure (Crushing Deep Sea Abyss for shallow creatures)
+            if (biome === 'deep' && !def.biomes.includes('deep')) {
+                a.pressure = Math.max(0, a.pressure - dt * 6.5);
+            } else {
+                a.pressure = Math.min(100, a.pressure + dt * 18);
+            }
+
+            // 4. Salinity (Freshwater Swamp for saltwater-only creatures)
+            if (biome === 'swamp' && !def.biomes.includes('swamp')) {
+                a.salinity = Math.max(0, a.salinity - dt * 5.5);
+            } else {
+                a.salinity = Math.min(100, a.salinity + dt * 16);
+            }
+
+            // Apply environmental damage if any meter hits 0
+            if (a.oxygen <= 0 || a.temp <= 0 || a.pressure <= 0 || a.salinity <= 0) {
+                a.hp -= dt * 18;
+                if (a.hp <= 0) {
+                    killAnimal(a, null);
+                    continue;
+                }
+            } else if (a.hp < a.maxHp && a.hurtTimer <= 0 && a.poisonTimer <= 0 && a.bleedTimer <= 0) {
+                a.hp = Math.min(a.maxHp, a.hp + dt * 8);
+            }
+
+            // Hiding Spots (Anemones for Tier 1-3, Beaver Dams for Beaver/Tier 1-7, Squid Stillness)
+            let hidden = false;
+            if (a.tier <= 3) {
+                hidden = state.anemones.some(an => dist(a.x, a.y, an.x, an.y) < an.r);
+            }
+            if (!hidden && (def.hideDams || a.tier <= 6)) {
+                hidden = state.beaverDams.some(d => Math.abs(a.x - d.x) < d.w * 0.45 && Math.abs(a.y - d.y) < d.h * 0.65);
+            }
+            if (!hidden && def.hideStill && Math.hypot(a.vx, a.vy) < 25) {
+                hidden = true;
+            }
+            a.hiding = hidden;
+
+            // Steering
+            if (a.isPlayer) {
+                const worldMX = (state.mouseX - width / 2) / state.camera.zoom + state.camera.x;
+                const worldMY = (state.mouseY - height / 2) / state.camera.zoom + state.camera.y;
+                const dx = worldMX - a.x;
+                const dy = worldMY - a.y;
+                if (Math.hypot(dx, dy) > 8) {
+                    const targetAng = Math.atan2(dy, dx);
+                    let diff = targetAng - a.angle;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    a.angle += diff * Math.min(1, dt * 10);
+                }
+
+                if (state.holdingBoost) {
+                    state.chargeTime = Math.min(1.0, state.chargeTime + dt * 1.45);
+                }
+            } else {
+                updateBotAI(a, dt);
+            }
+
+            // Movement Physics: Swimming in Water vs Parabolic Gravity / Flying in Sky!
+            const speedMult = a.stunTimer > 0 ? 0.3 : 1.0;
+            if (a.inWater || def.flies) {
+                const targetVx = Math.cos(a.angle) * def.speed * speedMult;
+                const targetVy = Math.sin(a.angle) * def.speed * speedMult;
+                a.vx += (targetVx - a.vx) * Math.min(1, dt * 6);
+                a.vy += (targetVy - a.vy) * Math.min(1, dt * 6);
+            } else {
+                // In the Sky (Air Gravity pulls swimmers back down into the ocean!)
+                a.vy += 680 * dt;
+                a.vx *= 0.992;
+                a.angle = Math.atan2(a.vy, a.vx);
+            }
+
+            a.x += a.vx * dt;
+            a.y += a.vy * dt;
+
+            // Solid terrain collisions (Islands, Icebergs, Deep Sea Shelf & Abyss Floor)
+            const halfR = Math.min(def.w, def.h) * 0.42;
+            // Abyss Floor
+            if (a.y > WORLD_H - halfR - 20) {
+                a.y = WORLD_H - halfR - 20;
+                a.vy = Math.min(0, a.vy);
+            }
+            // Sky ceiling
+            if (a.y < halfR + 30) {
+                a.y = halfR + 30;
+                a.vy = Math.max(0, a.vy);
+            }
+            // Side borders
+            a.x = Math.max(halfR + 20, Math.min(WORLD_W - halfR - 20, a.x));
+
+            // Islands & Icebergs solid surface
+            [...state.islands, ...state.icebergs].forEach(land => {
+                if (Math.abs(a.x - land.x) < land.w * 0.46 && Math.abs(a.y - land.y) < land.h * 0.45 + halfR) {
+                    if (a.y < land.y) {
+                        a.y = land.y - land.h * 0.45 - halfR;
+                        a.vy = 0;
+                    } else {
+                        a.y = land.y + land.h * 0.45 + halfR;
+                        a.vy = Math.max(0, a.vy);
+                    }
+                }
+            });
+        }
+
+        resolveAnimalCollisions();
+
+        // Update Particles & Floating Texts
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+            state.particles[i].timer -= dt;
+            if (state.particles[i].timer <= 0) state.particles.splice(i, 1);
+        }
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+            state.floatingTexts[i].y -= 42 * dt;
+            state.floatingTexts[i].alpha -= dt * 0.95;
+            if (state.floatingTexts[i].alpha <= 0) state.floatingTexts.splice(i, 1);
+        }
+
+        // Camera follow player
+        if (state.gameState === 'PLAYING' && state.player) {
+            state.camera.x += (state.player.x - state.camera.x) * Math.min(1, dt * 10);
+            state.camera.y += (state.player.y - state.camera.y) * Math.min(1, dt * 10);
+            const targetZoom = Math.max(0.68, 1.04 - state.player.tier * 0.028);
+            state.camera.zoom += (targetZoom - state.camera.zoom) * Math.min(1, dt * 3);
+            updateHUD();
+        }
+    }
+
+    // ============================================================================
+    // 11. SIGNATURE DEEEEP.IO DISTINCT ANATOMICAL ANIMAL RENDERER
+    // ============================================================================
+    function drawDeeeepSprite(c, key, scale = 1.0, phase = 0) {
+        const def = ANIMALS[key];
+        const w = def.w * scale;
+        const h = def.h * scale;
+        const r = Math.min(w, h) * 0.32;
+        const wag = Math.sin(phase) * 0.18;
+
+        c.save();
+
+        // Soft ambient drop shadow for depth
+        c.shadowColor = 'rgba(0, 10, 24, 0.42)';
+        c.shadowBlur = 12 * scale;
+        c.shadowOffsetY = 5 * scale;
+
+        // ------------------------------------------------------------------------
+        // 1. TAIL, FINS, WINGS & TENTACLES (Drawn behind main body)
+        // ------------------------------------------------------------------------
+        c.fillStyle = def.stripe;
+        c.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+        c.lineWidth = Math.max(1.5, 2 * scale);
+
+        if (key === 'shark' || key === 'hammerhead') {
+            // Swept-back triangular shark pectoral fins
+            [-1, 1].forEach(side => {
+                c.save();
+                c.translate(side * w * 0.44, -h * 0.08);
+                c.rotate(side * wag * 0.55);
+                c.fillStyle = def.color;
+                c.beginPath();
+                c.moveTo(0, -h * 0.04);
+                c.lineTo(side * w * 0.56, h * 0.22);
+                c.lineTo(side * w * 0.14, h * 0.25);
+                c.closePath();
+                c.fill();
+                c.stroke();
+                c.restore();
+            });
+            // Asymmetric heterocercal shark tail
+            c.save();
+            c.translate(0, h * 0.46);
+            c.rotate(wag);
+            c.fillStyle = def.color;
+            c.beginPath();
+            c.moveTo(-w * 0.42, h * 0.22);
+            c.lineTo(0, 0);
+            c.lineTo(w * 0.42, h * 0.22);
+            c.lineTo(0, h * 0.11);
+            c.closePath();
+            c.fill();
+            c.stroke();
+            c.restore();
+        } else if (key === 'orca' || key === 'dolphin' || key === 'whale' || key === 'cachalot' || key === 'narwhal') {
+            // Rounded cetacean flippers
+            [-1, 1].forEach(side => {
+                c.save();
+                c.translate(side * w * 0.44, -h * 0.06);
+                c.rotate(side * (0.25 + wag * 0.5));
+                c.fillStyle = def.color;
+                c.beginPath();
+                c.ellipse(side * w * 0.24, h * 0.06, w * 0.28, h * 0.09, side * 0.3, 0, Math.PI * 2);
+                c.fill();
+                c.stroke();
+                c.restore();
+            });
+            // Wide horizontal whale/dolphin tail flukes
+            c.save();
+            c.translate(0, h * 0.46);
+            c.rotate(wag);
+            c.fillStyle = def.color;
+            c.beginPath();
+            c.moveTo(0, 0);
+            c.quadraticCurveTo(-w * 0.48, h * 0.04, -w * 0.52, h * 0.22);
+            c.lineTo(0, h * 0.13);
+            c.lineTo(w * 0.52, h * 0.22);
+            c.quadraticCurveTo(w * 0.48, h * 0.04, 0, 0);
+            c.closePath();
+            c.fill();
+            c.stroke();
+            c.restore();
+        } else if (key === 'squid' || key === 'giantsquid' || key === 'octopus' || key === 'jellyfish') {
+            // Waving tentacles with suction cups / frills
+            const tentCount = key === 'octopus' ? 6 : 5;
+            for (let t = 0; t < tentCount; t++) {
+                const norm = (t / (tentCount - 1)) * 2 - 1;
+                const tx = norm * w * 0.36;
+                const tWag = Math.sin(phase + t * 0.85) * (w * 0.1);
+                const tLen = (key === 'giantsquid' && (t === 0 || t === tentCount - 1)) ? h * 0.42 : h * 0.28;
+                c.fillStyle = t % 2 === 0 ? def.color : def.stripe;
+                c.beginPath();
+                c.roundRect(tx - w * 0.065 + tWag, h * 0.4, w * 0.13, tLen, 6);
+                c.fill();
+                c.stroke();
+            }
+        } else if (key === 'crab' || key === 'kingcrab') {
+            // 3 pairs of articulated walking legs on sides
+            c.strokeStyle = def.color;
+            c.lineWidth = Math.max(3, 4.5 * scale);
+            [-1, 1].forEach(side => {
+                for (let l = -1; l <= 1; l++) {
+                    const legWag = Math.sin(phase + l) * 4 * scale;
+                    c.beginPath();
+                    c.moveTo(side * w * 0.44, l * h * 0.22);
+                    c.lineTo(side * w * 0.72, l * h * 0.28 + legWag);
+                    c.stroke();
+                }
+            });
+            // Large serrated pincer claws in front
+            [-1, 1].forEach(side => {
+                c.save();
+                c.translate(side * w * 0.44, -h * 0.54);
+                c.rotate(side * (-0.2 + wag * 0.6));
+                c.fillStyle = def.color;
+                c.beginPath();
+                c.arc(0, 0, w * 0.22, 0, Math.PI * 2);
+                c.fill();
+                c.stroke();
+                // Pincer notch
+                c.fillStyle = '#0277bd';
+                c.beginPath();
+                c.moveTo(0, -w * 0.04);
+                c.lineTo(-side * w * 0.08, -w * 0.24);
+                c.lineTo(side * w * 0.08, -w * 0.24);
+                c.closePath();
+                c.fill();
+                c.restore();
+            });
+        } else if (key === 'seagull' || key === 'pelican' || key === 'auk' || key === 'flyingfish') {
+            // Feathered wings / translucent gliding fins
+            [-1, 1].forEach(side => {
+                c.save();
+                c.translate(side * w * 0.44, -h * 0.12);
+                c.rotate(side * wag * 1.25);
+                c.fillStyle = key === 'flyingfish' ? 'rgba(225, 245, 254, 0.85)' : def.stripe;
+                c.beginPath();
+                c.moveTo(0, -h * 0.05);
+                c.lineTo(side * w * 0.68, h * 0.14);
+                c.lineTo(side * w * 0.48, h * 0.34);
+                c.lineTo(0, h * 0.32);
+                c.closePath();
+                c.fill();
+                c.stroke();
+                c.restore();
+            });
+            // Tail feathers
+            c.fillStyle = def.color;
+            c.beginPath();
+            c.moveTo(-w * 0.25, h * 0.46);
+            c.lineTo(0, h * 0.66);
+            c.lineTo(w * 0.25, h * 0.46);
+            c.closePath();
+            c.fill();
+            c.stroke();
+        } else if (key === 'seaturtle') {
+            // 4 Sea Turtle Paddle Flippers
+            [-1, 1].forEach(side => {
+                // Front long flippers
+                c.save();
+                c.translate(side * w * 0.45, -h * 0.18);
+                c.rotate(side * (0.3 + wag * 0.8));
+                c.fillStyle = '#66bb6a';
+                c.beginPath();
+                c.ellipse(side * w * 0.26, 0, w * 0.3, h * 0.09, side * 0.2, 0, Math.PI * 2);
+                c.fill();
+                c.stroke();
+                c.restore();
+                // Rear short flippers
+                c.fillStyle = '#66bb6a';
+                c.beginPath();
+                c.ellipse(side * w * 0.34, h * 0.44, w * 0.14, h * 0.14, side * 0.4, 0, Math.PI * 2);
+                c.fill();
+                c.stroke();
+            });
+        } else if (key === 'beaver') {
+            // Iconic wide cross-hatched flat Beaver Tail!
+            c.save();
+            c.translate(0, h * 0.46);
+            c.rotate(wag * 0.8);
+            c.fillStyle = '#3e2723';
+            c.beginPath();
+            c.roundRect(-w * 0.32, 0, w * 0.64, h * 0.34, 10);
+            c.fill();
+            c.stroke();
+            c.restore();
+        } else if (key === 'ray') {
+            // Long thin whip tail
+            c.strokeStyle = def.color;
+            c.lineWidth = 4 * scale;
+            c.beginPath();
+            c.moveTo(0, h * 0.45);
+            c.quadraticCurveTo(wag * 40, h * 0.72, -wag * 30, h * 0.92);
+            c.stroke();
+        } else {
+            // Clownfish, Blobfish, Seal, Penguin tail
+            c.save();
+            c.translate(0, h * 0.46);
+            c.rotate(wag * 1.2);
+            c.fillStyle = key === 'clownfish' ? '#ff6d00' : def.stripe;
+            c.beginPath();
+            c.moveTo(-w * 0.28, h * 0.18);
+            c.lineTo(0, 0);
+            c.lineTo(w * 0.28, h * 0.18);
+            c.closePath();
+            c.fill();
+            c.stroke();
+            c.restore();
+        }
+
+        // Narwhal Golden Spiral Tusk
+        if (key === 'narwhal') {
+            const tuskGrad = c.createLinearGradient(0, -h * 0.48, 0, -h * 1.05);
+            tuskGrad.addColorStop(0, '#fff9c4');
+            tuskGrad.addColorStop(1, '#f57f17');
+            c.fillStyle = tuskGrad;
+            c.beginPath();
+            c.moveTo(-w * 0.1, -h * 0.48);
+            c.lineTo(0, -h * 1.05);
+            c.lineTo(w * 0.1, -h * 0.48);
+            c.closePath();
+            c.fill();
+            c.stroke();
+        }
+
+        // ------------------------------------------------------------------------
+        // 2. MAIN SILHOUETTE BODY (Custom shapes per animal species!)
+        // ------------------------------------------------------------------------
+        const bodyGrad = c.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+        bodyGrad.addColorStop(0, def.color);
+        bodyGrad.addColorStop(1, shadeColor(def.color, -20));
+        c.fillStyle = bodyGrad;
+
+        c.beginPath();
+        if (key === 'hammerhead') {
+            // T-shaped Hammerhead cephalofoil head + torso
+            c.roundRect(-w * 0.78, -h * 0.52, w * 1.56, h * 0.24, r * 0.55);
+            c.roundRect(-w * 0.44, -h * 0.42, w * 0.88, h * 0.92, r);
+        } else if (key === 'ray') {
+            // Wide diamond/manta wing silhouette
+            c.moveTo(0, -h * 0.52);
+            c.quadraticCurveTo(w * 0.75, -h * 0.15, w * 0.68, h * 0.25);
+            c.lineTo(0, h * 0.48);
+            c.lineTo(-w * 0.68, h * 0.25);
+            c.quadraticCurveTo(-w * 0.75, -h * 0.15, 0, -h * 0.52);
+            c.closePath();
+        } else if (key === 'jellyfish') {
+            // Dome bell cap
+            c.arc(0, -h * 0.05, w * 0.52, Math.PI, 0);
+            c.lineTo(w * 0.52, h * 0.36);
+            c.lineTo(-w * 0.52, h * 0.36);
+            c.closePath();
+        } else if (key === 'squid' || key === 'giantsquid') {
+            // Pointed squid mantle fins at top + body
+            c.moveTo(0, -h * 0.64);
+            c.lineTo(w * 0.66, -h * 0.28);
+            c.lineTo(w * 0.46, -h * 0.18);
+            c.lineTo(w * 0.46, h * 0.44);
+            c.lineTo(-w * 0.46, h * 0.44);
+            c.lineTo(-w * 0.46, -h * 0.18);
+            c.lineTo(-w * 0.66, -h * 0.28);
+            c.closePath();
+        } else if (key === 'cachalot') {
+            // Massive boxy sperm whale head
+            c.roundRect(-w * 0.52, -h * 0.52, w * 1.04, h * 1.02, r * 0.55);
+        } else {
+            c.roundRect(-w / 2, -h / 2, w, h, r);
+        }
+        c.fill();
+
+        // Turn off shadow for crisp internal markings
+        c.shadowColor = 'transparent';
+        c.shadowBlur = 0;
+        c.shadowOffsetY = 0;
+        c.stroke();
+
+        // ------------------------------------------------------------------------
+        // 3. SPECIES-SPECIFIC ANATOMICAL MARKINGS
+        // ------------------------------------------------------------------------
+        if (key === 'clownfish') {
+            // Iconic bold white bands with black outlines
+            [-h * 0.18, h * 0.14].forEach(by => {
+                c.fillStyle = '#ffffff';
+                c.fillRect(-w * 0.47, by, w * 0.94, h * 0.13);
+                c.strokeStyle = '#111111';
+                c.lineWidth = 2 * scale;
+                c.strokeRect(-w * 0.47, by, w * 0.94, h * 0.13);
+            });
+        } else if (key === 'blobfish') {
+            // Droopy pink nose & sad frown mouth
+            c.fillStyle = '#f06292';
+            c.beginPath();
+            c.ellipse(0, -h * 0.12, w * 0.26, h * 0.16, 0, 0, Math.PI * 2);
+            c.fill();
+            c.strokeStyle = '#ad1457';
+            c.lineWidth = 2.2 * scale;
+            c.beginPath();
+            c.arc(0, h * 0.18, w * 0.28, Math.PI + 0.35, -0.35);
+            c.stroke();
+        } else if (key === 'orca') {
+            // Orca white belly, white eye patches & dorsal fin
+            c.fillStyle = '#ffffff';
+            c.beginPath();
+            c.roundRect(-w * 0.32, -h * 0.08, w * 0.64, h * 0.52, r * 0.7);
+            c.fill();
+            [-1, 1].forEach(side => {
+                c.beginPath();
+                c.ellipse(side * w * 0.33, -h * 0.18, w * 0.11, h * 0.14, side * 0.25, 0, Math.PI * 2);
+                c.fill();
+            });
+            // Dorsal fin ridge
+            c.fillStyle = '#000000';
+            c.beginPath();
+            c.ellipse(0, h * 0.05, w * 0.08, h * 0.2, 0, 0, Math.PI * 2);
+            c.fill();
+        } else if (key === 'penguin' || key === 'auk') {
+            // White tuxedo belly
+            c.fillStyle = '#ffffff';
+            c.beginPath();
+            c.roundRect(-w * 0.34, -h * 0.22, w * 0.68, h * 0.66, r * 0.6);
+            c.fill();
+            if (key === 'penguin') {
+                // Yellow/orange chest neck gradient
+                c.fillStyle = '#ffb300';
+                c.beginPath();
+                c.ellipse(0, -h * 0.2, w * 0.28, h * 0.08, 0, 0, Math.PI * 2);
+                c.fill();
+            }
+        } else if (key === 'seal') {
+            // Cute whiskers & dark snout
+            c.fillStyle = '#eceff1';
+            c.beginPath();
+            c.ellipse(0, -h * 0.34, w * 0.28, h * 0.13, 0, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = '#263238';
+            c.beginPath();
+            c.arc(0, -h * 0.42, w * 0.1, 0, Math.PI * 2);
+            c.fill();
+            c.strokeStyle = '#546e7a';
+            c.lineWidth = 1.5 * scale;
+            [-1, 1].forEach(side => {
+                c.beginPath();
+                c.moveTo(side * w * 0.14, -h * 0.36);
+                c.lineTo(side * w * 0.44, -h * 0.4);
+                c.moveTo(side * w * 0.14, -h * 0.32);
+                c.lineTo(side * w * 0.44, -h * 0.31);
+                c.stroke();
+            });
+        } else if (key === 'beaver') {
+            // Buck teeth & round ears!
+            c.fillStyle = '#4e342e';
+            [-1, 1].forEach(side => {
+                c.beginPath();
+                c.arc(side * w * 0.38, -h * 0.22, w * 0.12, 0, Math.PI * 2);
+                c.fill();
+            });
+            c.fillStyle = '#ffffff';
+            c.fillRect(-w * 0.11, -h * 0.54, w * 0.09, h * 0.09);
+            c.fillRect(w * 0.02, -h * 0.54, w * 0.09, h * 0.09);
+        } else if (key === 'shark' || key === 'dolphin' || key === 'whale') {
+            c.fillStyle = def.stripe;
+            c.beginPath();
+            c.roundRect(-w * 0.32, -h * 0.12, w * 0.64, h * 0.54, r * 0.6);
+            c.fill();
+            if (key === 'whale') {
+                // Throat pleats
+                c.strokeStyle = '#64b5f6';
+                c.lineWidth = 2 * scale;
+                for (let p = -2; p <= 2; p++) {
+                    c.beginPath();
+                    c.moveTo(p * w * 0.1, -h * 0.06);
+                    c.lineTo(p * w * 0.1, h * 0.38);
+                    c.stroke();
+                }
+            }
+            if (key === 'shark') {
+                // Gill slits & dorsal fin
+                c.strokeStyle = 'rgba(0,0,0,0.4)';
+                c.lineWidth = 2 * scale;
+                [-1, 1].forEach(side => {
+                    for (let g = 0; g < 3; g++) {
+                        c.beginPath();
+                        c.moveTo(side * w * 0.35, -h * 0.18 + g * 6 * scale);
+                        c.lineTo(side * w * 0.46, -h * 0.16 + g * 6 * scale);
+                        c.stroke();
+                    }
+                });
+            }
+        } else if (key === 'seaturtle') {
+            // Hexagonal turtle scutes on shell
+            c.strokeStyle = '#1b5e20';
+            c.lineWidth = 3 * scale;
+            c.beginPath();
+            c.roundRect(-w * 0.34, -h * 0.3, w * 0.68, h * 0.66, r * 0.5);
+            c.stroke();
+            c.beginPath();
+            c.moveTo(0, -h * 0.3); c.lineTo(0, h * 0.36);
+            c.moveTo(-w * 0.34, 0); c.lineTo(w * 0.34, 0);
+            c.stroke();
+        } else if (key === 'octopus') {
+            // Mantle spots
+            c.fillStyle = '#f48fb1';
+            [[-0.22, -0.2], [0.22, -0.15], [-0.18, 0.1], [0.2, 0.15]].forEach(([sx, sy]) => {
+                c.beginPath();
+                c.arc(w * sx, h * sy, w * 0.08, 0, Math.PI * 2);
+                c.fill();
+            });
+        }
+
+        // Specular gloss highlight
+        c.fillStyle = 'rgba(255, 255, 255, 0.16)';
+        c.beginPath();
+        c.roundRect(-w * 0.32, -h * 0.42, w * 0.64, h * 0.16, r * 0.5);
+        c.fill();
+
+        // Beaks & Sharp Teeth
+        if (key === 'seagull' || key === 'pelican' || key === 'penguin' || key === 'auk') {
+            c.fillStyle = key === 'pelican' ? '#ff8f00' : '#ffb300';
+            c.beginPath();
+            c.moveTo(-w * 0.2, -h * 0.46);
+            c.lineTo(0, -h * (key === 'pelican' ? 0.78 : 0.64));
+            c.lineTo(w * 0.2, -h * 0.46);
+            c.closePath();
+            c.fill();
+            c.stroke();
+        } else if (key === 'shark' || key === 'hammerhead' || key === 'orca') {
+            c.fillStyle = '#ffffff';
+            for (let t = -2; t <= 2; t++) {
+                c.beginPath();
+                c.moveTo(t * w * 0.11 - 3.5 * scale, -h * 0.46);
+                c.lineTo(t * w * 0.11, -h * 0.35);
+                c.lineTo(t * w * 0.11 + 3.5 * scale, -h * 0.46);
+                c.closePath();
+                c.fill();
+            }
+        }
+
+        // ------------------------------------------------------------------------
+        // 4. EXPRESSIVE EYES
+        // ------------------------------------------------------------------------
+        const eyeX = key === 'hammerhead' ? w * 0.64 : (key === 'crab' || key === 'kingcrab' ? w * 0.24 : w * 0.28);
+        const eyeY = key === 'hammerhead' ? -h * 0.42 : -h * 0.31;
+        const eyeR = Math.max(4.0, w * 0.11);
+
+        [-1, 1].forEach(side => {
+            c.fillStyle = key === 'giantsquid' ? '#ffeb3b' : '#ffffff';
+            c.beginPath();
+            c.arc(side * eyeX, eyeY, eyeR, 0, Math.PI * 2);
+            c.fill();
+            c.strokeStyle = 'rgba(0,0,0,0.3)';
+            c.lineWidth = 1.2 * scale;
+            c.stroke();
+
+            c.fillStyle = '#111111';
+            c.beginPath();
+            c.arc(side * eyeX, eyeY - eyeR * 0.22, eyeR * 0.58, 0, Math.PI * 2);
+            c.fill();
+
+            c.fillStyle = '#ffffff';
+            c.beginPath();
+            c.arc(side * eyeX - eyeR * 0.2, eyeY - eyeR * 0.4, eyeR * 0.22, 0, Math.PI * 2);
+            c.fill();
+        });
+
+        c.restore();
+    }
+
+    function shadeColor(hex, percent) {
+        const num = parseInt(hex.replace('#', ''), 16);
+        const amt = Math.round(2.55 * percent);
+        const R = Math.max(0, Math.min(255, (num >> 16) + amt));
+        const G = Math.max(0, Math.min(255, ((num >> 8) & 0x00FF) + amt));
+        const B = Math.max(0, Math.min(255, (num & 0x0000FF) + amt));
+        return `#${(0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1)}`;
+    }
+
+    // ============================================================================
+    // 12. WORLD & BIOME RENDERING
+    // ============================================================================
+    function render() {
+        ctx.clearRect(0, 0, width, height);
+
+        ctx.save();
+        ctx.translate(width / 2, height / 2);
+        ctx.scale(state.camera.zoom, state.camera.zoom);
+        ctx.translate(-state.camera.x, -state.camera.y);
+
+        // 1. Sky Background (Y: 0 .. WATER_LEVEL)
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, WATER_LEVEL);
+        skyGrad.addColorStop(0, '#29b6f6');
+        skyGrad.addColorStop(0.65, '#81d4fa');
+        skyGrad.addColorStop(1, '#e1f5fe');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, WORLD_W, WATER_LEVEL);
+
+        // Distant parallax mountains & fluffy clouds in sky
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        for (let mx = 0; mx < WORLD_W; mx += 600) {
+            ctx.beginPath();
+            ctx.moveTo(mx, WATER_LEVEL);
+            ctx.lineTo(mx + 220, WATER_LEVEL - 145);
+            ctx.lineTo(mx + 460, WATER_LEVEL);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+        for (let cx = 350; cx < WORLD_W; cx += 750) {
+            const driftX = cx + Math.sin(state.time * 0.2 + cx) * 28;
+            ctx.beginPath();
+            ctx.arc(driftX, 420, 65, 0, Math.PI * 2);
+            ctx.arc(driftX + 55, 410, 50, 0, Math.PI * 2);
+            ctx.arc(driftX - 55, 425, 45, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 2. Underwater Biomes (Y: WATER_LEVEL .. WORLD_H)
+        // Left: Arctic Cold Blue (0 .. ARCTIC_END_X)
+        const arcGrad = ctx.createLinearGradient(0, WATER_LEVEL, 0, DEEP_LEVEL);
+        arcGrad.addColorStop(0, '#26c6da');
+        arcGrad.addColorStop(0.55, '#00838f');
+        arcGrad.addColorStop(1, '#004d40');
+        ctx.fillStyle = arcGrad;
+        ctx.fillRect(0, WATER_LEVEL, ARCTIC_END_X, DEEP_LEVEL - WATER_LEVEL);
+
+        // Center: Temperate Ocean (ARCTIC_END_X .. SWAMP_START_X)
+        const oceanGrad = ctx.createLinearGradient(0, WATER_LEVEL, 0, DEEP_LEVEL);
+        oceanGrad.addColorStop(0, '#03a9f4');
+        oceanGrad.addColorStop(0.45, '#0277bd');
+        oceanGrad.addColorStop(1, '#013a63');
+        ctx.fillStyle = oceanGrad;
+        ctx.fillRect(ARCTIC_END_X, WATER_LEVEL, SWAMP_START_X - ARCTIC_END_X, DEEP_LEVEL - WATER_LEVEL);
+
+        // Right: Murky Green Swamp (SWAMP_START_X .. WORLD_W)
+        const swampGrad = ctx.createLinearGradient(0, WATER_LEVEL, 0, DEEP_LEVEL);
+        swampGrad.addColorStop(0, '#43a047');
+        swampGrad.addColorStop(0.55, '#2e7d32');
+        swampGrad.addColorStop(1, '#143d18');
+        ctx.fillStyle = swampGrad;
+        ctx.fillRect(SWAMP_START_X, WATER_LEVEL, WORLD_W - SWAMP_START_X, DEEP_LEVEL - WATER_LEVEL);
+
+        // Bottom: Deep Sea Abyssal Zone (DEEP_LEVEL .. WORLD_H)
+        const deepGrad = ctx.createLinearGradient(0, DEEP_LEVEL, 0, WORLD_H);
+        deepGrad.addColorStop(0, '#09192f');
+        deepGrad.addColorStop(0.4, '#050d1a');
+        deepGrad.addColorStop(1, '#02040a');
+        ctx.fillStyle = deepGrad;
+        ctx.fillRect(0, DEEP_LEVEL, WORLD_W, WORLD_H - DEEP_LEVEL);
+
+        // Volumetric Sunbeams / God-Rays piercing down from surface
+        ctx.save();
+        for (let rx = 250; rx < WORLD_W - 200; rx += 420) {
+            const sway = Math.sin(state.time * 0.45 + rx * 0.01) * 55;
+            const rayGrad = ctx.createLinearGradient(rx, WATER_LEVEL, rx + sway, WATER_LEVEL + 980);
+            rayGrad.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+            rayGrad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+            ctx.fillStyle = rayGrad;
+            ctx.beginPath();
+            ctx.moveTo(rx - 45, WATER_LEVEL);
+            ctx.lineTo(rx + 65, WATER_LEVEL);
+            ctx.lineTo(rx + 185 + sway, WATER_LEVEL + 980);
+            ctx.lineTo(rx - 115 + sway, WATER_LEVEL + 980);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.restore();
+
+        // Ambient Marine Snow & Bioluminescent Motes
+        for (const m of state.ambientMotes) {
+            const inDeep = m.y > DEEP_LEVEL;
+            ctx.fillStyle = inDeep && m.isBio ? 'rgba(0, 229, 255, 0.35)' : 'rgba(255, 255, 255, 0.22)';
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Animated Water Surface Wave Ribbon & Shimmering Foam Crest
+        ctx.save();
+        ctx.fillStyle = 'rgba(225, 245, 254, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(0, WATER_LEVEL + 16);
+        for (let wx = 0; wx <= WORLD_W; wx += 60) {
+            const wy = WATER_LEVEL + Math.sin(wx * 0.015 + state.time * 2.8) * 5;
+            ctx.lineTo(wx, wy);
+        }
+        ctx.lineTo(WORLD_W, WATER_LEVEL + 16);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        for (let wx = 0; wx <= WORLD_W; wx += 60) {
+            const wy = WATER_LEVEL + Math.sin(wx * 0.015 + state.time * 2.8) * 5;
+            if (wx === 0) ctx.moveTo(wx, wy);
+            else ctx.lineTo(wx, wy);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Layered Seabed Crusts (Mid-water shelf at DEEP_LEVEL & Abyss floor at WORLD_H)
+        ctx.fillStyle = '#071324';
+        ctx.fillRect(0, DEEP_LEVEL - 10, WORLD_W, 18);
+        ctx.fillStyle = '#010308';
+        ctx.fillRect(0, WORLD_H - 22, WORLD_W, 22);
+
+        // Sunken Shipwrecks on the Seabed Shelf
+        for (const ship of state.shipwrecks) {
+            ctx.save();
+            ctx.translate(ship.x, ship.y);
+            ctx.rotate(ship.tilt);
+            ctx.fillStyle = '#4e342e';
+            ctx.strokeStyle = '#2d1c18';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(-ship.w / 2, -ship.h * 0.45);
+            ctx.lineTo(ship.w / 2, -ship.h * 0.35);
+            ctx.lineTo(ship.w * 0.36, ship.h * 0.45);
+            ctx.lineTo(-ship.w * 0.38, ship.h * 0.45);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Broken mast
+            ctx.fillRect(-8, -ship.h * 1.35, 12, ship.h * 0.95);
+            ctx.restore();
+        }
+
+        // Swaying Kelp Forests & Coral Reefs
+        for (const kelp of state.kelpStalks) {
+            ctx.strokeStyle = kelp.color;
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            let kx = kelp.x;
+            let ky = kelp.y;
+            ctx.moveTo(kx, ky);
+            const segH = kelp.height / kelp.segments;
+            for (let s = 1; s <= kelp.segments; s++) {
+                const sway = Math.sin(state.time * 2.1 + kelp.phase + s * 0.55) * (s * 3.2);
+                kx = kelp.x + sway;
+                ky = kelp.y - s * segH;
+                ctx.lineTo(kx, ky);
+            }
+            ctx.stroke();
+        }
+
+        for (const coral of state.corals) {
+            ctx.fillStyle = coral.color;
+            ctx.beginPath();
+            ctx.arc(coral.x - coral.w * 0.25, coral.y - coral.h * 0.3, coral.w * 0.24, 0, Math.PI * 2);
+            ctx.arc(coral.x + coral.w * 0.22, coral.y - coral.h * 0.35, coral.w * 0.26, 0, Math.PI * 2);
+            ctx.arc(coral.x, coral.y - coral.h * 0.52, coral.w * 0.28, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 3. Sea Anemones (waving tentacles hiding coral)
+        for (const an of state.anemones) {
+            ctx.fillStyle = '#ad1457';
+            ctx.beginPath();
+            ctx.arc(an.x, an.y, an.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f06292';
+            for (let t = 0; t < 8; t++) {
+                const ang = (Math.PI * 2 * t) / 8 + Math.sin(state.time * 3 + t) * 0.15;
+                ctx.beginPath();
+                ctx.arc(an.x + Math.cos(ang) * (an.r * 0.65), an.y + Math.sin(ang) * (an.r * 0.65), 11, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // 4. Hydrothermal Volcano Vents
+        for (const vol of state.volcanoes) {
+            const vGrad = ctx.createLinearGradient(vol.x, vol.y - vol.h, vol.x, vol.y + 25);
+            vGrad.addColorStop(0, '#5d4037');
+            vGrad.addColorStop(1, '#261815');
+            ctx.fillStyle = vGrad;
+            ctx.beginPath();
+            ctx.moveTo(vol.x - vol.w / 2, vol.y + 25);
+            ctx.lineTo(vol.x - vol.w * 0.22, vol.y - vol.h);
+            ctx.lineTo(vol.x + vol.w * 0.22, vol.y - vol.h);
+            ctx.lineTo(vol.x + vol.w / 2, vol.y + 25);
+            ctx.closePath();
+            ctx.fill();
+
+            // Glowing lava crater
+            ctx.fillStyle = '#ff6d00';
+            ctx.fillRect(vol.x - vol.w * 0.19, vol.y - vol.h, vol.w * 0.38, 9);
+        }
+
+        // 5. Islands & Palm/Swamp Trees with Grass Crust
+        for (const isl of state.islands) {
+            // Trees behind island crust
+            for (const tx of isl.trees) {
+                ctx.fillStyle = '#6d4c41';
+                ctx.fillRect(tx - 7, isl.y - isl.h * 0.45 - 65, 14, 65);
+                ctx.fillStyle = isl.isSwamp ? '#33691e' : '#2e7d32';
+                ctx.beginPath();
+                ctx.arc(tx, isl.y - isl.h * 0.45 - 70, 36, 0, Math.PI * 2);
+                ctx.arc(tx - 22, isl.y - isl.h * 0.45 - 60, 24, 0, Math.PI * 2);
+                ctx.arc(tx + 22, isl.y - isl.h * 0.45 - 60, 24, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Sand / Mud mound
+            ctx.fillStyle = isl.isSwamp ? '#5d4037' : '#ffe082';
+            ctx.beginPath();
+            ctx.ellipse(isl.x, isl.y, isl.w / 2, isl.h / 2, 0, Math.PI, 0);
+            ctx.fill();
+
+            // Lush grass top rim
+            ctx.strokeStyle = isl.isSwamp ? '#558b2f' : '#66bb6a';
+            ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.ellipse(isl.x, isl.y, isl.w / 2 - 2, isl.h / 2 - 2, 0, Math.PI + 0.12, -0.12);
+            ctx.stroke();
+        }
+
+        // 6. Floating Arctic Icebergs with Submerged Translucent Hull
+        for (const ice of state.icebergs) {
+            // Submerged underwater ice base
+            ctx.fillStyle = 'rgba(128, 222, 234, 0.35)';
+            ctx.beginPath();
+            ctx.roundRect(ice.x - ice.w * 0.44, ice.y, ice.w * 0.88, ice.h * 0.85, 18);
+            ctx.fill();
+
+            // Surface snow/ice cap
+            ctx.fillStyle = '#e0f7fa';
+            ctx.strokeStyle = '#80deea';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.roundRect(ice.x - ice.w / 2, ice.y - ice.h * 0.55, ice.w, ice.h, 14);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // 7. Foods (Plankton, Algae, Volcano Pellets, Island Fruits, Flappy Ducks, Meat)
+        for (const f of state.foods) {
+            ctx.save();
+            ctx.translate(f.x, f.y);
+            if (f.type === 'flappyDuck') {
+                ctx.fillStyle = '#ffeb3b';
+                ctx.beginPath();
+                ctx.roundRect(-14, -10, 28, 20, 8);
+                ctx.fill();
+                ctx.fillStyle = '#ff9800';
+                ctx.fillRect(f.vx >= 0 ? 12 : -18, -3, 7, 6);
+            } else {
+                // Soft bioluminescent glow halo on food pellets
+                ctx.fillStyle = f.color;
+                ctx.beginPath();
+                ctx.arc(0, 0, f.r + Math.sin(f.bob) * 0.8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(255,255,255,0.45)';
+                ctx.beginPath();
+                ctx.arc(-f.r * 0.28, -f.r * 0.28, f.r * 0.32, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        // 8. Animals (Rendered rotated so head points along animal.angle)
+        const sorted = [...state.animals].sort((a, b) => a.tier - b.tier);
+        for (const a of sorted) {
+            if (a.isPlayer && state.gameState !== 'PLAYING') continue;
+            if (a.hiding && !a.isPlayer) continue;
+            const def = ANIMALS[a.key];
+
+            ctx.save();
+            if (a.hiding && a.isPlayer) ctx.globalAlpha = 0.42;
+            ctx.translate(a.x, a.y);
+
+            // Whale Suction Cone Visual
+            if (a.suctionTimer > 0) {
+                ctx.save();
+                ctx.rotate(a.angle);
+                ctx.fillStyle = 'rgba(129, 212, 250, 0.28)';
+                ctx.beginPath();
+                ctx.moveTo(40, 0);
+                ctx.lineTo(310, -130);
+                ctx.lineTo(310, 130);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Charge Boost Ring indicator around active player
+            if (a.isPlayer && state.holdingBoost && state.chargeTime > 0.1) {
+                ctx.strokeStyle = state.chargeTime >= 0.42 ? '#ffeb3b' : '#4fc3f7';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(0, 0, Math.max(def.w, def.h) * 0.65, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * state.chargeTime);
+                ctx.stroke();
+            }
+
+            // Spawn Protection Shield bubble
+            if (a.spawnProtect > 0) {
+                ctx.strokeStyle = 'rgba(129, 212, 250, 0.75)';
+                ctx.fillStyle = 'rgba(129, 212, 250, 0.14)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(0, 0, Math.max(def.w, def.h) * 0.72, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            ctx.save();
+            // Deeeep.io sprite defaults to pointing UP (-PI/2), so rotate by angle + PI/2
+            ctx.rotate(a.angle + Math.PI / 2);
+            drawDeeeepSprite(ctx, a.key, 1.0, a.swimPhase);
+            ctx.restore();
+
+            // Name, Species Tag & Health Bar
+            ctx.font = "600 13px 'Fredoka', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillStyle = a.isPlayer ? "#fff59d" : "#ffffff";
+            ctx.strokeStyle = "rgba(0,0,0,0.85)";
+            ctx.lineWidth = 3;
+            const topOffset = -Math.max(def.w, def.h) * 0.58 - 10;
+            const label = `${a.name} • ${def.name}`;
+            ctx.strokeText(label, 0, topOffset);
+            ctx.fillText(label, 0, topOffset);
+
+            if (a.hp < a.maxHp) {
+                const bw = Math.max(46, def.w * 0.95);
+                const bh = 6;
+                const by = Math.max(def.w, def.h) * 0.56 + 6;
+                ctx.fillStyle = "rgba(0,0,0,0.65)";
+                ctx.fillRect(-bw / 2, by, bw, bh);
+                ctx.fillStyle = a.poisonTimer > 0 ? "#e040fb" : (a.bleedTimer > 0 ? "#ff5252" : "#69f0ae");
+                ctx.fillRect(-bw / 2, by, bw * Math.max(0, a.hp / a.maxHp), bh);
+            }
+            ctx.restore();
+        }
+
+        // 9. Floating Beaver Dams (Rendered over Beavers hiding inside)
+        for (const dam of state.beaverDams) {
+            ctx.fillStyle = '#5d4037';
+            ctx.strokeStyle = '#3e2723';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.roundRect(dam.x - dam.w / 2, dam.y - dam.h / 2, dam.w, dam.h, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            // Log sticks texture
+            ctx.strokeStyle = '#8d6e63';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(dam.x - dam.w * 0.35, dam.y - 6);
+            ctx.lineTo(dam.x + dam.w * 0.35, dam.y + 6);
+            ctx.moveTo(dam.x - dam.w * 0.3, dam.y + 8);
+            ctx.lineTo(dam.x + dam.w * 0.3, dam.y - 8);
+            ctx.stroke();
+        }
+
+        // 10. Blinding Ink Clouds (Octopus & Squid)
+        for (const ink of state.inkClouds) {
+            ctx.save();
+            ctx.globalAlpha = Math.min(0.88, ink.timer * 0.35);
+            ctx.fillStyle = '#090910';
+            ctx.beginPath();
+            ctx.arc(ink.x, ink.y, ink.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // 11. Particle Rings & Floating XP Texts
+        for (const pt of state.particles) {
+            const prog = 1 - pt.timer / pt.maxTimer;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, 1 - prog);
+            ctx.strokeStyle = pt.color;
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.radius * (0.4 + prog * 0.8), 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        for (const ft of state.floatingTexts) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, ft.alpha);
+            ctx.font = "700 16px 'Fredoka', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillStyle = ft.color;
+            ctx.strokeStyle = "rgba(0,0,0,0.85)";
+            ctx.lineWidth = 3;
+            ctx.strokeText(ft.text, ft.x, ft.y);
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+        }
+
+        ctx.restore();
+
+        // 12. Minimap (Bottom Right)
+        if (state.gameState === 'PLAYING' && state.player) drawMinimap();
+    }
+
+    function drawMinimap() {
+        const mw = width < 600 ? 130 : 175;
+        const mh = mw * (WORLD_H / WORLD_W);
+        const pad = 12;
+        const mx = width - mw - pad;
+        const my = height - mh - pad;
+
+        ctx.save();
+        ctx.fillStyle = "rgba(4, 18, 34, 0.78)";
+        ctx.strokeStyle = "rgba(129, 212, 250, 0.45)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(mx, my, mw, mh, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // Sky band
+        const waterY = my + (WATER_LEVEL / WORLD_H) * mh;
+        const deepY = my + (DEEP_LEVEL / WORLD_H) * mh;
+        ctx.fillStyle = "rgba(129, 212, 250, 0.35)";
+        ctx.fillRect(mx + 2, my + 2, mw - 4, waterY - my);
+
+        // Deep band
+        ctx.fillStyle = "rgba(5, 13, 26, 0.85)";
+        ctx.fillRect(mx + 2, deepY, mw - 4, my + mh - deepY - 2);
+
+        // Other players
+        for (const a of state.animals) {
+            if (a.isPlayer) continue;
+            ctx.fillStyle = a.tier > state.player.tier ? "#ff5252" : "#69f0ae";
+            ctx.beginPath();
+            ctx.arc(mx + (a.x / WORLD_W) * mw, my + (a.y / WORLD_H) * mh, 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Self
+        ctx.fillStyle = "#ffeb3b";
+        ctx.beginPath();
+        ctx.arc(mx + (state.player.x / WORLD_W) * mw, my + (state.player.y / WORLD_H) * mh, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    // ============================================================================
+    // 13. HUD, EVOLUTION CHOICES & EVOLUTION TREE MODAL
+    // ============================================================================
+    function checkPlayerEvolution() {
+        const p = state.player;
+        if (!p) return;
+        const nextTier = p.tier + 1;
+        if (nextTier <= 10 && p.xp >= TIER_XP[nextTier]) {
+            p.pendingChoices = TIER_LIST[nextTier];
+            showEvolutionChoices(p.pendingChoices);
+        }
+    }
+
+    function showEvolutionChoices(choices) {
+        const wrap = document.getElementById('evoChoices');
+        const row = document.getElementById('evoButtonsRow');
+        row.innerHTML = '';
+
+        choices.forEach((def, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'evo-choice-btn';
+            btn.type = 'button';
+
+            const c = document.createElement('canvas');
+            c.width = 56;
+            c.height = 68;
+            const pctx = c.getContext('2d');
+            pctx.save();
+            pctx.translate(28, 34);
+            const fitScale = Math.min(0.65, 42 / Math.max(def.w, def.h));
+            drawDeeeepSprite(pctx, def.id, fitScale, 0);
+            pctx.restore();
+
+            const nameEl = document.createElement('div');
+            nameEl.className = 'e-name';
+            nameEl.textContent = `[${idx + 1}] ${def.name}`;
+
+            const skillEl = document.createElement('div');
+            skillEl.className = 'e-skill';
+            skillEl.textContent = def.chargedSkill;
+
+            btn.appendChild(c);
+            btn.appendChild(nameEl);
+            btn.appendChild(skillEl);
+
+            const pickEvolution = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (state.gameState === 'PLAYING' && state.player) {
+                    evolveAnimal(state.player, def.id);
+                }
+            };
+            btn.addEventListener('pointerdown', pickEvolution);
+            btn.addEventListener('click', pickEvolution);
+            row.appendChild(btn);
+        });
+
+        wrap.style.display = 'flex';
+    }
+
+    function updateHUD() {
+        const p = state.player;
+        if (!p || state.gameState !== 'PLAYING') return;
+        const def = ANIMALS[p.key];
+        const biome = getBiomeAt(p.x, p.y);
+        const biomeNames = {
+            sky: '☁️ Sky (Air)',
+            ocean: '🌊 Temperate Ocean',
+            arctic: '❄️ Arctic Ocean',
+            deep: '🌑 Deep Sea Abyss',
+            swamp: '🌿 Freshwater Swamp'
+        };
+
+        document.getElementById('hudAnimalInfo').textContent = `Tier ${def.tier}: ${def.name}`;
+        document.getElementById('hudBiomeInfo').textContent = biomeNames[biome];
+        document.getElementById('abilityPrompt').textContent =
+            `Charged Ability: ${def.chargedSkill} (Hold Click / Space) • ${def.desc}`;
+
+        // Environmental Gauges (Show whenever below 99%)
+        const setEnv = (barId, fillId, val) => {
+            const bar = document.getElementById(barId);
+            if (val < 99) {
+                bar.style.display = 'flex';
+                document.getElementById(fillId).style.width = `${Math.max(0, val)}%`;
+            } else {
+                bar.style.display = 'none';
+            }
+        };
+        setEnv('barOxygen', 'fillOxygen', p.oxygen);
+        setEnv('barTemp', 'fillTemp', p.temp);
+        setEnv('barPressure', 'fillPressure', p.pressure);
+        setEnv('barSalinity', 'fillSalinity', p.salinity);
+
+        // Segmented Blue Boost Bar
+        const segRow = document.getElementById('boostSegmentsRow');
+        if (segRow.children.length !== p.maxBoosts) {
+            segRow.innerHTML = '';
+            for (let i = 0; i < p.maxBoosts; i++) {
+                segRow.innerHTML += `<div class="boost-seg"><div class="boost-seg-fill" id="bseg_${i}"></div></div>`;
+            }
+        }
+        for (let i = 0; i < p.maxBoosts; i++) {
+            const fill = document.getElementById(`bseg_${i}`);
+            if (!fill) continue;
+            if (i < p.boosts) fill.style.width = '100%';
+            else if (i === p.boosts) fill.style.width = `${Math.min(100, p.boostRegen * 100)}%`;
+            else fill.style.width = '0%';
+        }
+
+        // Charge Gauge
+        const chargeWrap = document.getElementById('chargeBarWrap');
+        if (state.holdingBoost && state.chargeTime > 0.08) {
+            chargeWrap.style.opacity = '1';
+            document.getElementById('chargeBarFill').style.width = `${state.chargeTime * 100}%`;
+        } else {
+            chargeWrap.style.opacity = '0';
+        }
+
+        // XP Progress Bar
+        const nextReq = TIER_XP[p.tier + 1];
+        const prevReq = TIER_XP[p.tier] || 0;
+        if (nextReq) {
+            const pct = Math.min(100, Math.max(0, ((p.xp - prevReq) / (nextReq - prevReq)) * 100));
+            document.getElementById('xpFill').style.width = `${pct}%`;
+            document.getElementById('xpText').textContent =
+                `${Math.floor(p.xp).toLocaleString()} / ${nextReq.toLocaleString()} XP (Next: Tier ${p.tier + 1})`;
+        } else {
+            document.getElementById('xpFill').style.width = '100%';
+            document.getElementById('xpText').textContent =
+                `${Math.floor(p.xp).toLocaleString()} XP — TIER 10 APEX PREDATOR!`;
+        }
+
+        // Leaderboard
+        state.lbTimer -= 0.016;
+        if (state.lbTimer <= 0) {
+            state.lbTimer = 0.5;
+            const top = [...state.animals].sort((a, b) => b.xp - a.xp).slice(0, 8);
+            document.getElementById('lbList').innerHTML = top.map((item, idx) => {
+                const s = item.xp >= 1000 ? `${(item.xp / 1000).toFixed(1)}k` : Math.floor(item.xp);
+                return `<div class="lb-item ${item.isPlayer ? 'me' : ''}">
+                    <span>${idx + 1}. ${item.name}</span>
+                    <span>${s}</span>
+                </div>`;
+            }).join('');
+        }
+    }
+
+    function buildTreeModal() {
+        const body = document.getElementById('treeBody');
+        body.innerHTML = '';
+        for (let t = 1; t <= 10; t++) {
+            const row = document.createElement('div');
+            row.className = 'tier-row';
+            const chips = TIER_LIST[t].map(a =>
+                `<div class="tier-chip"><strong>${a.name}</strong> <span style="color:#81d4fa;">(${a.chargedSkill})</span></div>`
+            ).join('');
+            row.innerHTML = `<div class="tier-label">TIER ${t}<br><span style="font-size:0.75rem;color:#b3e5fc;">${TIER_XP[t].toLocaleString()} XP</span></div><div class="tier-items">${chips}</div>`;
+            body.appendChild(row);
+        }
+    }
+
+    // ============================================================================
+    // 14. INPUTS, MENU PREVIEW SPRITES & GAME LOOP
+    // ============================================================================
+    window.addEventListener('mousemove', e => {
+        state.mouseX = e.clientX;
+        state.mouseY = e.clientY;
+    });
+
+    canvas.addEventListener('mousedown', e => {
+        if (state.gameState !== 'PLAYING' || !state.player) return;
+        if (e.button === 0) {
+            state.holdingBoost = true;
+            state.chargeTime = 0;
+        }
+    });
+
+    window.addEventListener('mouseup', e => {
+        if (e.button === 0 && state.holdingBoost) {
+            if (state.gameState === 'PLAYING' && state.player) {
+                executeBoost(state.player, state.chargeTime >= 0.42);
+            }
+            state.holdingBoost = false;
+            state.chargeTime = 0;
+        }
+    });
+
+    window.addEventListener('keydown', e => {
+        if (state.gameState !== 'PLAYING' || !state.player) return;
+        if (e.code === 'Space' && !e.repeat) {
+            e.preventDefault();
+            state.holdingBoost = true;
+            state.chargeTime = 0;
+        } else if (e.code.startsWith('Digit') && state.player.pendingChoices) {
+            const idx = parseInt(e.code.replace('Digit', ''), 10) - 1;
+            if (state.player.pendingChoices[idx]) {
+                evolveAnimal(state.player, state.player.pendingChoices[idx].id);
+            }
+        }
+    });
+
+    window.addEventListener('keyup', e => {
+        if (e.code === 'Space' && state.holdingBoost) {
+            if (state.gameState === 'PLAYING' && state.player) {
+                executeBoost(state.player, state.chargeTime >= 0.42);
+            }
+            state.holdingBoost = false;
+            state.chargeTime = 0;
+        }
+    });
+
+    canvas.addEventListener('touchmove', e => {
+        if (e.touches.length > 0) {
+            state.mouseX = e.touches[0].clientX;
+            state.mouseY = e.touches[0].clientY;
+        }
+    }, { passive: true });
+
+    const mobBtn = document.getElementById('mobileBoostBtn');
+    mobBtn.addEventListener('touchstart', e => {
+        e.preventDefault();
+        if (state.gameState === 'PLAYING' && state.player) { state.holdingBoost = true; state.chargeTime = 0; }
+    });
+    mobBtn.addEventListener('touchend', e => {
+        e.preventDefault();
+        if (state.gameState === 'PLAYING' && state.player && state.holdingBoost) {
+            executeBoost(state.player, state.chargeTime >= 0.42);
+        }
+        state.holdingBoost = false;
+        state.chargeTime = 0;
+    });
+
+    document.getElementById('pickClownfish').addEventListener('click', () => {
+        state.starterChoice = 'clownfish';
+        document.getElementById('pickClownfish').classList.add('selected');
+        document.getElementById('pickBlobfish').classList.remove('selected');
+    });
+
+    document.getElementById('pickBlobfish').addEventListener('click', () => {
+        state.starterChoice = 'blobfish';
+        document.getElementById('pickBlobfish').classList.add('selected');
+        document.getElementById('pickClownfish').classList.remove('selected');
+    });
+
+    document.getElementById('treeBtn').addEventListener('click', () => {
+        document.getElementById('treeModal').style.display = 'flex';
+    });
+    document.getElementById('closeTreeBtn').addEventListener('click', () => {
+        document.getElementById('treeModal').style.display = 'none';
+    });
+
+    document.getElementById('soundBtn').addEventListener('click', () => {
+        sfx.enabled = !sfx.enabled;
+        document.getElementById('soundBtn').textContent = sfx.enabled ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+    });
+
+    function startGame() {
+        sfx.init();
+        const nick = document.getElementById('nicknameInput').value.trim() || "DeepSeeker";
+
+        if (state.animals.length === 0) {
+            initWorld();
+            for (let i = 0; i < 24; i++) {
+                const botName = BOT_NAMES[i % BOT_NAMES.length];
+                const botTier = Math.min(10, Math.floor(Math.pow(Math.random(), 1.55) * 10) + 1);
+                const pool = TIER_LIST[botTier];
+                const pick = pool[Math.floor(Math.random() * pool.length)];
+                state.animals.push(createAnimal(botName, pick.id, false));
+            }
+        }
+
+        // Remove any lingering player entity
+        state.animals = state.animals.filter(a => !a.isPlayer);
+
+        state.player = createAnimal(nick, state.starterChoice, true);
+        state.animals.push(state.player);
+        state.camera.x = state.player.x;
+        state.camera.y = state.player.y;
+        state.holdingBoost = false;
+        state.chargeTime = 0;
+        state.gameState = 'PLAYING';
+
+        document.getElementById('startMenu').style.display = 'none';
+        document.getElementById('deathBanner').style.display = 'none';
+        document.getElementById('evoChoices').style.display = 'none';
+        document.getElementById('hudLayer').style.display = 'block';
+    }
+
+    document.getElementById('playBtn').addEventListener('click', startGame);
+    document.getElementById('nicknameInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') startGame();
+    });
+
+    function gameLoop(ts) {
+        const dt = Math.min(0.05, (ts - state.lastTime) / 1000 || 0.016);
+        state.lastTime = ts;
+
+        update(dt);
+        if (state.gameState !== 'PLAYING') {
+            state.camera.x = 3800 + Math.cos(ts * 0.00018) * 1400;
+            state.camera.y = 1650 + Math.sin(ts * 0.00022) * 550;
+        }
+        render();
+        requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = () => {
+        // Draw starter previews on main menu
+        const c1 = document.getElementById('prevClown').getContext('2d');
+        c1.translate(26, 32);
+        drawDeeeepSprite(c1, 'clownfish', 0.9, 0);
+
+        const c2 = document.getElementById('prevBlob').getContext('2d');
+        c2.translate(26, 32);
+        drawDeeeepSprite(c2, 'blobfish', 0.9, 0);
+
+        buildTreeModal();
+        initWorld();
+        for (let i = 0; i < 24; i++) {
+            const botName = BOT_NAMES[i % BOT_NAMES.length];
+            const botTier = Math.min(10, Math.floor(Math.pow(Math.random(), 1.55) * 10) + 1);
+            const pool = TIER_LIST[botTier];
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+            state.animals.push(createAnimal(botName, pick.id, false));
+        }
+        requestAnimationFrame(gameLoop);
+    };
+    </script>
+</body>
+</html>

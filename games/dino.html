@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chrome Dino Runner — 1:1 Recreation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       CHROME DINO RUNNER — CLASSIC MINIMALIST PAGE & RESPONSIVE LAYOUT
+       ========================================================================= */
+    :root {
+      --page-bg: #f7f7f7;
+      --ink-color: #535353;
+      --ink-muted: #757575;
+      --border-subtle: #dcdcdc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--page-bg);
+      color: var(--ink-color);
+      font-family: 'Press Start 2P', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: background-color 0.6s ease, color 0.6s ease;
+    }
+
+    body.night-theme {
+      --page-bg: #181818;
+      --ink-color: #acacac;
+      --ink-muted: #787878;
+      --border-subtle: #303030;
+    }
+
+    #runner-shell {
+      width: 100%;
+      max-width: 820px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* Top Minimalist Utility Bar */
+    #utility-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      font-size: 10px;
+      color: var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .util-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dino-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      color: var(--ink-color);
+      background: transparent;
+      border: 2px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 7px 10px;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .dino-btn:hover {
+      border-color: var(--ink-color);
+      background-color: rgba(128, 128, 128, 0.08);
+    }
+
+    .dino-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* Main Canvas Stage */
+    #canvas-wrapper {
+      width: 100%;
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      touch-action: none;
+      line-height: 0;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: pointer;
+    }
+
+    /* Classic Offline Error Copy Beneath Canvas */
+    #offline-caption {
+      width: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink-color);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 4px 2px;
+      transition: opacity 0.25s ease;
+    }
+
+    #offline-caption h1 {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+
+    #offline-caption p,
+    #offline-caption ul {
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+
+    #offline-caption ul {
+      padding-left: 20px;
+    }
+
+    .err-code {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      margin-top: 2px;
+      opacity: 0.8;
+    }
+
+    /* Touch Screen Action Controls (Visible on touch devices / narrow screens) */
+    #touch-controls {
+      display: none;
+      width: 100%;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    @media (pointer: coarse), (max-width: 680px) {
+      #touch-controls {
+        display: grid;
+      }
+      #offline-caption {
+        display: none;
+      }
+    }
+
+    .touch-pad-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 12px;
+      color: var(--ink-color);
+      background-color: rgba(128, 128, 128, 0.12);
+      border: 2px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 18px 12px;
+      text-align: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .touch-pad-btn:active {
+      background-color: rgba(128, 128, 128, 0.28);
+      border-color: var(--ink-color);
+      transform: translateY(1px);
+    }
+  </style>
+</head>
+<body>
+  <div id="runner-shell">
+    <!-- Top Utility Bar -->
+    <div id="utility-bar">
+      <div class="status-pill">
+        <span id="cycleIndicator">CYCLE: DAY (AUTO 700)</span>
+      </div>
+      <div class="util-actions">
+        <button id="themeToggleBtn" class="dino-btn" type="button" title="Preview Day / Night Theme">
+          NIGHT: AUTO
+        </button>
+        <button id="sfxToggleBtn" class="dino-btn" type="button" title="Toggle Retro Sound Effects">
+          SFX: ON
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Pixel Canvas -->
+    <div id="canvas-wrapper">
+      <canvas id="dinoCanvas"></canvas>
+    </div>
+
+    <!-- Mobile / Touch Dedicated Jump & Duck Controls -->
+    <div id="touch-controls" aria-label="Touch Controls">
+      <button id="touchDuckBtn" class="touch-pad-btn" type="button">▼ DUCK</button>
+      <button id="touchJumpBtn" class="touch-pad-btn" type="button">▲ JUMP</button>
+    </div>
+
+    <!-- Classic Chrome Offline Prompt (Desktop) -->
+    <div id="offline-caption">
+      <h1>No internet</h1>
+      <p>Try:</p>
+      <ul>
+        <li>Pressing <strong>Space</strong> or <strong>↑</strong> to jump (hold for higher arc)</li>
+        <li>Holding <strong>↓</strong> or <strong>S</strong> to duck or fast-fall</li>
+        <li>Pressing <strong>P</strong> or <strong>Esc</strong> to pause</li>
+      </ul>
+      <div class="err-code">ERR_INTERNET_DISCONNECTED</div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * CHROME DINO RUNNER (T-REX) — 1:1 SINGLE-FILE HTML5 RECREATION
+     * =========================================================================
+     * Architecture:
+     * 1. DinoAudioEngine: Synthesizes exact 8-bit Web Audio API sound effects
+     *    (crisp square-wave jump chirp, classic 100-point milestone two-note
+     *    B5 -> E6 chime, and low noise/sawtooth collision thud) with zero external
+     *    audio dependencies.
+     * 2. PixelArtSpriteSheet: Programmatically renders authentic pixel-matrix
+     *    sprites onto offscreen canvases (Idle/Blink T-Rex, 2-frame Running T-Rex,
+     *    2-frame Ducking T-Rex, wide-eyed X-eye Crash T-Rex, Small & Large Cacti
+     *    variants, 2-frame flapping Pterodactyls, Desert Clouds, 7-phase Crescent
+     *    & Full Moon, and Circular Restart Button) with automatic Day/Night tinting.
+     * 3. DinoRunnerGame: Manages deterministic 60Hz-normalized physics with
+     *    variable jump impulse + sustained upward lift + airborne fast-drop slam,
+     *    smooth RGB color interpolation for Day (#f7f7f7) <-> Night (#181818)
+     *    transitions every 700 points, twinkling pixel stars, progressive speed
+     *    scaling, tight inner hitboxes, and localStorage HI score persistence.
+     */
+
+    // =========================================================================
+    // 1. SYNTHESIZED WEB AUDIO API SOUND ENGINE
+    // =========================================================================
+    class DinoAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+      }
+
+      /**
+       * Iconic Chrome Dino upward pitch-sweep square-wave jump sound.
+       */
+      playJump() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.095);
+
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.12);
+      }
+
+      /**
+       * Classic 100-point milestone two-note chime (B5 -> E6).
+       */
+      playMilestone() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(987.77, now);        // B5
+        osc.frequency.setValueAtTime(1318.51, now + 0.08); // E6
+
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.setValueAtTime(0.1, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.35);
+      }
+
+      /**
+       * Retro low-frequency thud + crunch when hitting a cactus or pterodactyl.
+       */
+      playHit() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(145, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.22);
+
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+    }
+
+    // =========================================================================
+    // 2. PROGRAMMATIC PIXEL-ART SPRITE MATRICES (1:1 CHROME T-REX AESTHETIC)
+    // =========================================================================
+    class PixelArtRenderer {
+      /**
+       * Draws a string-grid pixel matrix scaled by `scale` at (x, y) using `color`.
+       */
+      static drawMatrix(ctx, matrix, x, y, scale, color, eyeCutoutColor = null) {
+        ctx.fillStyle = color;
+        for (let r = 0; r < matrix.length; r++) {
+          const row = matrix[r];
+          for (let c = 0; c < row.length; c++) {
+            const ch = row[c];
+            if (ch === '#') {
+              ctx.fillRect(Math.round(x + c * scale), Math.round(y + r * scale), scale, scale);
+            } else if (ch === 'E' && eyeCutoutColor) {
+              ctx.fillStyle = eyeCutoutColor;
+              ctx.fillRect(Math.round(x + c * scale), Math.round(y + r * scale), scale, scale);
+              ctx.fillStyle = color;
+            }
+          }
+        }
+      }
+
+      /**
+       * Standing / Jumping / Running T-Rex pixel matrices (22x23 grid at 2x scale = 44x46px)
+       */
+      static getDinoStandingMatrix(pose = 'idle', blink = false) {
+        const eyeRow1 = pose === 'dead'
+          ? '...........#E#E#######'
+          : blink
+          ? '...........###########'
+          : '...........#E#########';
+        const eyeRow2 = pose === 'dead'
+          ? '...........##E########'
+          : '...........###########';
+
+        const upperBody = [
+          '............#########.',
+          '...........###########',
+          eyeRow1,
+          eyeRow2,
+          '...........###########',
+          '...........###########',
+          '...........######.....',
+          '...........#########..',
+          '#.........########....',
+          '#........##########...',
+          '##......############..',
+          '###....#############..',
+          '####..##############..',
+          '####################..',
+          '.###################..',
+          '..#################...',
+          '...###############....',
+          '....#############.....',
+          '.....###########......'
+        ];
+
+        const legsMap = {
+          idle: [
+            '......###....###......',
+            '......##......##......',
+            '......##......##......',
+            '......###.....###.....'
+          ],
+          run1: [
+            '......###....###......',
+            '......##......###.....',
+            '......##..............',
+            '......###.............'
+          ],
+          run2: [
+            '......###....###......',
+            '......###.....##......',
+            '..............##......',
+            '..............###.....'
+          ],
+          dead: [
+            '......###....###......',
+            '......##......##......',
+            '......##......##......',
+            '......###.....###.....'
+          ]
+        };
+
+        return upperBody.concat(legsMap[pose] || legsMap.idle);
+      }
+
+      /**
+       * Low-profile Ducking T-Rex pixel matrices (29x13 grid at 2x scale = 58x26px)
+       */
+      static getDinoDuckingMatrix(frame = 0) {
+        const body = [
+          '.....................########',
+          '#...................#########',
+          '##..................##E######',
+          '###................##########',
+          '####..............###########',
+          '#############################',
+          '.############################',
+          '..########################...',
+          '...####################......',
+          '....#################........'
+        ];
+        const legs = frame === 0
+          ? [
+              '......###.......###..........',
+              '......##.........###.........',
+              '......###....................'
+            ]
+          : [
+              '......###.......###..........',
+              '......###........##..........',
+              '.................###.........'
+            ];
+        return body.concat(legs);
+      }
+
+      /**
+       * Small Cactus single unit (8x17 grid at 2x scale = 16x34px)
+       */
+      static getSmallCactusMatrix() {
+        return [
+          '...##...',
+          '..####..',
+          '..####..',
+          '..####..',
+          '#..####.',
+          '##.####.',
+          '#######.',
+          '.######.',
+          '..####.#',
+          '..######',
+          '..######',
+          '..####..',
+          '..####..',
+          '..####..',
+          '..####..',
+          '..####..',
+          '..####..'
+        ];
+      }
+
+      /**
+       * Large Cactus single unit (12x24 grid at 2x scale = 24x48px)
+       */
+      static getLargeCactusMatrix() {
+        return [
+          '....####....',
+          '...######...',
+          '...######...',
+          '...######...',
+          '...######...',
+          '#..######..#',
+          '##.######.##',
+          '############',
+          '############',
+          '.##########.',
+          '..########..',
+          '...######...',
+          '...######...',
+          '...######...',
+          '...######...',
+          '...######...',
+          '...######...',
+          '...######...',
+          '...######...',
+          '...######...',
+          '...######...',
+          '...######...',
+          '...######...',
+          '...######...'
+        ];
+      }
+
+      /**
+       * 2-Frame Flapping Pterodactyl matrices (23x18 grid at 2x scale = 46x36px)
+       */
+      static getPterodactylMatrix(wingUp = true) {
+        if (wingUp) {
+          return [
+            '........##.............',
+            '........###............',
+            '........####...........',
+            '........#####..........',
+            '...##...######.........',
+            '..####..#######........',
+            '.######.########.......',
+            '#################......',
+            '..################.....',
+            '...#################...',
+            '....##################.',
+            '.....###############...',
+            '......###########......',
+            '.......#######.........',
+            '........####...........',
+            '.........##............',
+            '.......................',
+            '.......................'
+          ];
+        }
+        return [
+          '.......................',
+          '.......................',
+          '.......................',
+          '.......................',
+          '...##..................',
+          '..####.................',
+          '.######................',
+          '#################......',
+          '..################.....',
+          '...#################...',
+          '....##################.',
+          '.....###############...',
+          '......###########......',
+          '.......#########.......',
+          '........#######........',
+          '........######.........',
+          '........####...........',
+          '........##.............'
+        ];
+      }
+
+      /**
+       * Pixel Desert Cloud matrix (23x7 grid at 2x scale = 46x14px)
+       */
+      static getCloudMatrix() {
+        return [
+          '..........####.........',
+          '........########.......',
+          '.....#############.....',
+          '...#################...',
+          '.#####################.',
+          '#######################',
+          '.####################..'
+        ];
+      }
+
+      /**
+       * Circular Restart Button Icon (18x16 grid at 2x scale = 36x32px)
+       */
+      static getRestartIconMatrix() {
+        return [
+          '......######......',
+          '....##########....',
+          '...###......###...',
+          '..##..........##..',
+          '.##............##.',
+          '.##.......#....##.',
+          '##.......###....##',
+          '##......#####...##',
+          '##.......###....##',
+          '.##......###...##.',
+          '.##............##.',
+          '..##..........##..',
+          '...###......###...',
+          '....##########....',
+          '......######......'
+        ];
+      }
+    }
+
+    // =========================================================================
+    // 3. MAIN CHROME DINO RUNNER ENGINE
+    // =========================================================================
+    class DinoRunnerGame {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.audio = new DinoAudioEngine();
+
+        // Classic Chrome Dino logical landscape dimensions (600x160)
+        this.WIDTH = 600;
+        this.HEIGHT = 160;
+        this.GROUND_Y = 138;
+
+        // Physics & Speed Constants (normalized to 60fps dt)
+        this.GRAVITY = 0.62;
+        this.JUMP_INITIAL_VY = -10.8;
+        this.JUMP_HOLD_LIFT = -0.34;
+        this.MAX_JUMP_HOLD_FRAMES = 11;
+        this.FAST_DROP_GRAVITY = 1.85;
+
+        this.INITIAL_SPEED = 6.2;
+        this.MAX_SPEED = 14.5;
+        this.SPEED_ACCEL = 0.0011; // Gradual acceleration per 60fps tick
+
+        // Game States: 'IDLE' | 'RUNNING' | 'PAUSED' | 'GAMEOVER'
+        this.state = 'IDLE';
+
+        // T-Rex Player State
+        this.dino = {
+          x: 46,
+          y: this.GROUND_Y - 46,
+          vy: 0,
+          isJumping: false,
+          isDucking: false,
+          jumpHoldTimer: 0,
+          runFrame: 0,
+          runTimer: 0,
+          blinkTimer: 0,
+          isBlinking: false
+        };
+
+        // Environment Entities
+        this.groundOffset = 0;
+        this.groundBumps = this.generateGroundBumps();
+        this.clouds = [];
+        this.obstacles = [];
+        this.nextObstacleGap = 320;
+
+        // Day / Night Cycle (smooth RGB interpolation every 700 points)
+        this.nightProgress = 0; // 0.0 = full Day (#f7f7f7), 1.0 = full Night (#181818)
+        this.targetNight = 0;
+        this.manualNightOverride = null; // null = Auto, true = Force Night, false = Force Day
+        this.moonPhase = 0;
+        this.moonX = 480;
+        this.stars = this.generateStars();
+
+        // Score & Milestone Flash
+        this.distanceScore = 0;
+        this.highScore = this.loadHighScore();
+        this.lastMilestone = 0;
+        this.flashScoreTimer = 0;
+        this.flashScoreValue = 0;
+
+        // Restart Button logical bounds for pointer clicks
+        this.restartBtnRect = { x: this.WIDTH / 2 - 18, y: 82, w: 36, h: 32 };
+
+        // UI Elements
+        this.ui = {
+          cycleIndicator: document.getElementById('cycleIndicator'),
+          themeToggleBtn: document.getElementById('themeToggleBtn'),
+          sfxToggleBtn: document.getElementById('sfxToggleBtn'),
+          touchJumpBtn: document.getElementById('touchJumpBtn'),
+          touchDuckBtn: document.getElementById('touchDuckBtn')
+        };
+
+        this.resizeCanvas();
+        window.addEventListener('resize', () => this.resizeCanvas());
+        this.bindInputs();
+
+        // Spawn initial decorative clouds
+        this.clouds.push({ x: 180, y: 34, speedFactor: 0.22 });
+        this.clouds.push({ x: 430, y: 48, speedFactor: 0.18 });
+
+        this.lastTimestamp = 0;
+      }
+
+      loadHighScore() {
+        try {
+          const val = localStorage.getItem('chrome_dino_1to1_hi');
+          return val ? parseInt(val, 10) || 0 : 0;
+        } catch (e) {
+          return 0;
+        }
+      }
+
+      saveHighScore(val) {
+        try {
+          localStorage.setItem('chrome_dino_1to1_hi', String(val));
+        } catch (e) {
+          // Ignore storage restrictions
+        }
+      }
+
+      generateGroundBumps() {
+        const bumps = [];
+        for (let x = 0; x < 1200; x += 14) {
+          if (Math.random() < 0.55) {
+            bumps.push({
+              x,
+              yOffset: Math.random() < 0.65 ? 3 : 6,
+              w: Math.random() < 0.7 ? 2 : 4
+            });
+          }
+        }
+        return bumps;
+      }
+
+      generateStars() {
+        const stars = [];
+        for (let i = 0; i < 16; i++) {
+          stars.push({
+            x: 30 + Math.random() * (this.WIDTH - 60),
+            y: 16 + Math.random() * 68,
+            phase: Math.random() * Math.PI * 2,
+            size: Math.random() < 0.5 ? 2 : 3
+          });
+        }
+        return stars;
+      }
+
+      /**
+       * Responsive high-DPI canvas scaling preserving exact 600x160 aspect ratio.
+       */
+      resizeCanvas() {
+        const containerW = this.canvas.parentElement.clientWidth || 600;
+        const aspect = this.HEIGHT / this.WIDTH;
+        const displayW = containerW;
+        const displayH = Math.round(displayW * aspect);
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.canvas.style.width = `${displayW}px`;
+        this.canvas.style.height = `${displayH}px`;
+        this.canvas.width = Math.floor(this.WIDTH * dpr);
+        this.canvas.height = Math.floor(this.HEIGHT * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        this.ctx.imageSmoothingEnabled = false;
+      }
+
+      /**
+       * Starts or restarts a run immediately.
+       */
+      startNewRun() {
+        this.state = 'RUNNING';
+        this.speed = this.INITIAL_SPEED;
+        this.distanceScore = 0;
+        this.lastMilestone = 0;
+        this.flashScoreTimer = 0;
+
+        this.dino.y = this.GROUND_Y - 46;
+        this.dino.vy = 0;
+        this.dino.isJumping = false;
+        this.dino.isDucking = false;
+        this.dino.jumpHoldTimer = 0;
+        this.dino.runFrame = 0;
+        this.dino.runTimer = 0;
+
+        this.obstacles = [];
+        this.nextObstacleGap = 240;
+
+        if (this.manualNightOverride === null) {
+          this.targetNight = 0;
+        }
+      }
+
+      /**
+       * Initiates a jump or starts the game from IDLE / restarts from GAMEOVER.
+       */
+      triggerJumpStart() {
+        this.audio.init();
+
+        if (this.state === 'IDLE') {
+          this.startNewRun();
+          this.performJump();
+          return;
+        }
+
+        if (this.state === 'GAMEOVER') {
+          this.startNewRun();
+          return;
+        }
+
+        if (this.state === 'RUNNING' && !this.dino.isJumping) {
+          this.performJump();
+        }
+      }
+
+      performJump() {
+        this.dino.isJumping = true;
+        this.dino.isDucking = false;
+        this.dino.vy = this.JUMP_INITIAL_VY;
+        this.dino.jumpHoldTimer = this.MAX_JUMP_HOLD_FRAMES;
+        this.audio.playJump();
+      }
+
+      releaseJumpHold() {
+        this.dino.jumpHoldTimer = 0;
+      }
+
+      setDucking(active) {
+        if (this.state !== 'RUNNING') {
+          this.dino.isDucking = false;
+          return;
+        }
+        this.dino.isDucking = active;
+        if (active) {
+          this.dino.jumpHoldTimer = 0;
+        }
+      }
+
+      togglePause() {
+        if (this.state === 'RUNNING') {
+          this.state = 'PAUSED';
+        } else if (this.state === 'PAUSED') {
+          this.state = 'RUNNING';
+          this.lastTimestamp = performance.now();
+        }
+      }
+
+      // =======================================================================
+      // INPUT BINDINGS (KEYBOARD, CANVAS TAP/CLICK, DEDICATED TOUCH BUTTONS)
+      // =======================================================================
+      bindInputs() {
+        window.addEventListener('keydown', (e) => {
+          const code = e.code;
+          if (['Space', 'ArrowUp', 'ArrowDown'].includes(code)) {
+            e.preventDefault();
+          }
+
+          if (code === 'KeyP' || code === 'Escape') {
+            if (this.state === 'RUNNING' || this.state === 'PAUSED') {
+              this.togglePause();
+            }
+            return;
+          }
+
+          if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') {
+            if (e.repeat) return;
+            if (this.state === 'PAUSED') {
+              this.togglePause();
+            } else {
+              this.triggerJumpStart();
+            }
+          } else if (code === 'ArrowDown' || code === 'KeyS') {
+            this.setDucking(true);
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          const code = e.code;
+          if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') {
+            this.releaseJumpHold();
+          } else if (code === 'ArrowDown' || code === 'KeyS') {
+            this.setDucking(false);
+          }
+        });
+
+        window.addEventListener('blur', () => {
+          this.releaseJumpHold();
+          this.setDucking(false);
+        });
+
+        // Canvas Mouse & Touch Controls
+        this.canvas.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
+          if (this.state === 'PAUSED') {
+            this.togglePause();
+          } else {
+            this.triggerJumpStart();
+          }
+        });
+
+        this.canvas.addEventListener('mouseup', () => {
+          this.releaseJumpHold();
+        });
+
+        this.canvas.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          if (this.state === 'PAUSED') {
+            this.togglePause();
+          } else {
+            this.triggerJumpStart();
+          }
+        }, { passive: false });
+
+        this.canvas.addEventListener('touchend', (e) => {
+          e.preventDefault();
+          this.releaseJumpHold();
+        }, { passive: false });
+
+        // Dedicated Mobile Touch Buttons (Jump & Duck)
+        this.ui.touchJumpBtn.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          this.triggerJumpStart();
+        }, { passive: false });
+
+        this.ui.touchJumpBtn.addEventListener('touchend', (e) => {
+          e.preventDefault();
+          this.releaseJumpHold();
+        }, { passive: false });
+
+        this.ui.touchDuckBtn.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          this.audio.init();
+          if (this.state === 'IDLE' || this.state === 'GAMEOVER') {
+            this.startNewRun();
+          }
+          this.setDucking(true);
+        }, { passive: false });
+
+        this.ui.touchDuckBtn.addEventListener('touchend', (e) => {
+          e.preventDefault();
+          this.setDucking(false);
+        }, { passive: false });
+
+        // Top Utility Bar Buttons
+        this.ui.sfxToggleBtn.addEventListener('click', () => {
+          const on = this.audio.toggle();
+          this.ui.sfxToggleBtn.textContent = on ? 'SFX: ON' : 'SFX: OFF';
+          this.ui.sfxToggleBtn.blur();
+        });
+
+        this.ui.themeToggleBtn.addEventListener('click', () => {
+          if (this.manualNightOverride === null) {
+            this.manualNightOverride = true;
+            this.ui.themeToggleBtn.textContent = 'NIGHT: ON';
+          } else if (this.manualNightOverride === true) {
+            this.manualNightOverride = false;
+            this.ui.themeToggleBtn.textContent = 'NIGHT: OFF';
+          } else {
+            this.manualNightOverride = null;
+            this.ui.themeToggleBtn.textContent = 'NIGHT: AUTO';
+          }
+          this.ui.themeToggleBtn.blur();
+        });
+      }
+
+      // =======================================================================
+      // OBSTACLE GENERATION (CACTI CLUSTERS & 3-HEIGHT PTERODACTYLS)
+      // =======================================================================
+      spawnObstacle() {
+        const currentIntScore = Math.floor(this.distanceScore);
+        // Pterodactyls unlock once score >= 400
+        const allowPtero = currentIntScore >= 400;
+        const roll = Math.random();
+
+        if (allowPtero && roll < 0.26) {
+          // 3 classic altitudes:
+          // - Low (ground level: must jump)
+          // - Mid (head height: can duck underneath OR jump over)
+          // - High (sky level: safe to run straight under)
+          const altitudes = [
+            this.GROUND_Y - 38, // Low
+            this.GROUND_Y - 58, // Mid (classic duck height)
+            this.GROUND_Y - 82  // High
+          ];
+          const pteroY = altitudes[Math.floor(Math.random() * altitudes.length)];
+
+          this.obstacles.push({
+            kind: 'ptero',
+            x: this.WIDTH + 20,
+            y: pteroY,
+            w: 46,
+            h: 36,
+            wingTimer: 0,
+            wingUp: true,
+            speedBonus: 0.65 // Pterodactyls fly slightly faster than ground scroll
+          });
+        } else {
+          // Small or Large Cactus cluster (1, 2, or 3 cacti)
+          const isLarge = currentIntScore > 150 && Math.random() < 0.48;
+          const maxCount = this.speed > 8.5 ? 3 : 2;
+          const count = 1 + Math.floor(Math.random() * maxCount);
+
+          const unitW = isLarge ? 24 : 16;
+          const unitH = isLarge ? 48 : 34;
+
+          this.obstacles.push({
+            kind: isLarge ? 'cactus_large' : 'cactus_small',
+            count,
+            unitW,
+            x: this.WIDTH + 20,
+            y: this.GROUND_Y - unitH,
+            w: unitW * count,
+            h: unitH,
+            speedBonus: 0
+          });
+        }
+
+        // Dynamic gap spacing scales with speed so every obstacle stays fairly clearable
+        const minGap = Math.round(this.speed * 34 + 135);
+        const maxGap = Math.round(minGap * 1.55);
+        this.nextObstacleGap = minGap + Math.random() * (maxGap - minGap);
+      }
+
+      // =======================================================================
+      // PHYSICS & GAME STATE UPDATE (60FPS NORMALIZED DELTA)
+      // =======================================================================
+      update(dtScale) {
+        // Smooth Day <-> Night transition interpolation
+        const intScore = Math.floor(this.distanceScore);
+        if (this.manualNightOverride !== null) {
+          this.targetNight = this.manualNightOverride ? 1 : 0;
+        } else {
+          // Alternates every 700 points (0-699 Day, 700-1399 Night, 1400-2099 Day, etc.)
+          const cycleIndex = Math.floor(intScore / 700);
+          const nextTarget = cycleIndex % 2 === 1 ? 1 : 0;
+          if (nextTarget === 1 && this.targetNight === 0) {
+            this.moonPhase = (this.moonPhase + 1) % 7;
+            this.moonX = this.WIDTH - 90;
+          }
+          this.targetNight = nextTarget;
+        }
+
+        const prevNightBool = this.nightProgress > 0.5;
+        this.nightProgress += (this.targetNight - this.nightProgress) * Math.min(1, 0.04 * dtScale);
+        const currNightBool = this.nightProgress > 0.5;
+
+        if (prevNightBool !== currNightBool) {
+          document.body.classList.toggle('night-theme', currNightBool);
+        }
+
+        const modeLabel =
+          this.manualNightOverride !== null
+            ? this.manualNightOverride
+              ? 'FORCED NIGHT'
+              : 'FORCED DAY'
+            : currNightBool
+            ? 'NIGHT (AUTO 700)'
+            : 'DAY (AUTO 700)';
+        this.ui.cycleIndicator.textContent = `CYCLE: ${modeLabel}`;
+
+        // Idle blinking animation on start screen
+        if (this.state === 'IDLE') {
+          this.dino.blinkTimer += dtScale;
+          if (!this.dino.isBlinking && this.dino.blinkTimer > 160) {
+            this.dino.isBlinking = true;
+            this.dino.blinkTimer = 0;
+          } else if (this.dino.isBlinking && this.dino.blinkTimer > 12) {
+            this.dino.isBlinking = false;
+            this.dino.blinkTimer = 0;
+          }
+          return;
+        }
+
+        if (this.state !== 'RUNNING') return;
+
+        // 1. Progressive Speed Acceleration
+        this.speed = Math.min(this.MAX_SPEED, this.speed + this.SPEED_ACCEL * dtScale * 60);
+
+        // 2. Score Accumulation & 100-Point Milestone Chime + Flash
+        this.distanceScore += this.speed * 0.145 * dtScale;
+        const currentScore = Math.floor(this.distanceScore);
+
+        if (currentScore > this.highScore) {
+          this.highScore = currentScore;
+          this.saveHighScore(this.highScore);
+        }
+
+        const currentMilestone = Math.floor(currentScore / 100) * 100;
+        if (currentMilestone > 0 && currentMilestone > this.lastMilestone) {
+          this.lastMilestone = currentMilestone;
+          this.flashScoreValue = currentMilestone;
+          this.flashScoreTimer = 68; // ~1.1s flashing milestone score
+          this.audio.playMilestone();
+        }
+
+        if (this.flashScoreTimer > 0) {
+          this.flashScoreTimer = Math.max(0, this.flashScoreTimer - dtScale);
+        }
+
+        // 3. T-Rex Jump, Variable Arc & Fast-Drop Physics
+        if (this.dino.isJumping) {
+          if (this.dino.jumpHoldTimer > 0 && this.dino.vy < 0) {
+            this.dino.vy += this.JUMP_HOLD_LIFT * dtScale;
+            this.dino.jumpHoldTimer -= dtScale;
+          }
+
+          const grav = this.dino.isDucking ? this.FAST_DROP_GRAVITY : this.GRAVITY;
+          this.dino.vy += grav * dtScale;
+          this.dino.y += this.dino.vy * dtScale;
+
+          const standingGroundY = this.GROUND_Y - 46;
+          if (this.dino.y >= standingGroundY) {
+            this.dino.y = standingGroundY;
+            this.dino.vy = 0;
+            this.dino.isJumping = false;
+            this.dino.jumpHoldTimer = 0;
+          }
+        } else {
+          // Grounded running leg alternation
+          this.dino.y = this.dino.isDucking ? this.GROUND_Y - 26 : this.GROUND_Y - 46;
+          this.dino.runTimer += this.speed * dtScale;
+          if (this.dino.runTimer >= 36) {
+            this.dino.runTimer = 0;
+            this.dino.runFrame = 1 - this.dino.runFrame;
+          }
+        }
+
+        // 4. Scroll Ground & Parallax Clouds / Moon
+        this.groundOffset = (this.groundOffset + this.speed * dtScale) % 1200;
+
+        for (const cloud of this.clouds) {
+          cloud.x -= this.speed * cloud.speedFactor * dtScale;
+          if (cloud.x < -60) {
+            cloud.x = this.WIDTH + 40 + Math.random() * 140;
+            cloud.y = 22 + Math.random() * 44;
+          }
+        }
+
+        if (this.nightProgress > 0.1) {
+          this.moonX -= this.speed * 0.04 * dtScale;
+          if (this.moonX < -40) {
+            this.moonX = this.WIDTH + 30;
+          }
+        }
+
+        // 5. Spawn & Move Obstacles + Tight Inner Hitbox Collision
+        const lastObs = this.obstacles[this.obstacles.length - 1];
+        if (!lastObs || this.WIDTH - (lastObs.x + lastObs.w) >= this.nextObstacleGap) {
+          this.spawnObstacle();
+        }
+
+        // Tight, fair inner hitbox for T-Rex
+        const dinoBox = this.dino.isDucking
+          ? { x: this.dino.x + 8, y: this.GROUND_Y - 22, w: 42, h: 18 }
+          : { x: this.dino.x + 10, y: this.dino.y + 6, w: 24, h: 34 };
+
+        for (let i = this.obstacles.length - 1; i >= 0; i--) {
+          const obs = this.obstacles[i];
+          obs.x -= (this.speed + obs.speedBonus) * dtScale;
+
+          if (obs.kind === 'ptero') {
+            obs.wingTimer += dtScale;
+            if (obs.wingTimer >= 11) {
+              obs.wingTimer = 0;
+              obs.wingUp = !obs.wingUp;
+            }
+          }
+
+          if (obs.x + obs.w < -20) {
+            this.obstacles.splice(i, 1);
+            continue;
+          }
+
+          // Tight inner hitbox for obstacle (3px forgiveness inset)
+          const obsBox = {
+            x: obs.x + 4,
+            y: obs.y + 4,
+            w: obs.w - 8,
+            h: obs.h - 6
+          };
+
+          const collided =
+            dinoBox.x < obsBox.x + obsBox.w &&
+            dinoBox.x + dinoBox.w > obsBox.x &&
+            dinoBox.y < obsBox.y + obsBox.h &&
+            dinoBox.y + dinoBox.h > obsBox.y;
+
+          if (collided) {
+            this.triggerGameOver();
+            return;
+          }
+        }
+      }
+
+      triggerGameOver() {
+        this.state = 'GAMEOVER';
+        this.dino.isDucking = false;
+        if (this.dino.y > this.GROUND_Y - 46) {
+          this.dino.y = this.GROUND_Y - 46;
+        }
+        this.audio.playHit();
+      }
+
+      // =======================================================================
+      // COLOR INTERPOLATION & RENDERING PIPELINE
+      // =======================================================================
+      lerpColor(hexA, hexB, t) {
+        const a = parseInt(hexA.slice(1), 16);
+        const b = parseInt(hexB.slice(1), 16);
+        const rA = (a >> 16) & 255, gA = (a >> 8) & 255, bA = a & 255;
+        const rB = (b >> 16) & 255, gB = (b >> 8) & 255, bB = b & 255;
+        const r = Math.round(rA + (rB - rA) * t);
+        const g = Math.round(gA + (gB - gA) * t);
+        const bl = Math.round(bA + (bB - bA) * t);
+        return `rgb(${r}, ${g}, ${bl})`;
+      }
+
+      render(timestamp) {
+        const ctx = this.ctx;
+        const t = this.nightProgress;
+
+        // Smoothly interpolated Day (#f7f7f7) <-> Night (#181818) palette
+        const bgCol = this.lerpColor('#f7f7f7', '#181818', t);
+        const inkCol = this.lerpColor('#535353', '#acacac', t);
+        const hiCol = this.lerpColor('#757575', '#787878', t);
+        const cloudCol = this.lerpColor('#dcdcdc', '#343434', t);
+
+        // 1. Canvas Background
+        ctx.fillStyle = bgCol;
+        ctx.fillRect(0, 0, this.WIDTH, this.HEIGHT);
+
+        // 2. Night Sky Stars & 7-Phase Moon
+        if (t > 0.05) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, t * 1.25);
+          ctx.fillStyle = inkCol;
+
+          // Twinkling pixel stars
+          for (const st of this.stars) {
+            const twinkle = Math.sin(timestamp * 0.004 + st.phase);
+            if (twinkle > -0.35) {
+              ctx.fillRect(Math.round(st.x), Math.round(st.y), st.size, st.size);
+            }
+          }
+
+          // 7-Phase Crescent / Full Moon
+          this.drawMoon(ctx, Math.round(this.moonX), 36, inkCol, bgCol);
+          ctx.restore();
+        }
+
+        // 3. Parallax Pixel Clouds
+        const cloudMat = PixelArtRenderer.getCloudMatrix();
+        for (const cloud of this.clouds) {
+          PixelArtRenderer.drawMatrix(ctx, cloudMat, cloud.x, cloud.y, 2, cloudCol);
+        }
+
+        // 4. Scrolling Textured Desert Ground Line
+        ctx.fillStyle = inkCol;
+        ctx.fillRect(0, this.GROUND_Y, this.WIDTH, 2);
+
+        for (const b of this.groundBumps) {
+          let bx = (b.x - this.groundOffset) % 1200;
+          if (bx < 0) bx += 1200;
+          if (bx < this.WIDTH) {
+            ctx.fillRect(Math.round(bx), this.GROUND_Y + b.yOffset, b.w, 2);
+          }
+        }
+
+        // 5. Obstacles (Cacti Clusters & Flapping Pterodactyls)
+        for (const obs of this.obstacles) {
+          if (obs.kind === 'ptero') {
+            const pMat = PixelArtRenderer.getPterodactylMatrix(obs.wingUp);
+            PixelArtRenderer.drawMatrix(ctx, pMat, obs.x, obs.y, 2, inkCol);
+          } else {
+            const cMat =
+              obs.kind === 'cactus_large'
+                ? PixelArtRenderer.getLargeCactusMatrix()
+                : PixelArtRenderer.getSmallCactusMatrix();
+            for (let i = 0; i < obs.count; i++) {
+              PixelArtRenderer.drawMatrix(ctx, cMat, obs.x + i * obs.unitW, obs.y, 2, inkCol);
+            }
+          }
+        }
+
+        // 6. T-Rex Sprite (Idle, Running, Jumping, Ducking, or Dead)
+        if (this.state === 'GAMEOVER') {
+          const deadMat = PixelArtRenderer.getDinoStandingMatrix('dead', false);
+          PixelArtRenderer.drawMatrix(ctx, deadMat, this.dino.x, this.dino.y, 2, inkCol, bgCol);
+        } else if (this.dino.isDucking && !this.dino.isJumping) {
+          const duckMat = PixelArtRenderer.getDinoDuckingMatrix(this.dino.runFrame);
+          PixelArtRenderer.drawMatrix(ctx, duckMat, this.dino.x, this.GROUND_Y - 26, 2, inkCol, bgCol);
+        } else {
+          let pose = 'idle';
+          if (this.state === 'RUNNING' && !this.dino.isJumping) {
+            pose = this.dino.runFrame === 0 ? 'run1' : 'run2';
+          }
+          const standMat = PixelArtRenderer.getDinoStandingMatrix(pose, this.dino.isBlinking);
+          PixelArtRenderer.drawMatrix(ctx, standMat, this.dino.x, this.dino.y, 2, inkCol, bgCol);
+        }
+
+        // 7. Monospace Arcade Score HUD ('HI 00000 00000')
+        this.drawScoreHud(ctx, inkCol, hiCol);
+
+        // 8. Start Prompt or Game Over Banner + Circular Restart Icon
+        if (this.state === 'IDLE') {
+          ctx.font = '10px "Press Start 2P", monospace';
+          ctx.fillStyle = hiCol;
+          ctx.textAlign = 'center';
+          ctx.fillText('PRESS SPACE OR TAP TO RUN', this.WIDTH / 2 + 24, 78);
+        } else if (this.state === 'PAUSED') {
+          ctx.font = '13px "Press Start 2P", monospace';
+          ctx.fillStyle = inkCol;
+          ctx.textAlign = 'center';
+          ctx.fillText('P A U S E D', this.WIDTH / 2, 74);
+        } else if (this.state === 'GAMEOVER') {
+          ctx.font = '13px "Press Start 2P", monospace';
+          ctx.fillStyle = inkCol;
+          ctx.textAlign = 'center';
+          ctx.fillText('G A M E   O V E R', this.WIDTH / 2, 66);
+
+          const rIcon = PixelArtRenderer.getRestartIconMatrix();
+          PixelArtRenderer.drawMatrix(
+            ctx,
+            rIcon,
+            this.restartBtnRect.x,
+            this.restartBtnRect.y,
+            2,
+            inkCol
+          );
+        }
+      }
+
+      drawMoon(ctx, x, y, inkCol, bgCol) {
+        ctx.fillStyle = inkCol;
+        ctx.beginPath();
+        ctx.arc(x, y, 13, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Carve crescent shadow unless full moon (phase 3)
+        if (this.moonPhase !== 3) {
+          const offset = (this.moonPhase - 3) * 4.2;
+          ctx.fillStyle = bgCol;
+          ctx.beginPath();
+          ctx.arc(x + offset, y - 2, 11.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      drawScoreHud(ctx, inkCol, hiCol) {
+        const displayScore =
+          this.flashScoreTimer > 0 ? this.flashScoreValue : Math.floor(this.distanceScore);
+        const scoreStr = String(Math.min(99999, displayScore)).padStart(5, '0');
+        const hiStr = String(Math.min(99999, this.highScore)).padStart(5, '0');
+
+        ctx.font = '11px "Press Start 2P", monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'top';
+
+        // Blink current score during 100-point milestone celebration
+        const showCurrent =
+          this.flashScoreTimer <= 0 || Math.floor(this.flashScoreTimer / 8) % 2 === 0;
+
+        if (showCurrent) {
+          ctx.fillStyle = inkCol;
+          ctx.fillText(scoreStr, this.WIDTH - 16, 14);
+        }
+
+        if (this.highScore > 0) {
+          ctx.fillStyle = hiCol;
+          ctx.fillText(`HI ${hiStr}`, this.WIDTH - 86, 14);
+        }
+      }
+
+      loop(timestamp) {
+        if (!this.lastTimestamp) this.lastTimestamp = timestamp;
+        const elapsedMs = Math.min(timestamp - this.lastTimestamp, 80);
+        this.lastTimestamp = timestamp;
+
+        const dtScale = elapsedMs / (1000 / 60);
+        this.update(dtScale);
+        this.render(timestamp);
+
+        requestAnimationFrame((t) => this.loop(t));
+      }
+
+      start() {
+        requestAnimationFrame((t) => this.loop(t));
+      }
+    }
+
+    // =========================================================================
+    // 4. BOOTSTRAP ON WINDOW LOAD
+    // =========================================================================
+    window.onload = function () {
+      const canvas = document.getElementById('dinoCanvas');
+      const game = new DinoRunnerGame(canvas);
+      game.start();
+    };
+  </script>
+</body>
+</html>

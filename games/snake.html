@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Snake - 1:1 Recreation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       GLOBAL & RETRO-MODERN ARCADE LAYOUT STYLES
+       ========================================================================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #1e241b;
+      background-image: radial-gradient(circle at 50% 35%, #2b3526 0%, #171c15 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-family: 'Fredoka', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #ffffff;
+    }
+
+    #app-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      padding: 10px;
+      gap: 10px;
+    }
+
+    /* Main Game Cabinet Frame (Top HUD + Grass Board) */
+    #game-cabinet {
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      overflow: hidden;
+      background-color: #4a752c;
+      border: 6px solid #4a752c;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.65),
+        0 0 0 2px #36571f;
+      max-width: 100%;
+    }
+
+    /* Top HUD Bar (Google Snake Inspired) */
+    #hud-bar {
+      background-color: #4a752c;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .score-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .stat-badge {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.28);
+    }
+
+    .stat-badge svg {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.25));
+    }
+
+    /* Mode & Utility Controls inside HUD */
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-btn {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: #ffffff;
+      background-color: #3a5e22;
+      border: 2px solid #5c8f38;
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .hud-btn:hover {
+      background-color: #446e28;
+    }
+
+    .hud-btn:active {
+      transform: translateY(2px);
+    }
+
+    .hud-btn.active-mode {
+      background-color: #6ab036;
+      border-color: #a8e66b;
+      color: #ffffff;
+      box-shadow: 0 2px 0 #2d4a19;
+    }
+
+    /* Canvas Container & Overlays */
+    #board-wrapper {
+      position: relative;
+      background-color: #578a34;
+      border-radius: 10px;
+      overflow: hidden;
+      line-height: 0;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    /* Overlay Screens (Start, Pause, Game Over) */
+    .overlay-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(23, 35, 16, 0.62);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      line-height: 1.4;
+      transition: opacity 0.18s ease;
+      z-index: 10;
+    }
+
+    .overlay-backdrop.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .modal-card {
+      background: linear-gradient(180deg, #4ec0ca 0%, #3aa3ad 100%);
+      border: 4px solid #ffffff;
+      border-radius: 18px;
+      padding: 20px 24px;
+      text-align: center;
+      box-shadow:
+        0 12px 28px rgba(0, 0, 0, 0.45),
+        inset 0 2px 0 rgba(255, 255, 255, 0.35);
+      max-width: 310px;
+      width: 100%;
+    }
+
+    .modal-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 18px;
+      color: #ffffff;
+      text-shadow: 0 3px 0 #236870;
+      margin-bottom: 10px;
+      line-height: 1.35;
+    }
+
+    .modal-subtitle {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e9fbfd;
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+      margin-bottom: 16px;
+    }
+
+    .modal-stats {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      background: rgba(24, 78, 84, 0.32);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+
+    .modal-stat-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .modal-stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #c5f2f7;
+    }
+
+    .modal-stat-val {
+      font-size: 24px;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+    }
+
+    .new-record-pill {
+      display: inline-block;
+      background: #ff595e;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 0 #b52b30;
+    }
+
+    .new-record-pill.hidden {
+      display: none;
+    }
+
+    .play-btn {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(180deg, #15b857 0%, #109446 100%);
+      border: 3px solid #ffffff;
+      border-radius: 12px;
+      padding: 10px 24px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #0a632e;
+      transition: transform 0.08s ease, filter 0.12s ease;
+      width: 100%;
+    }
+
+    .play-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .play-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0a632e;
+    }
+
+    /* Mobile / Touch On-Screen D-Pad */
+    #mobile-dpad {
+      display: none;
+      grid-template-columns: repeat(3, 56px);
+      grid-template-rows: repeat(2, 52px);
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    @media (pointer: coarse), (max-width: 640px) {
+      #mobile-dpad {
+        display: grid;
+      }
+    }
+
+    .dpad-btn {
+      background: linear-gradient(180deg, #4a752c 0%, #3a5e22 100%);
+      border: 2px solid #78b349;
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #263f15;
+      touch-action: manipulation;
+    }
+
+    .dpad-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #263f15;
+      background: #6ab036;
+    }
+
+    .dpad-up { grid-column: 2; grid-row: 1; }
+    .dpad-left { grid-column: 1; grid-row: 2; }
+    .dpad-down { grid-column: 2; grid-row: 2; }
+    .dpad-right { grid-column: 3; grid-row: 2; }
+
+    .key-hint {
+      font-size: 12px;
+      color: #93ab85;
+      text-align: center;
+    }
+
+    @media (pointer: coarse), (max-width: 640px) {
+      .key-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-container">
+    <div id="game-cabinet">
+      <!-- Top HUD Bar -->
+      <div id="hud-bar">
+        <div class="score-group">
+          <!-- Apple Score Counter -->
+          <div class="stat-badge" title="Current Score">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 6.5C9.5 4.8 5.2 6.2 4.8 10.6C4.4 15.2 8.2 20.5 11.2 20.5C11.6 20.5 11.8 20.2 12 20.2C12.2 20.2 12.4 20.5 12.8 20.5C15.8 20.5 19.6 15.2 19.2 10.6C18.8 6.2 14.5 4.8 12 6.5Z" fill="#e7471d"/>
+              <path d="M12 6.5C12 4.2 13.4 2.5 15.4 2.2" stroke="#6e4726" stroke-width="2" stroke-linecap="round" fill="none"/>
+              <path d="M12.2 5.4C13.6 3.5 16.5 3.6 17.5 5.3C15.8 6.4 13.5 6.3 12.2 5.4Z" fill="#6ab036"/>
+              <ellipse cx="8.2" cy="10.2" rx="1.4" ry="2.4" transform="rotate(-22 8.2 10.2)" fill="#ff8f73"/>
+            </svg>
+            <span id="scoreDisplay">0</span>
+          </div>
+
+          <!-- Trophy High-Score Counter -->
+          <div class="stat-badge" title="High Score">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 4H17V10C17 12.7614 14.7614 15 12 15C9.23858 15 7 12.7614 7 10V4Z" fill="#f7c825"/>
+              <path d="M7 6H4.5C3.67157 6 3 6.67157 3 7.5V8.5C3 10.433 4.567 12 6.5 12H7.3" stroke="#f7c825" stroke-width="2" fill="none"/>
+              <path d="M17 6H19.5C20.3284 6 21 6.67157 21 7.5V8.5C21 10.433 19.433 12 17.5 12H16.7" stroke="#f7c825" stroke-width="2" fill="none"/>
+              <rect x="10.5" y="14.5" width="3" height="3.5" fill="#e0a914"/>
+              <rect x="8" y="18" width="8" height="2.5" rx="1" fill="#f7c825"/>
+            </svg>
+            <span id="bestDisplay">0</span>
+          </div>
+        </div>
+
+        <!-- Mode & Sound Controls -->
+        <div class="hud-controls">
+          <button id="speedBtn" class="hud-btn" type="button" title="Toggle Speed (Normal / Fast)">
+            SPEED: NORMAL
+          </button>
+          <button id="wrapBtn" class="hud-btn" type="button" title="Toggle Wrap-Around Walls">
+            WALLS: SOLID
+          </button>
+          <button id="soundBtn" class="hud-btn active-mode" type="button" title="Toggle Sound">
+            SFX: ON
+          </button>
+        </div>
+      </div>
+
+      <!-- Grass Grid Canvas & Overlays -->
+      <div id="board-wrapper">
+        <canvas id="snakeCanvas"></canvas>
+
+        <!-- Start Overlay -->
+        <div id="startOverlay" class="overlay-backdrop">
+          <div class="modal-card">
+            <div class="modal-title">SNAKE</div>
+            <p class="modal-subtitle">
+              Press <strong>Arrow Keys</strong> or <strong>WASD</strong><br />
+              (or swipe) to start slithering!
+            </p>
+            <button id="startPlayBtn" class="play-btn" type="button">PLAY</button>
+          </div>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div id="pauseOverlay" class="overlay-backdrop hidden">
+          <div class="modal-card">
+            <div class="modal-title">PAUSED</div>
+            <p class="modal-subtitle">Press <strong>Space</strong> or <strong>P</strong> to resume</p>
+            <button id="resumeBtn" class="play-btn" type="button">RESUME</button>
+          </div>
+        </div>
+
+        <!-- Game Over Modal -->
+        <div id="gameOverOverlay" class="overlay-backdrop hidden">
+          <div class="modal-card">
+            <div class="modal-title">GAME OVER</div>
+            <div id="newRecordBadge" class="new-record-pill hidden">NEW HIGH SCORE!</div>
+            <div class="modal-stats">
+              <div class="modal-stat-item">
+                <span class="modal-stat-label">Score</span>
+                <span id="finalScoreVal" class="modal-stat-val">0</span>
+              </div>
+              <div class="modal-stat-item">
+                <span class="modal-stat-label">Best</span>
+                <span id="finalBestVal" class="modal-stat-val">0</span>
+              </div>
+            </div>
+            <button id="playAgainBtn" class="play-btn" type="button">PLAY AGAIN</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Optional On-Screen D-Pad for Mobile/Touch -->
+    <div id="mobile-dpad" aria-label="Directional Controls">
+      <button class="dpad-btn dpad-up" data-dir="UP" type="button" aria-label="Up">▲</button>
+      <button class="dpad-btn dpad-left" data-dir="LEFT" type="button" aria-label="Left">◀</button>
+      <button class="dpad-btn dpad-down" data-dir="DOWN" type="button" aria-label="Down">▼</button>
+      <button class="dpad-btn dpad-right" data-dir="RIGHT" type="button" aria-label="Right">▶</button>
+    </div>
+
+    <div class="key-hint">
+      Move: Arrow Keys / WASD &nbsp;•&nbsp; Pause: Space / P &nbsp;•&nbsp; Restart: Enter / Space
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * SNAKE - 1:1 GOOGLE SNAKE / CLASSIC ARCADE RECREATION
+     * =========================================================================
+     * Key Engineering Highlights:
+     * 1. SnakeSoundEngine: Synthesizes Web Audio API sound effects (soft pitch-varied
+     *    directional turn ticks, bright two-note apple eat arpeggio, and descending
+     *    game-over buzz) with zero external audio assets.
+     * 2. Smooth Sub-Tile Interpolation: Tracks `prevSegments` and `segments` on a
+     *    17x15 logical tile grid, interpolating body centers smoothly at 60+ fps
+     *    (`t` from 0.0 to 1.0 between grid steps) while keeping collisions 100%
+     *    deterministic on exact grid tiles.
+     * 3. Input Turn Queue Buffer: Queues up to 2 valid perpendicular turns per grid
+     *    step so rapid combos like UP -> LEFT execute cleanly across consecutive
+     *    tiles instead of causing accidental 180-degree self-collisions.
+     * 4. Expressive Snake & Apple Graphics: Rounded capsule body segments with
+     *    tapered tail, directional white eyeballs with pupils that track the apple,
+     *    an animated flicking red forked tongue when near food, and juicy particle
+     *    bursts on eat.
+     */
+
+    // =========================================================================
+    // 1. SYNTHESIZED WEB AUDIO API SOUND ENGINE
+    // =========================================================================
+    class SnakeSoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.turnToggle = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+      }
+
+      /**
+       * Subtle alternating-pitch turn tick when changing direction.
+       */
+      playTurn() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        this.turnToggle = !this.turnToggle;
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(this.turnToggle ? 290 : 330, now);
+        osc.frequency.exponentialRampToValueAtTime(180, now + 0.045);
+
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.055);
+      }
+
+      /**
+       * Crisp, uplifting arpeggio + soft crunch burst when eating an apple.
+       */
+      playEat() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99]; // C5 -> E5 -> G5
+
+        notes.forEach((freq, idx) => {
+          const start = now + idx * 0.042;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, start);
+
+          gain.gain.setValueAtTime(0.16, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.14);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(start);
+          osc.stop(start + 0.15);
+        });
+      }
+
+      /**
+       * Retro descending square/sawtooth game-over buzz.
+       */
+      playGameOver() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.linearRampToValueAtTime(165, now + 0.14);
+        osc.frequency.linearRampToValueAtTime(95, now + 0.42);
+
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.46);
+      }
+    }
+
+    // =========================================================================
+    // 2. MAIN SNAKE GAME ENGINE
+    // =========================================================================
+    class SnakeGame {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.sound = new SnakeSoundEngine();
+
+        // Classic Google Snake medium grid proportions (17 columns x 15 rows)
+        this.COLS = 17;
+        this.ROWS = 15;
+        this.TILE_SIZE = 32; // Logical tile size, dynamically scaled to viewport
+
+        // Speed presets (milliseconds per grid tile step)
+        this.SPEED_MODES = {
+          NORMAL: 130,
+          FAST: 88
+        };
+        this.speedMode = 'NORMAL';
+        this.wrapWalls = false;
+
+        // Game States: 'START' | 'PLAYING' | 'PAUSED' | 'GAMEOVER'
+        this.state = 'START';
+
+        // Snake entities & interpolation buffers
+        this.segments = [];
+        this.prevSegments = [];
+        this.direction = { x: 1, y: 0 };
+        this.inputQueue = [];
+        this.growPending = 0;
+
+        // Apple & Particle effects
+        this.apple = { x: 12, y: 7 };
+        this.particles = [];
+        this.eatPulse = 0; // Brief head scale bounce when eating
+
+        // Score & High Score persistence
+        this.score = 0;
+        this.bestScore = this.loadBestScore();
+
+        // Timing accumulators
+        this.lastTimestamp = 0;
+        this.stepAccumulator = 0;
+        this.animTime = 0;
+        this.shakeTimer = 0;
+
+        // Cache DOM elements
+        this.ui = {
+          scoreDisplay: document.getElementById('scoreDisplay'),
+          bestDisplay: document.getElementById('bestDisplay'),
+          startOverlay: document.getElementById('startOverlay'),
+          pauseOverlay: document.getElementById('pauseOverlay'),
+          gameOverOverlay: document.getElementById('gameOverOverlay'),
+          finalScoreVal: document.getElementById('finalScoreVal'),
+          finalBestVal: document.getElementById('finalBestVal'),
+          newRecordBadge: document.getElementById('newRecordBadge'),
+          speedBtn: document.getElementById('speedBtn'),
+          wrapBtn: document.getElementById('wrapBtn'),
+          soundBtn: document.getElementById('soundBtn')
+        };
+
+        this.initGameState();
+        this.resizeCanvas();
+        window.addEventListener('resize', () => this.resizeCanvas());
+        this.bindEvents();
+      }
+
+      getStorageKey() {
+        return `snake_1to1_best_${this.speedMode}_${this.wrapWalls ? 'wrap' : 'solid'}`;
+      }
+
+      loadBestScore() {
+        try {
+          const val = localStorage.getItem(this.getStorageKey());
+          return val ? parseInt(val, 10) || 0 : 0;
+        } catch (e) {
+          return 0;
+        }
+      }
+
+      saveBestScore(val) {
+        try {
+          localStorage.setItem(this.getStorageKey(), String(val));
+        } catch (e) {
+          // Ignore storage restrictions
+        }
+      }
+
+      /**
+       * Initializes snake at starting position (4 segments facing right) and spawns apple.
+       */
+      initGameState() {
+        const startX = 4;
+        const startY = Math.floor(this.ROWS / 2); // Row 7
+
+        this.segments = [
+          { x: startX, y: startY },
+          { x: startX - 1, y: startY },
+          { x: startX - 2, y: startY },
+          { x: startX - 3, y: startY }
+        ];
+        this.prevSegments = this.segments.map((s) => ({ ...s }));
+
+        this.direction = { x: 1, y: 0 };
+        this.inputQueue = [];
+        this.growPending = 0;
+        this.particles = [];
+        this.eatPulse = 0;
+        this.shakeTimer = 0;
+        this.stepAccumulator = 0;
+
+        this.score = 0;
+        this.bestScore = this.loadBestScore();
+        this.updateHud();
+
+        this.spawnApple();
+      }
+
+      updateHud() {
+        this.ui.scoreDisplay.textContent = String(this.score);
+        this.ui.bestDisplay.textContent = String(this.bestScore);
+      }
+
+      /**
+       * Responsive canvas sizing that fits comfortably on desktop, tablet, and mobile.
+       */
+      resizeCanvas() {
+        const isMobile = window.innerWidth <= 640 || window.matchMedia('(pointer: coarse)').matches;
+        const reservedVertical = isMobile ? 210 : 120;
+        const reservedHorizontal = 28;
+
+        const maxW = Math.max(260, window.innerWidth - reservedHorizontal);
+        const maxH = Math.max(240, window.innerHeight - reservedVertical);
+
+        const tileW = Math.floor(maxW / this.COLS);
+        const tileH = Math.floor(maxH / this.ROWS);
+        this.TILE_SIZE = Math.max(16, Math.min(tileW, tileH, 38));
+
+        const logicalW = this.COLS * this.TILE_SIZE;
+        const logicalH = this.ROWS * this.TILE_SIZE;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        this.canvas.style.width = `${logicalW}px`;
+        this.canvas.style.height = `${logicalH}px`;
+        this.canvas.width = Math.floor(logicalW * dpr);
+        this.canvas.height = Math.floor(logicalH * dpr);
+
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      /**
+       * Places an apple on a random empty tile not occupied by the snake.
+       */
+      spawnApple() {
+        const occupied = new Set(this.segments.map((s) => `${s.x},${s.y}`));
+        const freeTiles = [];
+
+        for (let y = 0; y < this.ROWS; y++) {
+          for (let x = 0; x < this.COLS; x++) {
+            if (!occupied.has(`${x},${y}`)) {
+              freeTiles.push({ x, y });
+            }
+          }
+        }
+
+        if (freeTiles.length > 0) {
+          const choice = freeTiles[Math.floor(Math.random() * freeTiles.length)];
+          this.apple = { x: choice.x, y: choice.y };
+        }
+      }
+
+      /**
+       * Spawns celebratory juice particles when the snake eats an apple.
+       */
+      spawnEatParticles(gridX, gridY) {
+        const cx = (gridX + 0.5) * this.TILE_SIZE;
+        const cy = (gridY + 0.5) * this.TILE_SIZE;
+        const colors = ['#ff4d29', '#ff8f73', '#f7c825', '#78d63c', '#ffffff'];
+
+        for (let i = 0; i < 14; i++) {
+          const angle = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.4;
+          const speed = 1.6 + Math.random() * 2.8;
+          this.particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: 2.5 + Math.random() * 2.8,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            life: 1.0
+          });
+        }
+      }
+
+      /**
+       * Queues a directional input safely so rapid two-key turns execute cleanly
+       * without reversing 180 degrees into the neck.
+       */
+      queueDirection(nx, ny) {
+        // Ignore non-cardinal or zero vectors
+        if (Math.abs(nx) + Math.abs(ny) !== 1) return;
+
+        // If on Start screen, begin playing immediately in the chosen direction
+        if (this.state === 'START') {
+          // Prevent starting straight left into own body
+          if (nx === -1 && ny === 0) return;
+          this.direction = { x: nx, y: ny };
+          this.startPlaying();
+          this.sound.playTurn();
+          return;
+        }
+
+        if (this.state !== 'PLAYING') return;
+
+        // Compare against the last planned direction in queue (or current direction)
+        const lastPlanned =
+          this.inputQueue.length > 0
+            ? this.inputQueue[this.inputQueue.length - 1]
+            : this.direction;
+
+        // Ignore duplicate direction or direct 180-degree reversal
+        if (lastPlanned.x === nx && lastPlanned.y === ny) return;
+        if (lastPlanned.x === -nx && lastPlanned.y === -ny) return;
+
+        if (this.inputQueue.length < 2) {
+          this.inputQueue.push({ x: nx, y: ny });
+          this.sound.playTurn();
+        }
+      }
+
+      startPlaying() {
+        this.state = 'PLAYING';
+        this.stepAccumulator = 0;
+        this.ui.startOverlay.classList.add('hidden');
+        this.ui.pauseOverlay.classList.add('hidden');
+        this.ui.gameOverOverlay.classList.add('hidden');
+      }
+
+      togglePause() {
+        if (this.state === 'PLAYING') {
+          this.state = 'PAUSED';
+          this.ui.pauseOverlay.classList.remove('hidden');
+        } else if (this.state === 'PAUSED') {
+          this.state = 'PLAYING';
+          this.ui.pauseOverlay.classList.add('hidden');
+        }
+      }
+
+      restartGame() {
+        this.initGameState();
+        this.startPlaying();
+      }
+
+      triggerGameOver() {
+        this.state = 'GAMEOVER';
+        this.shakeTimer = 14;
+        this.sound.playGameOver();
+
+        const isNewBest = this.score > 0 && this.score >= this.bestScore;
+        this.ui.finalScoreVal.textContent = String(this.score);
+        this.ui.finalBestVal.textContent = String(this.bestScore);
+        this.ui.newRecordBadge.classList.toggle('hidden', !isNewBest);
+        this.ui.gameOverOverlay.classList.remove('hidden');
+      }
+
+      bindEvents() {
+        // Keyboard controls
+        window.addEventListener('keydown', (e) => {
+          const code = e.code;
+
+          // Prevent page scrolling on arrow keys / space
+          if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
+            e.preventDefault();
+          }
+
+          if (this.state === 'GAMEOVER') {
+            if (code === 'Space' || code === 'Enter') {
+              this.restartGame();
+            }
+            return;
+          }
+
+          if (code === 'KeyP' || (code === 'Space' && (this.state === 'PLAYING' || this.state === 'PAUSED'))) {
+            this.togglePause();
+            return;
+          }
+
+          if (code === 'Space' && this.state === 'START') {
+            this.startPlaying();
+            return;
+          }
+
+          switch (code) {
+            case 'ArrowUp':
+            case 'KeyW':
+              this.queueDirection(0, -1);
+              break;
+            case 'ArrowDown':
+            case 'KeyS':
+              this.queueDirection(0, 1);
+              break;
+            case 'ArrowLeft':
+            case 'KeyA':
+              this.queueDirection(-1, 0);
+              break;
+            case 'ArrowRight':
+            case 'KeyD':
+              this.queueDirection(1, 0);
+              break;
+          }
+        });
+
+        // Touch swipe support on the game board
+        let touchStartX = 0;
+        let touchStartY = 0;
+        const boardWrapper = document.getElementById('board-wrapper');
+
+        boardWrapper.addEventListener('touchstart', (e) => {
+          if (e.touches.length > 0) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+
+        boardWrapper.addEventListener('touchmove', (e) => {
+          if (this.state === 'PLAYING') {
+            e.preventDefault();
+          }
+        }, { passive: false });
+
+        boardWrapper.addEventListener('touchend', (e) => {
+          if (e.changedTouches.length === 0) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          const absX = Math.abs(dx);
+          const absY = Math.abs(dy);
+
+          if (Math.max(absX, absY) < 18) return; // Ignore tiny taps
+
+          if (absX > absY) {
+            this.queueDirection(dx > 0 ? 1 : -1, 0);
+          } else {
+            this.queueDirection(0, dy > 0 ? 1 : -1);
+          }
+        }, { passive: true });
+
+        // Mobile On-Screen D-Pad buttons
+        document.querySelectorAll('.dpad-btn').forEach((btn) => {
+          const handleDpad = (e) => {
+            e.preventDefault();
+            const dir = btn.getAttribute('data-dir');
+            if (dir === 'UP') this.queueDirection(0, -1);
+            if (dir === 'DOWN') this.queueDirection(0, 1);
+            if (dir === 'LEFT') this.queueDirection(-1, 0);
+            if (dir === 'RIGHT') this.queueDirection(1, 0);
+          };
+          btn.addEventListener('touchstart', handleDpad, { passive: false });
+          btn.addEventListener('mousedown', handleDpad);
+        });
+
+        // Overlay Buttons
+        document.getElementById('startPlayBtn').addEventListener('click', () => {
+          this.sound.init();
+          this.startPlaying();
+        });
+
+        document.getElementById('resumeBtn').addEventListener('click', () => {
+          this.togglePause();
+        });
+
+        document.getElementById('playAgainBtn').addEventListener('click', () => {
+          this.restartGame();
+        });
+
+        // HUD Toggle Buttons
+        this.ui.speedBtn.addEventListener('click', () => {
+          this.speedMode = this.speedMode === 'NORMAL' ? 'FAST' : 'NORMAL';
+          this.ui.speedBtn.textContent = `SPEED: ${this.speedMode}`;
+          this.ui.speedBtn.classList.toggle('active-mode', this.speedMode === 'FAST');
+          this.bestScore = this.loadBestScore();
+          this.updateHud();
+          this.ui.speedBtn.blur();
+        });
+
+        this.ui.wrapBtn.addEventListener('click', () => {
+          this.wrapWalls = !this.wrapWalls;
+          this.ui.wrapBtn.textContent = this.wrapWalls ? 'WALLS: WRAP' : 'WALLS: SOLID';
+          this.ui.wrapBtn.classList.toggle('active-mode', this.wrapWalls);
+          this.bestScore = this.loadBestScore();
+          this.updateHud();
+          this.ui.wrapBtn.blur();
+        });
+
+        this.ui.soundBtn.addEventListener('click', () => {
+          const isOn = this.sound.toggle();
+          this.ui.soundBtn.textContent = isOn ? 'SFX: ON' : 'SFX: OFF';
+          this.ui.soundBtn.classList.toggle('active-mode', isOn);
+          this.ui.soundBtn.blur();
+        });
+      }
+
+      /**
+       * Advances the snake by exactly one logical grid tile.
+       */
+      advanceGridStep() {
+        // Store previous grid positions for smooth sub-tile interpolation
+        this.prevSegments = this.segments.map((s) => ({ ...s }));
+
+        // Pop next queued turn if available
+        if (this.inputQueue.length > 0) {
+          this.direction = this.inputQueue.shift();
+        }
+
+        const head = this.segments[0];
+        let nextX = head.x + this.direction.x;
+        let nextY = head.y + this.direction.y;
+
+        // Handle solid walls vs wrap-around walls
+        if (this.wrapWalls) {
+          nextX = (nextX + this.COLS) % this.COLS;
+          nextY = (nextY + this.ROWS) % this.ROWS;
+        } else {
+          if (nextX < 0 || nextX >= this.COLS || nextY < 0 || nextY >= this.ROWS) {
+            this.triggerGameOver();
+            return;
+          }
+        }
+
+        // Check self-collision (ignore tail tip if it is about to vacate its tile)
+        const checkLimit = this.growPending > 0 ? this.segments.length : this.segments.length - 1;
+        for (let i = 0; i < checkLimit; i++) {
+          if (this.segments[i].x === nextX && this.segments[i].y === nextY) {
+            this.triggerGameOver();
+            return;
+          }
+        }
+
+        // Insert new head
+        this.segments.unshift({ x: nextX, y: nextY });
+
+        // Check if apple was eaten
+        if (nextX === this.apple.x && nextY === this.apple.y) {
+          this.score++;
+          this.eatPulse = 1.0;
+          this.sound.playEat();
+          this.spawnEatParticles(nextX, nextY);
+
+          if (this.score > this.bestScore) {
+            this.bestScore = this.score;
+            this.saveBestScore(this.bestScore);
+          }
+          this.updateHud();
+
+          // Duplicate tail entry in prevSegments so growth interpolates smoothly
+          const tailPrev = this.prevSegments[this.prevSegments.length - 1];
+          this.prevSegments.push({ ...tailPrev });
+
+          this.spawnApple();
+        } else {
+          // Remove tail segment to maintain length
+          this.segments.pop();
+        }
+      }
+
+      /**
+       * Updates continuous visual animations (particles, pulse, screen shake).
+       */
+      updateEffects(dt) {
+        this.animTime += dt;
+
+        if (this.eatPulse > 0) {
+          this.eatPulse = Math.max(0, this.eatPulse - dt * 0.006);
+        }
+
+        if (this.shakeTimer > 0) {
+          this.shakeTimer = Math.max(0, this.shakeTimer - dt * 0.06);
+        }
+
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.08; // Gentle gravity
+          p.life -= dt * 0.0028;
+          if (p.life <= 0) {
+            this.particles.splice(i, 1);
+          }
+        }
+      }
+
+      // =======================================================================
+      // RENDERING PIPELINE (GOOGLE SNAKE AESTHETIC)
+      // =======================================================================
+      render() {
+        const ctx = this.ctx;
+        const T = this.TILE_SIZE;
+        const boardW = this.COLS * T;
+        const boardH = this.ROWS * T;
+
+        ctx.save();
+
+        // Subtle impact shake on collision
+        if (this.shakeTimer > 0) {
+          const mag = this.shakeTimer * 0.45;
+          ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        // 1. Two-tone checkered grass grid (#aad751 & #a2d149)
+        for (let r = 0; r < this.ROWS; r++) {
+          for (let c = 0; c < this.COLS; c++) {
+            ctx.fillStyle = (r + c) % 2 === 0 ? '#aad751' : '#a2d149';
+            ctx.fillRect(c * T, r * T, T, T);
+          }
+        }
+
+        // Subtle inner shadow along top edge of board
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.07)';
+        ctx.fillRect(0, 0, boardW, 4);
+
+        // 2. Render Apple with leaf, stem, shadow, and gentle bobbing
+        this.drawApple(ctx, T);
+
+        // 3. Render Snake with smooth sub-tile interpolation
+        const stepDuration = this.SPEED_MODES[this.speedMode];
+        const interp =
+          this.state === 'PLAYING'
+            ? Math.min(this.stepAccumulator / stepDuration, 1)
+            : 1;
+
+        this.drawSnake(ctx, T, interp);
+
+        // 4. Render Eat Particles
+        for (const p of this.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      drawApple(ctx, T) {
+        const bob = Math.sin(this.animTime * 0.005) * (T * 0.055);
+        const cx = (this.apple.x + 0.5) * T;
+        const cy = (this.apple.y + 0.5) * T + bob;
+        const radius = T * 0.37;
+
+        // Ground contact shadow
+        ctx.fillStyle = 'rgba(42, 74, 22, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(
+          cx,
+          (this.apple.y + 0.86) * T,
+          radius * 0.78,
+          radius * 0.28,
+          0,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+
+        // Crisp red apple body
+        ctx.fillStyle = '#e7471d';
+        ctx.beginPath();
+        ctx.arc(cx - radius * 0.22, cy + radius * 0.08, radius * 0.86, 0, Math.PI * 2);
+        ctx.arc(cx + radius * 0.22, cy + radius * 0.08, radius * 0.86, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bottom shading crescent
+        ctx.fillStyle = '#c93610';
+        ctx.beginPath();
+        ctx.arc(cx, cy + radius * 0.25, radius * 0.82, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.fill();
+
+        // Brown stem
+        ctx.strokeStyle = '#6e4726';
+        ctx.lineWidth = Math.max(2, T * 0.08);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - radius * 0.55);
+        ctx.quadraticCurveTo(cx + radius * 0.1, cy - radius * 1.05, cx + radius * 0.35, cy - radius * 1.12);
+        ctx.stroke();
+
+        // Bright green leaf
+        ctx.fillStyle = '#6ab036';
+        ctx.beginPath();
+        ctx.ellipse(
+          cx + radius * 0.42,
+          cy - radius * 0.82,
+          radius * 0.38,
+          radius * 0.2,
+          -0.35,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+
+        // Specular shine highlight
+        ctx.fillStyle = '#ff987d';
+        ctx.beginPath();
+        ctx.ellipse(
+          cx - radius * 0.38,
+          cy - radius * 0.16,
+          radius * 0.16,
+          radius * 0.28,
+          -0.4,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
+
+      drawSnake(ctx, T, interp) {
+        if (this.segments.length === 0) return;
+
+        // Compute interpolated center points for every segment
+        const points = this.segments.map((curr, idx) => {
+          const prev = this.prevSegments[idx] || curr;
+          let dx = curr.x - prev.x;
+          let dy = curr.y - prev.y;
+
+          // If segment wrapped across screen edge, snap smoothly instead of streaking across board
+          if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+            dx = 0;
+            dy = 0;
+          }
+
+          return {
+            x: (prev.x + dx * interp + 0.5) * T,
+            y: (prev.y + dy * interp + 0.5) * T
+          };
+        });
+
+        const baseRadius = T * 0.41;
+
+        // Draw from tail to head so the head and eyes sit cleanly on top
+        for (let i = points.length - 1; i >= 0; i--) {
+          const pt = points[i];
+          const progress = i / Math.max(1, points.length - 1);
+
+          // Gentle taper near the tail tip; subtle eat-pulse swell near the head
+          let radius = baseRadius * (1 - progress * 0.32);
+          if (i === 0 && this.eatPulse > 0) {
+            radius *= 1 + this.eatPulse * 0.14;
+          }
+
+          // Iconic cobalt-blue Google Snake palette with subtle segment depth
+          const fillColor = i % 2 === 0 ? '#4e7cf6' : '#4370e6';
+
+          // Connect consecutive segments with a thick rounded capsule to prevent any gaps
+          if (i < points.length - 1) {
+            const nextPt = points[i + 1];
+            const dist = Math.hypot(pt.x - nextPt.x, pt.y - nextPt.y);
+
+            // Only draw connector if segments didn't wrap across opposite borders
+            if (dist < T * 1.6) {
+              ctx.strokeStyle = fillColor;
+              ctx.lineWidth = radius * 2;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(pt.x, pt.y);
+              ctx.lineTo(nextPt.x, nextPt.y);
+              ctx.stroke();
+            }
+          }
+
+          // Segment circle node
+          ctx.fillStyle = fillColor;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Subtle dorsal highlight stripe along top of body
+          if (i > 0 && i < points.length - 1) {
+            ctx.fillStyle = 'rgba(130, 172, 255, 0.35)';
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y - radius * 0.25, radius * 0.48, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Draw expressive Head details (Forked Tongue + Directional Eyes)
+        const headPt = points[0];
+        const dir = this.direction;
+        const headRadius = baseRadius * (1.06 + this.eatPulse * 0.14);
+
+        // 1. Animated flicking forked red tongue when within 4 tiles of the apple
+        const appleCx = (this.apple.x + 0.5) * T;
+        const appleCy = (this.apple.y + 0.5) * T;
+        const distToApple = Math.hypot(appleCx - headPt.x, appleCy - headPt.y);
+
+        if (distToApple < T * 4.2 && this.state === 'PLAYING') {
+          const flickCycle = Math.sin(this.animTime * 0.025);
+          if (flickCycle > -0.2) {
+            const tongueLen = T * (0.28 + 0.16 * Math.max(0, flickCycle));
+            const startX = headPt.x + dir.x * (headRadius * 0.85);
+            const startY = headPt.y + dir.y * (headRadius * 0.85);
+            const tipX = startX + dir.x * tongueLen;
+            const tipY = startY + dir.y * tongueLen;
+            const perpX = -dir.y;
+            const perpY = dir.x;
+            const forkSpread = T * 0.11;
+
+            ctx.strokeStyle = '#ff4b4b';
+            ctx.lineWidth = Math.max(2, T * 0.065);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.lineTo(tipX, tipY);
+            ctx.moveTo(tipX, tipY);
+            ctx.lineTo(tipX + dir.x * (T * 0.1) + perpX * forkSpread, tipY + dir.y * (T * 0.1) + perpY * forkSpread);
+            ctx.moveTo(tipX, tipY);
+            ctx.lineTo(tipX + dir.x * (T * 0.1) - perpX * forkSpread, tipY + dir.y * (T * 0.1) - perpY * forkSpread);
+            ctx.stroke();
+          }
+        }
+
+        // 2. Head capsule cap
+        ctx.fillStyle = '#4e7cf6';
+        ctx.beginPath();
+        ctx.arc(headPt.x, headPt.y, headRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 3. Directional Eyes that look toward the apple
+        const perpX = -dir.y;
+        const perpY = dir.x;
+        const forwardOffset = headRadius * 0.26;
+        const sideOffset = headRadius * 0.54;
+        const eyeRadius = headRadius * 0.34;
+
+        const leftEye = {
+          x: headPt.x + dir.x * forwardOffset + perpX * sideOffset,
+          y: headPt.y + dir.y * forwardOffset + perpY * sideOffset
+        };
+        const rightEye = {
+          x: headPt.x + dir.x * forwardOffset - perpX * sideOffset,
+          y: headPt.y + dir.y * forwardOffset - perpY * sideOffset
+        };
+
+        // Vector from head toward apple so pupils track food
+        const lookAngle = Math.atan2(appleCy - headPt.y, appleCx - headPt.x);
+        const pupilShift = eyeRadius * 0.34;
+
+        [leftEye, rightEye].forEach((eye) => {
+          // Outer blue eyelid rim
+          ctx.fillStyle = '#365fd1';
+          ctx.beginPath();
+          ctx.arc(eye.x, eye.y, eyeRadius * 1.18, 0, Math.PI * 2);
+          ctx.fill();
+
+          // White sclera
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(eye.x, eye.y, eyeRadius, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Dark pupil looking toward apple
+          ctx.fillStyle = '#182238';
+          ctx.beginPath();
+          ctx.arc(
+            eye.x + Math.cos(lookAngle) * pupilShift,
+            eye.y + Math.sin(lookAngle) * pupilShift,
+            eyeRadius * 0.52,
+            0,
+            Math.PI * 2
+          );
+          ctx.fill();
+        });
+      }
+
+      /**
+       * Main 60+ fps requestAnimationFrame loop.
+       */
+      loop(timestamp) {
+        if (!this.lastTimestamp) this.lastTimestamp = timestamp;
+        const dt = Math.min(timestamp - this.lastTimestamp, 100);
+        this.lastTimestamp = timestamp;
+
+        this.updateEffects(dt);
+
+        if (this.state === 'PLAYING') {
+          this.stepAccumulator += dt;
+          const stepDuration = this.SPEED_MODES[this.speedMode];
+
+          while (this.stepAccumulator >= stepDuration && this.state === 'PLAYING') {
+            this.stepAccumulator -= stepDuration;
+            this.advanceGridStep();
+          }
+        }
+
+        this.render();
+        requestAnimationFrame((t) => this.loop(t));
+      }
+
+      start() {
+        requestAnimationFrame((t) => this.loop(t));
+      }
+    }
+
+    // =========================================================================
+    // 3. INITIALIZE ON WINDOW LOAD
+    // =========================================================================
+    window.onload = function () {
+      const canvas = document.getElementById('snakeCanvas');
+      const game = new SnakeGame(canvas);
+      game.start();
+    };
+  </script>
+</body>
+</html>

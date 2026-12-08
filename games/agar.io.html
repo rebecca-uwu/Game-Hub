@@ -1,0 +1,1912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>agar.io</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@500;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #f2fbff;
+      font-family: 'Ubuntu', 'Inter', sans-serif;
+    }
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+    .agar-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      box-shadow: 0 18px 45px rgba(15, 23, 42, 0.22);
+    }
+    .agar-dark-hud {
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .btn-agar-play {
+      background: #54c858;
+      box-shadow: 0 4px 0 #3ba33f;
+      transition: transform 0.08s ease, background-color 0.12s ease, box-shadow 0.08s ease;
+    }
+    .btn-agar-play:hover {
+      background: #4ab94e;
+    }
+    .btn-agar-play:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #3ba33f;
+    }
+    .skin-btn {
+      border: 2px solid #e2e8f0;
+      transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .skin-btn:hover {
+      transform: scale(1.06);
+      border-color: #94a3b8;
+    }
+    .skin-btn.selected {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35);
+      transform: scale(1.08);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Main Fullscreen Agar.io Arena Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Top-Left Controls: Sound + Low-Lag Toggle + Live FPS -->
+  <div class="fixed top-3 left-3 z-40 flex items-center gap-2">
+    <button id="soundToggleBtn" title="Toggle Sound"
+      class="agar-dark-hud rounded-lg w-9 h-9 flex items-center justify-center text-white hover:bg-slate-900/80 transition cursor-pointer">
+      <svg id="soundIconOn" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+      </svg>
+      <svg id="soundIconOff" class="w-4 h-4 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+      </svg>
+    </button>
+
+    <button id="hudQualityToggleBtn" title="Toggle Low-Lag Performance Mode (Shortcut: P)"
+      class="agar-dark-hud rounded-lg h-9 px-3 flex items-center gap-2 text-xs font-bold text-white hover:bg-slate-900/80 transition cursor-pointer">
+      <span id="hudQualityIcon">✨</span>
+      <span id="hudQualityLabel">HIGH</span>
+      <span class="h-3.5 w-[1px] bg-white/25"></span>
+      <span id="hudFpsCounter" class="font-mono text-[11px] text-emerald-300">60 FPS</span>
+    </button>
+  </div>
+
+  <!-- ==================== IN-GAME HUD ==================== -->
+  <div id="hudLayer" class="fixed inset-0 pointer-events-none z-20 hidden">
+    
+    <!-- Top-Right Authentic Agar.io Leaderboard -->
+    <div class="fixed top-3 right-3 agar-dark-hud rounded-lg px-3.5 py-2.5 w-48 sm:w-56 text-white">
+      <div class="text-center text-base font-bold tracking-wide mb-1.5">Leaderboard</div>
+      <div id="leaderboardList" class="space-y-0.5 text-xs sm:text-[13px]">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Bottom-Left Authentic Agar.io Score Badge -->
+    <div class="fixed bottom-3 left-3 agar-dark-hud rounded-lg px-3.5 py-1.5 text-white font-bold text-base sm:text-lg">
+      Score: <span id="hudScore">10</span>
+    </div>
+
+    <!-- Mobile Touch Action Buttons (Split & Eject Mass) -->
+    <div class="pointer-events-auto md:hidden fixed bottom-16 left-3 flex gap-2.5">
+      <button id="mobileSplitBtn"
+        class="w-16 h-16 rounded-full bg-sky-500/90 active:bg-sky-600 text-white font-extrabold text-xs shadow-lg border-2 border-white flex flex-col items-center justify-center active:scale-90 transition">
+        <span class="text-base leading-none">➗</span>
+        <span class="mt-0.5">SPLIT</span>
+      </button>
+      <button id="mobileFeedBtn"
+        class="w-16 h-16 rounded-full bg-amber-500/90 active:bg-amber-600 text-white font-extrabold text-xs shadow-lg border-2 border-white flex flex-col items-center justify-center active:scale-90 transition">
+        <span class="text-base leading-none">🟢</span>
+        <span class="mt-0.5">FEED</span>
+      </button>
+    </div>
+
+    <!-- Bottom-Right Sector Minimap -->
+    <div class="fixed bottom-3 right-3 agar-dark-hud rounded-lg p-1.5">
+      <canvas id="minimapCanvas" width="132" height="132" class="block w-24 h-24 sm:w-32 sm:h-32"></canvas>
+    </div>
+  </div>
+
+  <!-- ==================== START MENU OVERLAY ==================== -->
+  <div id="startMenu" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5 bg-slate-900/35 backdrop-blur-[2px]">
+    <div class="agar-card rounded-2xl w-full max-w-md p-5 sm:p-6 text-slate-800 max-h-[94vh] overflow-y-auto">
+      
+      <!-- Classic Agar.io Header -->
+      <div class="text-center mb-4">
+        <h1 class="text-4xl sm:text-5xl font-bold tracking-tight text-slate-800">
+          agar<span class="text-[#54c858]">.io</span>
+        </h1>
+        <p class="text-xs text-slate-500 mt-1 font-medium">
+          Absorb smaller cells • Split to ambush • Beware green viruses!
+        </p>
+      </div>
+
+      <!-- Nickname & Gamemode Row -->
+      <div class="flex gap-2 mb-3">
+        <input id="playerNameInput" type="text" maxlength="15" placeholder="Nick"
+          class="flex-1 bg-white border-2 border-slate-300 focus:border-sky-400 rounded-lg px-3.5 py-2 text-slate-800 font-bold text-base outline-none transition" />
+        <button id="randomNameBtn" type="button" title="Random Nickname"
+          class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-bold text-sm cursor-pointer">
+          🎲
+        </button>
+      </div>
+
+      <!-- Skin Selector -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Cell Skin</span>
+          <span id="selectedSkinName" class="text-xs font-bold text-sky-600">Classic Solid</span>
+        </div>
+        <div id="skinGrid" class="grid grid-cols-5 gap-2 max-h-36 overflow-y-auto p-1">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Dark Theme & Low-Lag Toggle Strip -->
+      <div class="grid grid-cols-2 gap-2 mb-4">
+        <button id="menuDarkThemeToggle" type="button"
+          class="rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 px-3 py-2 flex items-center justify-between text-xs font-bold text-slate-700 cursor-pointer">
+          <span>🌙 Dark Grid</span>
+          <span id="menuDarkThemeBadge" class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px]">OFF</span>
+        </button>
+
+        <button id="menuLowLagToggle" type="button"
+          class="rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 px-3 py-2 flex items-center justify-between text-xs font-bold text-slate-700 cursor-pointer">
+          <span>⚡ Low-Lag</span>
+          <span id="menuLowLagBadge" class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px]">OFF</span>
+        </button>
+      </div>
+
+      <!-- Play & Spectate Buttons -->
+      <div class="flex gap-2.5 mb-3">
+        <button id="playBtn" class="btn-agar-play flex-[2] py-2.5 px-6 rounded-lg text-white font-bold text-xl cursor-pointer">
+          Play
+        </button>
+        <button id="spectateBtn" type="button"
+          class="flex-1 py-2.5 px-3 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold text-sm shadow-[0_4px_0_#d97706] active:translate-y-[3px] transition cursor-pointer">
+          👁️ Spectate
+        </button>
+      </div>
+
+      <!-- Authentic Agar.io Instructions -->
+      <div class="pt-3 border-t border-slate-200 text-center text-[11px] text-slate-500 space-y-0.5">
+        <div>Move your mouse to control your cell</div>
+        <div>Press <b>Space</b> to split • Press <b>W</b> to eject some mass • <b>[P]</b> Low-Lag</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME OVER MODAL ==================== -->
+  <div id="gameOverModal" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]">
+    <div class="agar-card rounded-2xl w-full max-w-sm p-6 text-center text-slate-800">
+      <h2 class="text-2xl font-bold text-rose-500 mb-1">You were eaten!</h2>
+      <p id="eatenByText" class="text-xs text-slate-500 mb-5">
+        Absorbed by <span class="font-bold text-slate-800">Jumbo</span>
+      </p>
+
+      <div class="grid grid-cols-2 gap-2.5 mb-5 text-left">
+        <div class="bg-slate-100 rounded-xl p-3">
+          <div class="text-[10px] uppercase font-bold text-slate-400">Highest Mass</div>
+          <div id="statHighMass" class="text-xl font-bold text-[#54c858]">10</div>
+        </div>
+        <div class="bg-slate-100 rounded-xl p-3">
+          <div class="text-[10px] uppercase font-bold text-slate-400">Cells Eaten</div>
+          <div id="statCellsEaten" class="text-xl font-bold text-sky-600">0</div>
+        </div>
+        <div class="bg-slate-100 rounded-xl p-3">
+          <div class="text-[10px] uppercase font-bold text-slate-400">Top Rank</div>
+          <div id="statTopRank" class="text-lg font-bold text-amber-600">#1</div>
+        </div>
+        <div class="bg-slate-100 rounded-xl p-3">
+          <div class="text-[10px] uppercase font-bold text-slate-400">Time Alive</div>
+          <div id="statTimeAlive" class="text-lg font-bold text-purple-600">0s</div>
+        </div>
+      </div>
+
+      <button id="continueBtn" class="btn-agar-play w-full py-2.5 px-6 rounded-lg text-white font-bold text-lg cursor-pointer">
+        Continue
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== AGAR.IO ENGINE SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. PERFORMANCE & THEME SETTINGS CONTROLLER
+      // =========================================================================
+      const KEY_LOW_LAG = 'agar_io_low_lag';
+      const KEY_DARK_THEME = 'agar_io_dark_theme';
+
+      let lowLagMode = false;
+      let darkTheme = false;
+      try {
+        lowLagMode = localStorage.getItem(KEY_LOW_LAG) === 'true';
+        darkTheme = localStorage.getItem(KEY_DARK_THEME) === 'true';
+      } catch (e) {}
+
+      function applySettingsUI() {
+        const lagBadge = document.getElementById('menuLowLagBadge');
+        const darkBadge = document.getElementById('menuDarkThemeBadge');
+        const hudBtn = document.getElementById('hudQualityToggleBtn');
+        const hudIcon = document.getElementById('hudQualityIcon');
+        const hudLabel = document.getElementById('hudQualityLabel');
+
+        lagBadge.textContent = lowLagMode ? 'ON' : 'OFF';
+        lagBadge.className = lowLagMode
+          ? 'px-1.5 py-0.5 rounded bg-emerald-500 text-white text-[10px]'
+          : 'px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px]';
+
+        darkBadge.textContent = darkTheme ? 'ON' : 'OFF';
+        darkBadge.className = darkTheme
+          ? 'px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 text-[10px]'
+          : 'px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px]';
+
+        if (lowLagMode) {
+          hudIcon.textContent = '⚡';
+          hudLabel.textContent = 'LOW-LAG: ON';
+          hudLabel.className = 'text-amber-300';
+        } else {
+          hudIcon.textContent = '✨';
+          hudLabel.textContent = 'HIGH';
+          hudLabel.className = 'text-white';
+        }
+      }
+
+      function toggleLowLagMode() {
+        lowLagMode = !lowLagMode;
+        try { localStorage.setItem(KEY_LOW_LAG, String(lowLagMode)); } catch (e) {}
+        applySettingsUI();
+        resizeCanvas();
+      }
+
+      function toggleDarkTheme() {
+        darkTheme = !darkTheme;
+        try { localStorage.setItem(KEY_DARK_THEME, String(darkTheme)); } catch (e) {}
+        applySettingsUI();
+      }
+
+      // =========================================================================
+      // 2. WEB AUDIO API PROCEDURAL SOUND EFFECTS
+      // =========================================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.lastPelletTime = 0;
+        }
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+        playPop(big = false) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          if (!big && now - this.lastPelletTime < 0.05) return;
+          this.lastPelletTime = now;
+          try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            const f0 = big ? 320 : 480 + Math.random() * 140;
+            osc.frequency.setValueAtTime(f0, now);
+            osc.frequency.exponentialRampToValueAtTime(f0 * (big ? 1.8 : 1.4), now + 0.07);
+            gain.gain.setValueAtTime(big ? 0.14 : 0.05, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.08);
+          } catch (e) {}
+        }
+        playSplit() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.exponentialRampToValueAtTime(620, now + 0.11);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.125);
+          } catch (e) {}
+        }
+        playVirusPop() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(420, now);
+            osc.frequency.exponentialRampToValueAtTime(95, now + 0.25);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.27);
+          } catch (e) {}
+        }
+      }
+      const sound = new SoundEngine();
+
+      // =========================================================================
+      // 3. CONSTANTS, AGAR SKINS & SPATIAL HASH GRID
+      // =========================================================================
+      const MAP_SIZE = 6000; // 6000x6000 Square Agar.io Arena
+      const TARGET_PELLET_COUNT = 1100;
+      const TARGET_BOT_COUNT = 30;
+      const TARGET_VIRUS_COUNT = 26;
+      const MAX_PLAYER_CELLS = 16;
+
+      // Classic Agar.io Skin Presets (Rendered procedurally on canvas)
+      const AGAR_SKINS = [
+        { id: 'solid',      name: 'Classic Solid',  type: 'solid',   color: '#0ea5e9', border: '#0284c7' },
+        { id: 'earth',      name: 'Earth',          type: 'earth',   color: '#2563eb', border: '#1d4ed8' },
+        { id: 'pokeball',   name: 'Pokeball',       type: 'poke',    color: '#ef4444', border: '#b91c1c' },
+        { id: 'doge',       name: 'Doge',           type: 'doge',    color: '#eab308', border: '#ca8a04' },
+        { id: 'moon',       name: 'Moon',           type: 'moon',    color: '#94a3b8', border: '#64748b' },
+        { id: 'mars',       name: 'Mars',           type: 'mars',    color: '#dc2626', border: '#991b1b' },
+        { id: 'yin_yang',   name: 'Yin Yang',       type: 'yinyang', color: '#1e293b', border: '#0f172a' },
+        { id: 'nuclear',    name: 'Radioactive',    type: 'nuclear', color: '#facc15', border: '#ca8a04' },
+        { id: 'watermelon', name: 'Watermelon',     type: 'melon',   color: '#22c55e', border: '#15803d' },
+        { id: 'target',     name: 'Bullseye',       type: 'target',  color: '#ef4444', border: '#dc2626' },
+        { id: 'usa',        name: 'USA',            type: 'usa',     color: '#2563eb', border: '#1d4ed8' },
+        { id: 'france',     name: 'France',         type: 'france',  color: '#2563eb', border: '#1e40af' },
+        { id: 'germany',    name: 'Germany',        type: 'germany', color: '#111827', border: '#000000' },
+        { id: '8ball',      name: '8-Ball',         type: '8ball',   color: '#18181b', border: '#09090b' },
+        { id: 'sun',        name: 'Solar Flare',    type: 'sun',     color: '#f97316', border: '#ea580c' }
+      ];
+
+      const CELL_PALETTE = [
+        { fill: '#ef4444', stroke: '#dc2626' },
+        { fill: '#f97316', stroke: '#ea580c' },
+        { fill: '#eab308', stroke: '#ca8a04' },
+        { fill: '#22c55e', stroke: '#16a34a' },
+        { fill: '#06b6d4', stroke: '#0891b2' },
+        { fill: '#3b82f6', stroke: '#2563eb' },
+        { fill: '#8b5cf6', stroke: '#7c3aed' },
+        { fill: '#ec4899', stroke: '#db2777' }
+      ];
+
+      const BOT_NAMES = [
+        'Jumbo', 'Nebula', 'W=Team', 'Sir Eats-A-Lot', 'CellMate',
+        'BlobZilla', 'Mitosis', 'ProSplit', 'FeedMe', 'AgarKing',
+        'TitanCell', 'NomNom', 'VirusPop', 'SplitKill', 'Sanik',
+        'Mars', 'Earth', 'Doge', 'Pokeball', 'Goliath',
+        'ApexBlob', 'MassHunter', 'Nucleus', 'Amoeba', 'Plankton',
+        'Cosmo', 'Vortex', 'Omega', 'PixelBlob', 'Overlord'
+      ];
+
+      class SpatialHashGrid {
+        constructor(cellSize = 220) {
+          this.cellSize = cellSize;
+          this.cells = new Map();
+        }
+        clear() {
+          this.cells.clear();
+        }
+        _key(cx, cy) {
+          return (cx & 0xffff) | ((cy & 0xffff) << 16);
+        }
+        insert(item, x, y) {
+          const cx = Math.floor(x / this.cellSize);
+          const cy = Math.floor(y / this.cellSize);
+          const k = this._key(cx, cy);
+          let bucket = this.cells.get(k);
+          if (!bucket) {
+            bucket = [];
+            this.cells.set(k, bucket);
+          }
+          bucket.push(item);
+        }
+        queryRadius(x, y, radius, outList) {
+          outList.length = 0;
+          const minCx = Math.floor((x - radius) / this.cellSize);
+          const maxCx = Math.floor((x + radius) / this.cellSize);
+          const minCy = Math.floor((y - radius) / this.cellSize);
+          const maxCy = Math.floor((y + radius) / this.cellSize);
+          for (let cx = minCx; cx <= maxCx; cx++) {
+            for (let cy = minCy; cy <= maxCy; cy++) {
+              const bucket = this.cells.get(this._key(cx, cy));
+              if (bucket) {
+                for (let i = 0; i < bucket.length; i++) {
+                  outList.push(bucket[i]);
+                }
+              }
+            }
+          }
+          return outList;
+        }
+      }
+
+      const pelletGrid = new SpatialHashGrid(200);
+      const queryScratch = [];
+
+      // =========================================================================
+      // 4. MATH & AGAR.IO RADIUS/MASS FORMULAS
+      // =========================================================================
+      function randRange(min, max) { return Math.random() * (max - min) + min; }
+      function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+      function dist(x1, y1, x2, y2) { return Math.hypot(x2 - x1, y2 - y1); }
+
+      // Authentic Agar.io formula: radius scales with sqrt(mass) so area is proportional to mass
+      function massToRadius(mass) {
+        return 10 + Math.sqrt(Math.max(1, mass)) * 4.4;
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      // =========================================================================
+      // 5. PLAYER / BOT CONTROLLER & INDIVIDUAL CELL ENTITIES
+      // =========================================================================
+      let nextOwnerId = 1;
+
+      class AgarOwner {
+        constructor(options) {
+          this.id = nextOwnerId++;
+          this.name = options.name || 'Unnamed';
+          this.isPlayer = Boolean(options.isPlayer);
+          this.skin = options.skin || AGAR_SKINS[0];
+          const pal = CELL_PALETTE[randInt(0, CELL_PALETTE.length - 1)];
+          this.fillColor = options.fillColor || (this.skin.id === 'solid' ? pal.fill : this.skin.color);
+          this.strokeColor = options.strokeColor || (this.skin.id === 'solid' ? pal.stroke : this.skin.border);
+
+          this.cells = [];
+          this.targetX = MAP_SIZE / 2;
+          this.targetY = MAP_SIZE / 2;
+
+          this.highestMass = options.mass || 24;
+          this.cellsEaten = 0;
+          this.bestRank = 999;
+          this.spawnTime = performance.now();
+
+          // AI state
+          this.aiTimer = randRange(0.05, 0.25);
+          this.aiSkill = randRange(0.72, 0.96);
+          this.aiAggression = randRange(0.35, 0.9);
+          this.aiWanderX = randRange(400, MAP_SIZE - 400);
+          this.aiWanderY = randRange(400, MAP_SIZE - 400);
+          this.aiDecisionX = this.aiWanderX;
+          this.aiDecisionY = this.aiWanderY;
+          this.aiSplitCooldown = 0;
+          this.aiEjectCooldown = 0;
+
+          const startX = options.x !== undefined ? options.x : randRange(350, MAP_SIZE - 350);
+          const startY = options.y !== undefined ? options.y : randRange(350, MAP_SIZE - 350);
+          this.cells.push(this.createCell(startX, startY, options.mass || 26));
+        }
+
+        createCell(x, y, mass, boostVx = 0, boostVy = 0, mergeTimer = 0) {
+          return {
+            owner: this,
+            x,
+            y,
+            mass,
+            radius: massToRadius(mass),
+            boostVx,
+            boostVy,
+            mergeTimer,
+            alive: true
+          };
+        }
+
+        getTotalMass() {
+          let total = 0;
+          for (let i = 0; i < this.cells.length; i++) {
+            if (this.cells[i].alive) total += this.cells[i].mass;
+          }
+          return total;
+        }
+
+        getCenterOfMass() {
+          let sumX = 0;
+          let sumY = 0;
+          let totalMass = 0;
+          for (let i = 0; i < this.cells.length; i++) {
+            const c = this.cells[i];
+            if (!c.alive) continue;
+            sumX += c.x * c.mass;
+            sumY += c.y * c.mass;
+            totalMass += c.mass;
+          }
+          if (totalMass <= 0) return { x: MAP_SIZE / 2, y: MAP_SIZE / 2 };
+          return { x: sumX / totalMass, y: sumY / totalMass };
+        }
+
+        split() {
+          const currentCount = this.cells.filter(c => c.alive).length;
+          if (currentCount >= MAX_PLAYER_CELLS) return false;
+
+          const newCells = [];
+          let didSplit = false;
+
+          // Split larger cells first
+          const sorted = [...this.cells].filter(c => c.alive).sort((a, b) => b.mass - a.mass);
+          for (let i = 0; i < sorted.length; i++) {
+            if (currentCount + newCells.length >= MAX_PLAYER_CELLS) break;
+            const c = sorted[i];
+            if (c.mass < 36) continue;
+
+            const halfMass = c.mass / 2;
+            c.mass = halfMass;
+            c.radius = massToRadius(c.mass);
+
+            const ang = Math.atan2(this.targetY - c.y, this.targetX - c.x);
+            const launchSpeed = 620 + Math.min(260, halfMass * 0.45);
+            const mergeCooldown = Math.min(28, 12 + halfMass * 0.035);
+            c.mergeTimer = Math.max(c.mergeTimer, mergeCooldown);
+
+            const child = this.createCell(
+              c.x + Math.cos(ang) * (c.radius * 0.9),
+              c.y + Math.sin(ang) * (c.radius * 0.9),
+              halfMass,
+              Math.cos(ang) * launchSpeed,
+              Math.sin(ang) * launchSpeed,
+              mergeCooldown
+            );
+            newCells.push(child);
+            didSplit = true;
+          }
+
+          if (didSplit) {
+            this.cells.push(...newCells);
+            if (this.isPlayer) sound.playSplit();
+          }
+          return didSplit;
+        }
+
+        ejectMass(world) {
+          let ejectedAny = false;
+          for (let i = 0; i < this.cells.length; i++) {
+            const c = this.cells[i];
+            if (!c.alive || c.mass < 34) continue;
+
+            const loss = 16;
+            const gained = 13;
+            c.mass -= loss;
+            c.radius = massToRadius(c.mass);
+
+            const ang = Math.atan2(this.targetY - c.y, this.targetX - c.x) + randRange(-0.04, 0.04);
+            const spawnDist = c.radius + 12;
+            world.ejectedMasses.push({
+              x: c.x + Math.cos(ang) * spawnDist,
+              y: c.y + Math.sin(ang) * spawnDist,
+              vx: Math.cos(ang) * 720,
+              vy: Math.sin(ang) * 720,
+              mass: gained,
+              radius: massToRadius(gained),
+              fill: this.fillColor,
+              stroke: this.strokeColor,
+              eaten: false
+            });
+            ejectedAny = true;
+          }
+          if (ejectedAny && this.isPlayer) {
+            sound.playPop(false);
+          }
+          return ejectedAny;
+        }
+
+        explodeOnVirus(cell) {
+          const aliveCount = this.cells.filter(c => c.alive).length;
+          const slotsAvailable = MAX_PLAYER_CELLS - aliveCount;
+          if (slotsAvailable <= 0) {
+            cell.mass += 100;
+            cell.radius = massToRadius(cell.mass);
+            return;
+          }
+
+          const piecesToCreate = Math.min(slotsAvailable, Math.max(2, Math.floor(cell.mass / 24)));
+          const totalMass = cell.mass + 60;
+          const pieceMass = Math.max(16, totalMass / (piecesToCreate + 1));
+
+          cell.mass = pieceMass;
+          cell.radius = massToRadius(cell.mass);
+          const mergeCooldown = Math.min(30, 14 + pieceMass * 0.04);
+          cell.mergeTimer = mergeCooldown;
+
+          for (let i = 0; i < piecesToCreate; i++) {
+            const ang = (Math.PI * 2 * i) / piecesToCreate + randRange(-0.18, 0.18);
+            const spd = randRange(360, 560);
+            this.cells.push(
+              this.createCell(
+                cell.x + Math.cos(ang) * (cell.radius * 0.8),
+                cell.y + Math.sin(ang) * (cell.radius * 0.8),
+                pieceMass,
+                Math.cos(ang) * spd,
+                Math.sin(ang) * spd,
+                mergeCooldown
+              )
+            );
+          }
+
+          if (this.isPlayer) sound.playVirusPop();
+        }
+
+        updateAI(dt, world) {
+          if (this.aiSplitCooldown > 0) this.aiSplitCooldown -= dt;
+          if (this.aiEjectCooldown > 0) this.aiEjectCooldown -= dt;
+
+          this.aiTimer -= dt;
+          if (this.aiTimer > 0) {
+            this.targetX = this.aiDecisionX;
+            this.targetY = this.aiDecisionY;
+            return;
+          }
+          this.aiTimer = randRange(0.1, 0.18);
+
+          const com = this.getCenterOfMass();
+          const aliveCells = this.cells.filter(c => c.alive);
+          if (aliveCells.length === 0) return;
+
+          const myMaxCell = aliveCells.reduce((best, c) => (c.mass > best.mass ? c : best), aliveCells[0]);
+          const myMinCell = aliveCells.reduce((best, c) => (c.mass < best.mass ? c : best), aliveCells[0]);
+
+          // Forcefield vector steering: combines threat evasion, wall repulsion, prey pursuit & food density
+          let steerX = 0;
+          let steerY = 0;
+          let dangerLevel = 0;
+
+          // 1. Arena Wall & Corner Repulsion (prevents bots from getting pinned against edges)
+          const wallMargin = 420 + myMaxCell.radius * 1.4;
+          if (com.x < wallMargin) {
+            const f = Math.pow((wallMargin - com.x) / wallMargin, 2);
+            steerX += f * 4.5;
+            dangerLevel = Math.max(dangerLevel, f * 0.6);
+          } else if (com.x > MAP_SIZE - wallMargin) {
+            const f = Math.pow((com.x - (MAP_SIZE - wallMargin)) / wallMargin, 2);
+            steerX -= f * 4.5;
+            dangerLevel = Math.max(dangerLevel, f * 0.6);
+          }
+          if (com.y < wallMargin) {
+            const f = Math.pow((wallMargin - com.y) / wallMargin, 2);
+            steerY += f * 4.5;
+            dangerLevel = Math.max(dangerLevel, f * 0.6);
+          } else if (com.y > MAP_SIZE - wallMargin) {
+            const f = Math.pow((com.y - (MAP_SIZE - wallMargin)) / wallMargin, 2);
+            steerY -= f * 4.5;
+            dangerLevel = Math.max(dangerLevel, f * 0.6);
+          }
+
+          // 2. Evaluate Enemy Cells (check threats against BOTH largest & vulnerable split cells!)
+          let bestPrey = null;
+          let bestPreyScore = 0;
+          let nearestThreatDist = Infinity;
+
+          for (let i = 0; i < world.owners.length; i++) {
+            const other = world.owners[i];
+            if (other === this) continue;
+
+            for (let j = 0; j < other.cells.length; j++) {
+              const oc = other.cells[j];
+              if (!oc.alive) continue;
+
+              // Check threat against our most vulnerable cell
+              const dToMin = dist(myMinCell.x, myMinCell.y, oc.x, oc.y);
+              const splitDangerRange = oc.mass > myMinCell.mass * 2.5
+                ? oc.radius * 3.8 + 260 // Enemy is big enough to split-kill us!
+                : oc.radius + myMinCell.radius + 320;
+
+              if (oc.mass > myMinCell.mass * 1.16 && dToMin < splitDangerRange) {
+                const urgency = Math.pow(1 - dToMin / splitDangerRange, 1.5);
+                const awayX = (myMinCell.x - oc.x) / (dToMin + 1);
+                const awayY = (myMinCell.y - oc.y) / (dToMin + 1);
+                steerX += awayX * (4.0 + urgency * 9.0);
+                steerY += awayY * (4.0 + urgency * 9.0);
+                dangerLevel = Math.max(dangerLevel, urgency * 1.4);
+                if (dToMin < nearestThreatDist) nearestThreatDist = dToMin;
+              }
+
+              // Check hunt opportunity for our largest cell
+              const dToMax = dist(myMaxCell.x, myMaxCell.y, oc.x, oc.y);
+              if (myMaxCell.mass > oc.mass * 1.24 && dToMax < 760) {
+                // Prefer isolated prey over targets guarded by giant predators
+                const score = (oc.mass * 1.4) / (dToMax + 45);
+                if (score > bestPreyScore) {
+                  bestPreyScore = score;
+                  bestPrey = oc;
+                }
+              }
+            }
+          }
+
+          // 3. Smart Virus Interaction (dodge if >= 122 mass, or use as cover when small & fleeing!)
+          let virusShootTarget = null;
+          for (let i = 0; i < world.viruses.length; i++) {
+            const v = world.viruses[i];
+            const d = dist(myMaxCell.x, myMaxCell.y, v.x, v.y);
+
+            if (myMaxCell.mass >= 122) {
+              const avoidR = myMaxCell.radius + v.radius + 115;
+              if (d < avoidR) {
+                const push = Math.pow(1 - d / avoidR, 1.4) * 7.5;
+                steerX += ((myMaxCell.x - v.x) / (d + 1)) * push;
+                steerY += ((myMaxCell.y - v.y) / (d + 1)) * push;
+              }
+              // Check if a huge rival is right behind this virus so we can shoot it with 'W'!
+              if (myMaxCell.mass > 180 && d < myMaxCell.radius + 240 && this.aiEjectCooldown <= 0) {
+                const vxToVirus = (v.x - myMaxCell.x) / (d + 1);
+                const vyToVirus = (v.y - myMaxCell.y) / (d + 1);
+                for (let k = 0; k < world.owners.length; k++) {
+                  const rival = world.owners[k];
+                  if (rival === this) continue;
+                  for (let m = 0; m < rival.cells.length; m++) {
+                    const rc = rival.cells[m];
+                    if (rc.alive && rc.mass > 140 && dist(v.x, v.y, rc.x, rc.y) < rc.radius + 220) {
+                      const dot = ((rc.x - v.x) * vxToVirus + (rc.y - v.y) * vyToVirus) / (dist(v.x, v.y, rc.x, rc.y) + 1);
+                      if (dot > 0.78) {
+                        virusShootTarget = v;
+                      }
+                    }
+                  }
+                }
+              }
+            } else if (dangerLevel > 0.45 && d < 320 && v.radius > myMaxCell.radius) {
+              // Hide under a protective green virus when being chased by a giant!
+              steerX += ((v.x - myMaxCell.x) / (d + 1)) * 3.8;
+              steerY += ((v.y - myMaxCell.y) / (d + 1)) * 3.8;
+            }
+          }
+
+          // 4. Tactical Virus Shooting ('W')
+          if (virusShootTarget && Math.random() < this.aiSkill) {
+            this.aiDecisionX = virusShootTarget.x;
+            this.aiDecisionY = virusShootTarget.y;
+            this.targetX = this.aiDecisionX;
+            this.targetY = this.aiDecisionY;
+            this.ejectMass(world);
+            this.aiEjectCooldown = 0.14;
+            return;
+          }
+
+          // 5. Evaluate Food Clusters & Ejected Mass
+          const nearby = pelletGrid.queryRadius(com.x, com.y, 520, queryScratch);
+          let foodVecX = 0;
+          let foodVecY = 0;
+          let bestPellet = null;
+          let bestPelletDist = 520;
+
+          for (let i = 0; i < nearby.length; i++) {
+            const p = nearby[i];
+            if (p.eaten) continue;
+            const d = dist(com.x, com.y, p.x, p.y);
+            if (d < 8) continue;
+            const pull = p.mass / (d + 35);
+            foodVecX += ((p.x - com.x) / d) * pull;
+            foodVecY += ((p.y - com.y) / d) * pull;
+            if (d < bestPelletDist) {
+              bestPelletDist = d;
+              bestPellet = p;
+            }
+          }
+
+          // Prioritize dropped 'W' ejected mass pellets
+          for (let i = 0; i < world.ejectedMasses.length; i++) {
+            const em = world.ejectedMasses[i];
+            if (em.eaten) continue;
+            const d = dist(com.x, com.y, em.x, em.y);
+            if (d < 460 && myMaxCell.mass > em.mass * 1.2) {
+              foodVecX += ((em.x - com.x) / (d + 1)) * 0.35;
+              foodVecY += ((em.y - com.y) / (d + 1)) * 0.35;
+            }
+          }
+
+          // 6. Combine Steering Forces & Execute Tactical Split-Kills
+          if (dangerLevel > 0.35 && Math.random() < this.aiSkill) {
+            // Evasive maneuvers (blend in food direction slightly so bot keeps growing while fleeing)
+            steerX += foodVecX * 1.2;
+            steerY += foodVecY * 1.2;
+          } else if (bestPrey && Math.random() < this.aiSkill) {
+            const dToPrey = dist(myMaxCell.x, myMaxCell.y, bestPrey.x, bestPrey.y);
+            const preyAngle = Math.atan2(bestPrey.y - myMaxCell.y, bestPrey.x - myMaxCell.x);
+            steerX += Math.cos(preyAngle) * (3.2 + this.aiAggression * 2.0);
+            steerY += Math.sin(preyAngle) * (3.2 + this.aiAggression * 2.0);
+
+            // Safe Split-Kill Check: only split if our half-mass will still be >= 1.25x prey AND no larger predator is nearby
+            const safeFromPredators = nearestThreatDist > myMaxCell.radius * 4.5 + 340;
+            const splitRange = myMaxCell.radius * 3.1 + 210;
+            if (
+              aliveCells.length <= 2 &&
+              this.aiSplitCooldown <= 0 &&
+              safeFromPredators &&
+              myMaxCell.mass > bestPrey.mass * 2.55 &&
+              dToPrey < splitRange &&
+              dToPrey > myMaxCell.radius * 1.15 &&
+              Math.random() < 0.28 * this.aiAggression
+            ) {
+              this.aiDecisionX = bestPrey.x;
+              this.aiDecisionY = bestPrey.y;
+              this.targetX = this.aiDecisionX;
+              this.targetY = this.aiDecisionY;
+              if (this.split()) {
+                this.aiSplitCooldown = 2.2;
+                return;
+              }
+            }
+          } else if (bestPellet) {
+            const directAng = Math.atan2(bestPellet.y - com.y, bestPellet.x - com.x);
+            steerX += Math.cos(directAng) * 2.2 + foodVecX * 6.0;
+            steerY += Math.sin(directAng) * 2.2 + foodVecY * 6.0;
+          } else {
+            if (dist(com.x, com.y, this.aiWanderX, this.aiWanderY) < 180) {
+              this.aiWanderX = randRange(450, MAP_SIZE - 450);
+              this.aiWanderY = randRange(450, MAP_SIZE - 450);
+            }
+            const wAng = Math.atan2(this.aiWanderY - com.y, this.aiWanderX - com.x);
+            steerX += Math.cos(wAng) * 2.5;
+            steerY += Math.sin(wAng) * 2.5;
+          }
+
+          const mag = Math.hypot(steerX, steerY);
+          if (mag > 0.001) {
+            this.aiDecisionX = Math.max(80, Math.min(MAP_SIZE - 80, com.x + (steerX / mag) * 320));
+            this.aiDecisionY = Math.max(80, Math.min(MAP_SIZE - 80, com.y + (steerY / mag) * 320));
+          }
+          this.targetX = this.aiDecisionX;
+          this.targetY = this.aiDecisionY;
+        }
+      }
+
+      // =========================================================================
+      // 6. WORLD STATE, PELLETS, VIRUSES & PHYSICS/ABSORPTION RESOLUTION
+      // =========================================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const minimapCanvas = document.getElementById('minimapCanvas');
+      const minimapCtx = minimapCanvas.getContext('2d');
+
+      const world = {
+        state: 'menu', // 'menu' | 'playing' | 'spectating' | 'gameover'
+        owners: [],
+        pellets: [],
+        ejectedMasses: [],
+        viruses: [],
+        player: null,
+        camera: { x: MAP_SIZE / 2, y: MAP_SIZE / 2, zoom: 1 },
+        lastEatenBy: 'a giant cell'
+      };
+
+      let selectedSkin = AGAR_SKINS[0];
+
+      const input = {
+        mouseX: window.innerWidth / 2,
+        mouseY: window.innerHeight / 2,
+        usingTouch: false
+      };
+
+      const PELLET_COLORS = [
+        '#ef4444', '#f97316', '#facc15', '#22c55e',
+        '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899'
+      ];
+
+      function spawnPellet(x, y) {
+        world.pellets.push({
+          x: x !== undefined ? x : randRange(30, MAP_SIZE - 30),
+          y: y !== undefined ? y : randRange(30, MAP_SIZE - 30),
+          mass: randRange(1.2, 2.4),
+          radius: randRange(5.5, 7.5),
+          color: PELLET_COLORS[randInt(0, PELLET_COLORS.length - 1)],
+          eaten: false
+        });
+      }
+
+      function spawnVirus(x, y, vx = 0, vy = 0) {
+        world.viruses.push({
+          x: x !== undefined ? x : randRange(250, MAP_SIZE - 250),
+          y: y !== undefined ? y : randRange(250, MAP_SIZE - 250),
+          vx,
+          vy,
+          mass: 100,
+          radius: massToRadius(100),
+          feeds: 0
+        });
+      }
+
+      function createBot(initialMass = 26) {
+        const used = new Set(world.owners.map(o => o.name));
+        let name = BOT_NAMES[randInt(0, BOT_NAMES.length - 1)];
+        if (used.has(name)) name += randInt(2, 99);
+        const skin = Math.random() < 0.45 ? AGAR_SKINS[randInt(1, AGAR_SKINS.length - 1)] : AGAR_SKINS[0];
+        return new AgarOwner({
+          name,
+          isPlayer: false,
+          skin,
+          mass: initialMass
+        });
+      }
+
+      function initWorld() {
+        world.owners = [];
+        world.pellets = [];
+        world.ejectedMasses = [];
+        world.viruses = [];
+
+        for (let i = 0; i < TARGET_PELLET_COUNT; i++) spawnPellet();
+        for (let i = 0; i < TARGET_VIRUS_COUNT; i++) spawnVirus();
+        for (let i = 0; i < TARGET_BOT_COUNT; i++) {
+          const seedMass = i < 3 ? randInt(320, 850) : i < 10 ? randInt(90, 260) : randInt(22, 75);
+          world.owners.push(createBot(seedMass));
+        }
+      }
+
+      function startGame() {
+        sound.init();
+        const rawName = document.getElementById('playerNameInput').value.trim();
+        const name = rawName || 'Cell';
+
+        world.owners = world.owners.filter(o => !o.isPlayer);
+        const player = new AgarOwner({
+          name,
+          isPlayer: true,
+          skin: selectedSkin,
+          mass: 26
+        });
+
+        world.owners.push(player);
+        world.player = player;
+        world.state = 'playing';
+        const com = player.getCenterOfMass();
+        world.camera.x = com.x;
+        world.camera.y = com.y;
+        world.camera.zoom = 1;
+
+        document.getElementById('startMenu').classList.add('hidden');
+        document.getElementById('gameOverModal').classList.add('hidden');
+        document.getElementById('gameOverModal').classList.remove('flex');
+        document.getElementById('hudLayer').classList.remove('hidden');
+      }
+
+      function startSpectate() {
+        sound.init();
+        world.state = 'spectating';
+        document.getElementById('startMenu').classList.add('hidden');
+        document.getElementById('hudLayer').classList.remove('hidden');
+      }
+
+      function triggerGameOver() {
+        world.state = 'gameover';
+        const p = world.player;
+        const aliveSecs = Math.max(1, Math.floor((performance.now() - p.spawnTime) / 1000));
+        const mins = Math.floor(aliveSecs / 60);
+        const secs = aliveSecs % 60;
+
+        document.getElementById('eatenByText').innerHTML =
+          `Absorbed by <span class="font-bold text-slate-800">${escapeHtml(world.lastEatenBy)}</span>`;
+        document.getElementById('statHighMass').textContent = Math.floor(p.highestMass).toLocaleString();
+        document.getElementById('statCellsEaten').textContent = p.cellsEaten;
+        document.getElementById('statTopRank').textContent = `#${p.bestRank}`;
+        document.getElementById('statTimeAlive').textContent = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+
+        document.getElementById('hudLayer').classList.add('hidden');
+        const modal = document.getElementById('gameOverModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function updateWorld(dt) {
+        // 1. Rebuild Pellet Spatial Hash Grid
+        pelletGrid.clear();
+        for (let i = 0; i < world.pellets.length; i++) {
+          const p = world.pellets[i];
+          pelletGrid.insert(p, p.x, p.y);
+        }
+
+        // 2. Update Ejected Mass ('W' pellets) & Virus Feeding
+        for (let i = 0; i < world.ejectedMasses.length; i++) {
+          const em = world.ejectedMasses[i];
+          if (em.eaten) continue;
+          em.x += em.vx * dt;
+          em.y += em.vy * dt;
+          em.vx *= Math.pow(0.03, dt);
+          em.vy *= Math.pow(0.03, dt);
+
+          // Bounce off arena edges
+          if (em.x < em.radius) { em.x = em.radius; em.vx *= -0.5; }
+          if (em.x > MAP_SIZE - em.radius) { em.x = MAP_SIZE - em.radius; em.vx *= -0.5; }
+          if (em.y < em.radius) { em.y = em.radius; em.vy *= -0.5; }
+          if (em.y > MAP_SIZE - em.radius) { em.y = MAP_SIZE - em.radius; em.vy *= -0.5; }
+
+          // Feeding a Green Virus 7 times shoots a new virus forward!
+          for (let vIdx = 0; vIdx < world.viruses.length; vIdx++) {
+            const v = world.viruses[vIdx];
+            if (dist(em.x, em.y, v.x, v.y) < v.radius + em.radius) {
+              em.eaten = true;
+              v.feeds += 1;
+              v.radius = massToRadius(100 + v.feeds * 14);
+              if (v.feeds >= 7) {
+                v.feeds = 0;
+                v.radius = massToRadius(100);
+                const shootAng = Math.hypot(em.vx, em.vy) > 5 ? Math.atan2(em.vy, em.vx) : randRange(0, Math.PI * 2);
+                spawnVirus(
+                  v.x + Math.cos(shootAng) * 30,
+                  v.y + Math.sin(shootAng) * 30,
+                  Math.cos(shootAng) * 580,
+                  Math.sin(shootAng) * 580
+                );
+              }
+              break;
+            }
+          }
+        }
+
+        // 3. Update Viruses
+        for (let i = 0; i < world.viruses.length; i++) {
+          const v = world.viruses[i];
+          v.x += v.vx * dt;
+          v.y += v.vy * dt;
+          v.vx *= Math.pow(0.04, dt);
+          v.vy *= Math.pow(0.04, dt);
+          v.x = Math.max(v.radius, Math.min(MAP_SIZE - v.radius, v.x));
+          v.y = Math.max(v.radius, Math.min(MAP_SIZE - v.radius, v.y));
+        }
+
+        // 4. Update Owners & Move Cells
+        for (let i = 0; i < world.owners.length; i++) {
+          const owner = world.owners[i];
+          if (!owner.isPlayer) owner.updateAI(dt, world);
+
+          for (let j = 0; j < owner.cells.length; j++) {
+            const c = owner.cells[j];
+            if (!c.alive) continue;
+
+            if (c.mergeTimer > 0) c.mergeTimer -= dt;
+
+            // Gentle passive mass decay on large cells (> 150 mass)
+            if (c.mass > 150) {
+              c.mass -= c.mass * 0.0018 * dt;
+              c.radius = massToRadius(c.mass);
+            }
+
+            // Larger cells move slightly slower (authentic Agar.io curve)
+            const speed = Math.max(68, 285 * Math.pow(c.mass / 24, -0.22));
+            const dx = owner.targetX - c.x;
+            const dy = owner.targetY - c.y;
+            const d = Math.hypot(dx, dy);
+            if (d > 2) {
+              const throttle = Math.min(1, d / (c.radius * 0.8 + 16));
+              c.x += (dx / d) * speed * throttle * dt;
+              c.y += (dy / d) * speed * throttle * dt;
+            }
+
+            // Apply split / explosion launch impulse
+            c.x += c.boostVx * dt;
+            c.y += c.boostVy * dt;
+            c.boostVx *= Math.pow(0.025, dt);
+            c.boostVy *= Math.pow(0.025, dt);
+
+            // Clamp inside 6000x6000 map walls
+            c.x = Math.max(c.radius, Math.min(MAP_SIZE - c.radius, c.x));
+            c.y = Math.max(c.radius, Math.min(MAP_SIZE - c.radius, c.y));
+          }
+
+          // Same-owner sibling cell collision (push apart while mergeTimer > 0, merge when <= 0)
+          for (let a = 0; a < owner.cells.length; a++) {
+            const ca = owner.cells[a];
+            if (!ca.alive) continue;
+            for (let b = a + 1; b < owner.cells.length; b++) {
+              const cb = owner.cells[b];
+              if (!cb.alive) continue;
+              const d = dist(ca.x, ca.y, cb.x, cb.y);
+              const minD = ca.radius + cb.radius;
+
+              if (ca.mergeTimer <= 0 && cb.mergeTimer <= 0) {
+                // Recombine when overlapping sufficiently
+                if (d < Math.max(ca.radius, cb.radius) * 0.72) {
+                  ca.mass += cb.mass;
+                  ca.radius = massToRadius(ca.mass);
+                  cb.alive = false;
+                }
+              } else if (d < minD && d > 0.01) {
+                // Soft elastic separation so split pieces cluster tightly without overlapping
+                const overlap = (minD - d) * 0.45;
+                const nx = (ca.x - cb.x) / d;
+                const ny = (ca.y - cb.y) / d;
+                ca.x += nx * overlap;
+                ca.y += ny * overlap;
+                cb.x -= nx * overlap;
+                cb.y -= ny * overlap;
+              }
+            }
+          }
+        }
+
+        // 5. Eat Pellets, Ejected Mass & Viruses
+        const allCells = [];
+        for (let i = 0; i < world.owners.length; i++) {
+          const o = world.owners[i];
+          for (let j = 0; j < o.cells.length; j++) {
+            if (o.cells[j].alive) allCells.push(o.cells[j]);
+          }
+        }
+
+        for (let i = 0; i < allCells.length; i++) {
+          const c = allCells[i];
+          if (!c.alive) continue;
+
+          // Eat food pellets
+          const nearby = pelletGrid.queryRadius(c.x, c.y, c.radius + 14, queryScratch);
+          for (let k = 0; k < nearby.length; k++) {
+            const p = nearby[k];
+            if (p.eaten) continue;
+            if (dist(c.x, c.y, p.x, p.y) < c.radius - p.radius * 0.25) {
+              p.eaten = true;
+              c.mass += p.mass;
+              c.radius = massToRadius(c.mass);
+              if (c.owner.isPlayer) sound.playPop(false);
+            }
+          }
+
+          // Eat ejected mass
+          for (let k = 0; k < world.ejectedMasses.length; k++) {
+            const em = world.ejectedMasses[k];
+            if (em.eaten) continue;
+            if (c.mass > em.mass * 1.15 && dist(c.x, c.y, em.x, em.y) < c.radius - em.radius * 0.3) {
+              em.eaten = true;
+              c.mass += em.mass;
+              c.radius = massToRadius(c.mass);
+              if (c.owner.isPlayer) sound.playPop(false);
+            }
+          }
+
+          // Collide with Green Viruses (if cell mass >= 122)
+          if (c.mass >= 122) {
+            for (let vIdx = world.viruses.length - 1; vIdx >= 0; vIdx--) {
+              const v = world.viruses[vIdx];
+              if (dist(c.x, c.y, v.x, v.y) < c.radius - v.radius * 0.35) {
+                world.viruses.splice(vIdx, 1);
+                c.owner.explodeOnVirus(c);
+                break;
+              }
+            }
+          }
+        }
+
+        // 6. Cell-vs-Cell Absorption (Authentic Agar.io: requires >= 1.18x mass & deep center overlap)
+        allCells.sort((a, b) => b.mass - a.mass);
+        for (let i = 0; i < allCells.length; i++) {
+          const predator = allCells[i];
+          if (!predator.alive) continue;
+
+          for (let j = i + 1; j < allCells.length; j++) {
+            const prey = allCells[j];
+            if (!prey.alive || prey.owner === predator.owner) continue;
+            if (predator.mass < prey.mass * 1.18) continue;
+
+            const d = dist(predator.x, predator.y, prey.x, prey.y);
+            if (d < predator.radius - prey.radius * 0.42) {
+              predator.mass += prey.mass;
+              predator.radius = massToRadius(predator.mass);
+              prey.alive = false;
+              predator.owner.cellsEaten += 1;
+
+              if (predator.owner.isPlayer) sound.playPop(true);
+              if (prey.owner.isPlayer) world.lastEatenBy = predator.owner.name;
+            }
+          }
+        }
+
+        // Cleanup dead cells, eaten pellets & replenish arena
+        for (let i = world.owners.length - 1; i >= 0; i--) {
+          const o = world.owners[i];
+          o.cells = o.cells.filter(c => c.alive);
+          const tot = o.getTotalMass();
+          if (tot > o.highestMass) o.highestMass = tot;
+
+          if (o.cells.length === 0) {
+            if (o.isPlayer && world.state === 'playing') {
+              triggerGameOver();
+            }
+            world.owners.splice(i, 1);
+          }
+        }
+
+        world.pellets = world.pellets.filter(p => !p.eaten);
+        world.ejectedMasses = world.ejectedMasses.filter(em => !em.eaten);
+
+        const targetPellets = lowLagMode ? Math.floor(TARGET_PELLET_COUNT * 0.7) : TARGET_PELLET_COUNT;
+        while (world.pellets.length < targetPellets) spawnPellet();
+        while (world.viruses.length < TARGET_VIRUS_COUNT) spawnVirus();
+        const botCount = world.owners.filter(o => !o.isPlayer).length;
+        if (botCount < TARGET_BOT_COUNT) world.owners.push(createBot(randInt(24, 95)));
+      }
+
+      // =========================================================================
+      // 7. RENDERING ENGINE (GRID, PELLETS, CUSTOM SKINS, SPIKY VIRUSES & MINIMAP)
+      // =========================================================================
+      function resizeCanvas() {
+        const dpr = lowLagMode ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      function drawAgarGrid(camX, camY, zoom, viewW, viewH) {
+        ctx.fillStyle = darkTheme ? '#11161d' : '#f2fbff';
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        ctx.save();
+        ctx.translate(viewW / 2, viewH / 2);
+        ctx.scale(zoom, zoom);
+        ctx.translate(-camX, -camY);
+
+        const step = lowLagMode ? 100 : 50;
+        const halfW = (viewW / zoom) * 0.54;
+        const halfH = (viewH / zoom) * 0.54;
+        const startX = Math.max(0, Math.floor((camX - halfW) / step) * step);
+        const endX = Math.min(MAP_SIZE, Math.ceil((camX + halfW) / step) * step);
+        const startY = Math.max(0, Math.floor((camY - halfH) / step) * step);
+        const endY = Math.min(MAP_SIZE, Math.ceil((camY + halfH) / step) * step);
+
+        ctx.strokeStyle = darkTheme ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.08)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let x = startX; x <= endX; x += step) {
+          ctx.moveTo(x, startY);
+          ctx.lineTo(x, endY);
+        }
+        for (let y = startY; y <= endY; y += step) {
+          ctx.moveTo(startX, y);
+          ctx.lineTo(endX, y);
+        }
+        ctx.stroke();
+
+        // Arena Map Border
+        ctx.strokeStyle = darkTheme ? 'rgba(255, 255, 255, 0.35)' : 'rgba(15, 23, 42, 0.35)';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(0, 0, MAP_SIZE, MAP_SIZE);
+      }
+
+      function drawPelletsAndEjected(camX, camY, zoom, viewW, viewH) {
+        const halfW = (viewW / zoom) * 0.54;
+        const halfH = (viewH / zoom) * 0.54;
+
+        for (let i = 0; i < world.pellets.length; i++) {
+          const p = world.pellets[i];
+          if (Math.abs(p.x - camX) > halfW || Math.abs(p.y - camY) > halfH) continue;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          if (lowLagMode) {
+            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          } else {
+            // Classic Agar.io octagonal/rounded pellet look
+            const sides = 7;
+            for (let s = 0; s < sides; s++) {
+              const ang = (Math.PI * 2 * s) / sides;
+              const px = p.x + Math.cos(ang) * p.radius;
+              const py = p.y + Math.sin(ang) * p.radius;
+              if (s === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+          }
+          ctx.fill();
+        }
+
+        for (let i = 0; i < world.ejectedMasses.length; i++) {
+          const em = world.ejectedMasses[i];
+          if (Math.abs(em.x - camX) > halfW || Math.abs(em.y - camY) > halfH) continue;
+          ctx.fillStyle = em.fill;
+          ctx.beginPath();
+          ctx.arc(em.x, em.y, em.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = em.stroke;
+          ctx.stroke();
+        }
+      }
+
+      function drawCellSkinArt(ctx, cell) {
+        const r = cell.radius;
+        const skin = cell.owner.skin;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Base fill
+        ctx.fillStyle = cell.owner.fillColor;
+        ctx.fillRect(-r, -r, r * 2, r * 2);
+
+        if (!lowLagMode && skin && skin.type !== 'solid') {
+          switch (skin.type) {
+            case 'earth':
+              ctx.fillStyle = '#22c55e';
+              ctx.beginPath();
+              ctx.arc(-r * 0.3, -r * 0.25, r * 0.42, 0, Math.PI * 2);
+              ctx.arc(r * 0.35, r * 0.15, r * 0.36, 0, Math.PI * 2);
+              ctx.arc(-r * 0.15, r * 0.48, r * 0.28, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+            case 'poke':
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(-r, 0, r * 2, r);
+              ctx.fillStyle = '#1e293b';
+              ctx.fillRect(-r, -r * 0.11, r * 2, r * 0.22);
+              ctx.beginPath();
+              ctx.arc(0, 0, r * 0.3, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(0, 0, r * 0.17, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+            case 'doge':
+              ctx.fillStyle = '#fef08a';
+              ctx.beginPath();
+              ctx.arc(0, r * 0.15, r * 0.65, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#1e293b';
+              ctx.beginPath();
+              ctx.arc(-r * 0.28, -r * 0.18, r * 0.1, 0, Math.PI * 2);
+              ctx.arc(r * 0.28, -r * 0.18, r * 0.1, 0, Math.PI * 2);
+              ctx.ellipse(0, r * 0.08, r * 0.14, r * 0.09, 0, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+            case 'moon':
+              ctx.fillStyle = '#64748b';
+              ctx.beginPath();
+              ctx.arc(-r * 0.35, -r * 0.2, r * 0.22, 0, Math.PI * 2);
+              ctx.arc(r * 0.28, r * 0.3, r * 0.26, 0, Math.PI * 2);
+              ctx.arc(r * 0.22, -r * 0.38, r * 0.14, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+            case 'mars':
+              ctx.fillStyle = '#991b1b';
+              ctx.beginPath();
+              ctx.ellipse(0, -r * 0.25, r * 0.75, r * 0.16, 0.2, 0, Math.PI * 2);
+              ctx.ellipse(0, r * 0.3, r * 0.65, r * 0.14, -0.15, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+            case 'yinyang':
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(0, -r * 0.5, r * 0.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#1e293b';
+              ctx.beginPath();
+              ctx.arc(0, r * 0.5, r * 0.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#1e293b';
+              ctx.beginPath();
+              ctx.arc(0, -r * 0.5, r * 0.14, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(0, r * 0.5, r * 0.14, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+            case 'nuclear':
+              ctx.fillStyle = '#18181b';
+              for (let k = 0; k < 3; k++) {
+                const a0 = (Math.PI * 2 * k) / 3 - Math.PI / 6;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.arc(0, 0, r * 0.78, a0, a0 + Math.PI / 3);
+                ctx.closePath();
+                ctx.fill();
+              }
+              ctx.fillStyle = '#facc15';
+              ctx.beginPath();
+              ctx.arc(0, 0, r * 0.24, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#18181b';
+              ctx.beginPath();
+              ctx.arc(0, 0, r * 0.14, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+            case 'melon':
+              ctx.fillStyle = '#f43f5e';
+              ctx.beginPath();
+              ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#18181b';
+              for (let k = 0; k < 6; k++) {
+                const a = (Math.PI * 2 * k) / 6;
+                ctx.beginPath();
+                ctx.arc(Math.cos(a) * r * 0.44, Math.sin(a) * r * 0.44, r * 0.06, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              break;
+            case 'target':
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(0, 0, r * 0.66, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#ef4444';
+              ctx.beginPath();
+              ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+            case 'usa':
+              for (let s = -4; s <= 4; s++) {
+                ctx.fillStyle = s % 2 === 0 ? '#ef4444' : '#ffffff';
+                ctx.fillRect(-r, (s / 4.5) * r, r * 2, r * 0.24);
+              }
+              ctx.fillStyle = '#1d4ed8';
+              ctx.fillRect(-r, -r, r * 1.1, r * 1.05);
+              break;
+            case 'france':
+              ctx.fillStyle = '#2563eb'; ctx.fillRect(-r, -r, (r * 2) / 3, r * 2);
+              ctx.fillStyle = '#ffffff'; ctx.fillRect(-r / 3, -r, (r * 2) / 3, r * 2);
+              ctx.fillStyle = '#ef4444'; ctx.fillRect(r / 3, -r, (r * 2) / 3, r * 2);
+              break;
+            case 'germany':
+              ctx.fillStyle = '#111827'; ctx.fillRect(-r, -r, r * 2, (r * 2) / 3);
+              ctx.fillStyle = '#dc2626'; ctx.fillRect(-r, -r / 3, r * 2, (r * 2) / 3);
+              ctx.fillStyle = '#facc15'; ctx.fillRect(-r, r / 3, r * 2, (r * 2) / 3);
+              break;
+            case '8ball':
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#18181b';
+              ctx.font = `bold ${Math.max(10, Math.floor(r * 0.48))}px Ubuntu, sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('8', 0, 1);
+              break;
+            case 'sun':
+              ctx.fillStyle = '#facc15';
+              ctx.beginPath();
+              ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+          }
+        }
+
+        ctx.restore();
+
+        // Cell Outline Ring
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(2, r - 2.5), 0, Math.PI * 2);
+        ctx.lineWidth = Math.max(4, Math.min(8, r * 0.08));
+        ctx.strokeStyle = cell.owner.strokeColor;
+        ctx.stroke();
+      }
+
+      function drawCell(cell, camX, camY, zoom, viewW, viewH) {
+        const r = cell.radius;
+        const halfW = (viewW / zoom) * 0.5 + r + 30;
+        const halfH = (viewH / zoom) * 0.5 + r + 30;
+        if (Math.abs(cell.x - camX) > halfW || Math.abs(cell.y - camY) > halfH) return;
+
+        ctx.save();
+        ctx.translate(cell.x, cell.y);
+
+        drawCellSkinArt(ctx, cell);
+
+        // Nickname & Mass Label scaled to cell radius
+        const fontSize = Math.max(12, Math.floor(r * 0.34));
+        if (fontSize * zoom >= 7) {
+          ctx.font = `700 ${fontSize}px "Ubuntu", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const textY = cell.owner.isPlayer && r > 28 ? -fontSize * 0.45 : 0;
+
+          if (!lowLagMode) {
+            ctx.lineWidth = Math.max(2.5, fontSize * 0.16);
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.78)';
+            ctx.strokeText(cell.owner.name, 0, textY);
+          }
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(cell.owner.name, 0, textY);
+
+          // Show mass number inside player cells (classic Agar.io feature)
+          if (cell.owner.isPlayer && r > 28) {
+            const massFont = Math.max(10, Math.floor(fontSize * 0.72));
+            ctx.font = `700 ${massFont}px "Ubuntu", sans-serif`;
+            const massText = Math.floor(cell.mass).toString();
+            if (!lowLagMode) {
+              ctx.lineWidth = Math.max(2, massFont * 0.16);
+              ctx.strokeText(massText, 0, textY + fontSize * 0.95);
+            }
+            ctx.fillText(massText, 0, textY + fontSize * 0.95);
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawVirus(v, camX, camY, zoom, viewW, viewH) {
+        const r = v.radius;
+        const halfW = (viewW / zoom) * 0.5 + r + 30;
+        const halfH = (viewH / zoom) * 0.5 + r + 30;
+        if (Math.abs(v.x - camX) > halfW || Math.abs(v.y - camY) > halfH) return;
+
+        const spikes = lowLagMode ? 18 : 30;
+        const innerR = r * 0.91;
+        const outerR = r * 1.05;
+
+        ctx.beginPath();
+        for (let i = 0; i < spikes * 2; i++) {
+          const ang = (Math.PI * i) / spikes;
+          const rad = i % 2 === 0 ? outerR : innerR;
+          const vx = v.x + Math.cos(ang) * rad;
+          const vy = v.y + Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+        ctx.fillStyle = '#33ff33';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#19b819';
+        ctx.stroke();
+      }
+
+      function drawSectorMinimap(sortedOwners) {
+        const w = minimapCanvas.width;
+        const h = minimapCanvas.height;
+        minimapCtx.clearRect(0, 0, w, h);
+
+        // 5x5 Agar.io Sector Grid (A1..E5)
+        const cols = 5, rows = 5;
+        const cw = w / cols, ch = h / rows;
+        minimapCtx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        minimapCtx.lineWidth = 1;
+        minimapCtx.font = 'bold 9px Ubuntu, sans-serif';
+        minimapCtx.textAlign = 'center';
+        minimapCtx.textBaseline = 'middle';
+        minimapCtx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+
+        const letters = ['A', 'B', 'C', 'D', 'E'];
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            minimapCtx.strokeRect(c * cw, r * ch, cw, ch);
+            minimapCtx.fillText(`${letters[r]}${c + 1}`, c * cw + cw / 2, r * ch + ch / 2);
+          }
+        }
+
+        // Draw #1 Leader & Player cells on minimap
+        const king = sortedOwners[0];
+        if (king) {
+          const kcom = king.getCenterOfMass();
+          minimapCtx.fillStyle = '#facc15';
+          minimapCtx.beginPath();
+          minimapCtx.arc((kcom.x / MAP_SIZE) * w, (kcom.y / MAP_SIZE) * h, 3.6, 0, Math.PI * 2);
+          minimapCtx.fill();
+        }
+
+        if (world.player && world.state === 'playing') {
+          for (let i = 0; i < world.player.cells.length; i++) {
+            const c = world.player.cells[i];
+            if (!c.alive) continue;
+            minimapCtx.fillStyle = '#38bdf8';
+            minimapCtx.beginPath();
+            minimapCtx.arc((c.x / MAP_SIZE) * w, (c.y / MAP_SIZE) * h, 3.5, 0, Math.PI * 2);
+            minimapCtx.fill();
+            minimapCtx.strokeStyle = '#ffffff';
+            minimapCtx.lineWidth = 1.2;
+            minimapCtx.stroke();
+          }
+        }
+      }
+
+      // =========================================================================
+      // 8. HUD, FPS METER & MAIN GAME LOOP
+      // =========================================================================
+      let lastHudTime = 0;
+      let fpsFrames = 0;
+      let fpsLastTime = performance.now();
+
+      function updateFps(now) {
+        fpsFrames++;
+        if (now - fpsLastTime >= 450) {
+          const fps = Math.round((fpsFrames * 1000) / (now - fpsLastTime));
+          const el = document.getElementById('hudFpsCounter');
+          if (el) {
+            el.textContent = `${fps} FPS`;
+            el.className = fps >= 50
+              ? 'font-mono text-[11px] text-emerald-300'
+              : fps >= 30
+              ? 'font-mono text-[11px] text-amber-300'
+              : 'font-mono text-[11px] text-rose-400';
+          }
+          fpsFrames = 0;
+          fpsLastTime = now;
+        }
+      }
+
+      function updateHUD(sortedOwners) {
+        const now = performance.now();
+        if (now - lastHudTime < 120) return;
+        lastHudTime = now;
+
+        if (world.player && world.state === 'playing') {
+          const totMass = Math.floor(world.player.getTotalMass());
+          document.getElementById('hudScore').textContent = totMass.toLocaleString();
+          const rank = sortedOwners.indexOf(world.player) + 1;
+          if (rank > 0 && rank < world.player.bestRank) world.player.bestRank = rank;
+        } else {
+          document.getElementById('hudScore').textContent = 'Spectating';
+        }
+
+        const lbList = document.getElementById('leaderboardList');
+        let html = '';
+        const topN = Math.min(10, sortedOwners.length);
+        for (let i = 0; i < topN; i++) {
+          const o = sortedOwners[i];
+          const isMe = o.isPlayer;
+          html += `
+            <div class="flex items-center justify-between ${isMe ? 'text-rose-400 font-bold' : 'text-white/95'}">
+              <span class="truncate max-w-[140px]">${i + 1}. ${escapeHtml(o.name)}</span>
+              <span class="text-[11px] text-white/70 ml-1">${Math.floor(o.getTotalMass())}</span>
+            </div>
+          `;
+        }
+        lbList.innerHTML = html;
+        drawSectorMinimap(sortedOwners);
+      }
+
+      let lastFrameTime = performance.now();
+      function gameLoop(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+        updateFps(now);
+
+        const viewW = window.innerWidth;
+        const viewH = window.innerHeight;
+
+        // Convert screen pointer coordinates to world target coordinates
+        if (world.state === 'playing' && world.player) {
+          world.player.targetX = world.camera.x + (input.mouseX - viewW / 2) / world.camera.zoom;
+          world.player.targetY = world.camera.y + (input.mouseY - viewH / 2) / world.camera.zoom;
+        }
+
+        updateWorld(dt);
+
+        const sortedOwners = [...world.owners].sort((a, b) => b.getTotalMass() - a.getTotalMass());
+
+        // Dynamic Camera Tracking & Bounding-Box Swarm Zoom
+        if (world.state === 'playing' && world.player && world.player.cells.length > 0) {
+          const com = world.player.getCenterOfMass();
+          world.camera.x += (com.x - world.camera.x) * Math.min(1, 9 * dt);
+          world.camera.y += (com.y - world.camera.y) * Math.min(1, 9 * dt);
+
+          // Compute bounding radius across all split cells so entire swarm stays visible
+          let maxReach = 0;
+          for (let i = 0; i < world.player.cells.length; i++) {
+            const c = world.player.cells[i];
+            const reach = dist(com.x, com.y, c.x, c.y) + c.radius;
+            if (reach > maxReach) maxReach = reach;
+          }
+          const screenFactor = Math.min(viewW, viewH) / 900;
+          const desiredZoom = Math.max(0.24, Math.min(1.05, (145 / Math.max(95, maxReach * 0.78)) * screenFactor));
+          world.camera.zoom += (desiredZoom - world.camera.zoom) * Math.min(1, 3.5 * dt);
+        } else if (sortedOwners[0]) {
+          const kingCom = sortedOwners[0].getCenterOfMass();
+          world.camera.x += (kingCom.x - world.camera.x) * Math.min(1, 3 * dt);
+          world.camera.y += (kingCom.y - world.camera.y) * Math.min(1, 3 * dt);
+          world.camera.zoom += (0.62 - world.camera.zoom) * Math.min(1, 2 * dt);
+        }
+
+        drawAgarGrid(world.camera.x, world.camera.y, world.camera.zoom, viewW, viewH);
+        drawPelletsAndEjected(world.camera.x, world.camera.y, world.camera.zoom, viewW, viewH);
+
+        // Render all cells sorted smallest-to-largest, with Viruses overlapping smaller cells & beneath giant cells
+        const renderEntities = [];
+        for (let i = 0; i < world.owners.length; i++) {
+          const o = world.owners[i];
+          for (let j = 0; j < o.cells.length; j++) {
+            if (o.cells[j].alive) renderEntities.push({ kind: 'cell', obj: o.cells[j], radius: o.cells[j].radius });
+          }
+        }
+        for (let i = 0; i < world.viruses.length; i++) {
+          renderEntities.push({ kind: 'virus', obj: world.viruses[i], radius: world.viruses[i].radius });
+        }
+
+        renderEntities.sort((a, b) => a.radius - b.radius);
+        for (let i = 0; i < renderEntities.length; i++) {
+          const item = renderEntities[i];
+          if (item.kind === 'cell') {
+            drawCell(item.obj, world.camera.x, world.camera.y, world.camera.zoom, viewW, viewH);
+          } else {
+            drawVirus(item.obj, world.camera.x, world.camera.y, world.camera.zoom, viewW, viewH);
+          }
+        }
+
+        ctx.restore(); // Exit camera transform
+
+        updateHUD(sortedOwners);
+        requestAnimationFrame(gameLoop);
+      }
+
+      // =========================================================================
+      // 9. SKIN PREVIEW GRID & INPUT EVENT LISTENERS
+      // =========================================================================
+      function setupSkinGrid() {
+        const grid = document.getElementById('skinGrid');
+        const label = document.getElementById('selectedSkinName');
+
+        AGAR_SKINS.forEach((skin, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = skin.name;
+          btn.className = `skin-btn w-12 h-12 mx-auto rounded-full overflow-hidden flex items-center justify-center cursor-pointer ${idx === 0 ? 'selected' : ''}`;
+
+          const mini = document.createElement('canvas');
+          mini.width = 48;
+          mini.height = 48;
+          const mctx = mini.getContext('2d');
+          mctx.translate(24, 24);
+          drawCellSkinArt(mctx, {
+            radius: 22,
+            owner: {
+              skin,
+              fillColor: skin.color,
+              strokeColor: skin.border
+            }
+          });
+          btn.appendChild(mini);
+
+          btn.addEventListener('click', () => {
+            selectedSkin = skin;
+            label.textContent = skin.name;
+            grid.querySelectorAll('button').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      window.addEventListener('mousemove', e => {
+        if (!input.usingTouch) {
+          input.mouseX = e.clientX;
+          input.mouseY = e.clientY;
+        }
+      });
+
+      let ejectHoldInterval = null;
+
+      window.addEventListener('keydown', e => {
+        if (document.activeElement === document.getElementById('playerNameInput')) {
+          if (e.key === 'Enter') startGame();
+          return;
+        }
+        if (e.code === 'Space' && world.state === 'playing' && world.player) {
+          e.preventDefault();
+          if (!e.repeat) world.player.split();
+        } else if (e.code === 'KeyW' && world.state === 'playing' && world.player) {
+          e.preventDefault();
+          if (!e.repeat) {
+            world.player.ejectMass(world);
+            clearInterval(ejectHoldInterval);
+            ejectHoldInterval = setInterval(() => {
+              if (world.state === 'playing' && world.player) world.player.ejectMass(world);
+            }, 95);
+          }
+        } else if (e.code === 'KeyP') {
+          toggleLowLagMode();
+        }
+      });
+
+      window.addEventListener('keyup', e => {
+        if (e.code === 'KeyW') {
+          clearInterval(ejectHoldInterval);
+          ejectHoldInterval = null;
+        }
+      });
+
+      // Touch Controls
+      canvas.addEventListener('touchstart', e => {
+        if (world.state !== 'playing') return;
+        input.usingTouch = true;
+        input.mouseX = e.touches[0].clientX;
+        input.mouseY = e.touches[0].clientY;
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', e => {
+        if (world.state !== 'playing') return;
+        input.mouseX = e.touches[0].clientX;
+        input.mouseY = e.touches[0].clientY;
+      }, { passive: true });
+
+      document.getElementById('mobileSplitBtn').addEventListener('touchstart', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (world.state === 'playing' && world.player) world.player.split();
+      }, { passive: false });
+
+      document.getElementById('mobileFeedBtn').addEventListener('touchstart', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (world.state === 'playing' && world.player) world.player.ejectMass(world);
+      }, { passive: false });
+
+      // Menu & HUD Button Bindings
+      document.getElementById('randomNameBtn').addEventListener('click', () => {
+        document.getElementById('playerNameInput').value = BOT_NAMES[randInt(0, BOT_NAMES.length - 1)];
+      });
+
+      document.getElementById('menuLowLagToggle').addEventListener('click', toggleLowLagMode);
+      document.getElementById('hudQualityToggleBtn').addEventListener('click', toggleLowLagMode);
+      document.getElementById('menuDarkThemeToggle').addEventListener('click', toggleDarkTheme);
+      document.getElementById('playBtn').addEventListener('click', startGame);
+      document.getElementById('spectateBtn').addEventListener('click', startSpectate);
+
+      document.getElementById('continueBtn').addEventListener('click', () => {
+        document.getElementById('gameOverModal').classList.add('hidden');
+        document.getElementById('gameOverModal').classList.remove('flex');
+        document.getElementById('startMenu').classList.remove('hidden');
+        world.state = 'menu';
+      });
+
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        sound.init();
+        const muted = sound.toggleMute();
+        document.getElementById('soundIconOn').classList.toggle('hidden', muted);
+        document.getElementById('soundIconOff').classList.toggle('hidden', !muted);
+      });
+
+      window.onload = function () {
+        applySettingsUI();
+        resizeCanvas();
+        setupSkinGrid();
+        initWorld();
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
