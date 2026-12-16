@@ -1,0 +1,2191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SWORDFISH.IO — Deep Sea Arena</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #031926;
+      font-family: 'Fredoka', 'Inter', sans-serif;
+    }
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+    .glass-panel {
+      background: rgba(6, 33, 52, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 2px solid rgba(56, 189, 248, 0.32);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .btn-play {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      box-shadow: 0 6px 0 #0369a1, 0 12px 24px rgba(2, 132, 199, 0.45);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-play:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .btn-play:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #0369a1, 0 6px 12px rgba(2, 132, 199, 0.45);
+    }
+    .card-option {
+      background: rgba(12, 53, 82, 0.65);
+      border: 2px solid rgba(56, 189, 248, 0.2);
+      transition: all 0.15s ease;
+    }
+    .card-option:hover {
+      background: rgba(18, 74, 112, 0.85);
+      border-color: rgba(56, 189, 248, 0.55);
+      transform: translateY(-2px);
+    }
+    .card-option.selected {
+      background: linear-gradient(180deg, rgba(14, 116, 144, 0.9) 0%, rgba(8, 72, 102, 0.95) 100%);
+      border-color: #fbbf24;
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.4);
+    }
+    @keyframes floatTitle {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50% { transform: translateY(-6px) rotate(1deg); }
+    }
+    .title-float {
+      animation: floatTitle 3.6s ease-in-out infinite;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(3, 25, 38, 0.4);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.4);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Main Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Top-Left Persistent Control Bar: Sound Toggle + Quality / Low-Lag Toggle + Live FPS -->
+  <div class="fixed top-3 left-3 z-40 flex items-center gap-2">
+    <button id="soundToggleBtn" title="Toggle Sound"
+      class="glass-panel rounded-full w-10 h-10 flex items-center justify-center text-sky-200 hover:text-white hover:scale-105 active:scale-95 transition cursor-pointer">
+      <svg id="soundIconOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+      </svg>
+      <svg id="soundIconOff" class="w-5 h-5 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+      </svg>
+    </button>
+
+    <button id="hudQualityToggleBtn" title="Toggle Low-Lag Performance Mode (Shortcut: P)"
+      class="glass-panel rounded-full h-10 px-3.5 flex items-center gap-2 text-xs font-extrabold tracking-wide text-sky-100 hover:border-amber-400/70 hover:scale-105 active:scale-95 transition cursor-pointer">
+      <span id="hudQualityIcon">✨</span>
+      <span id="hudQualityLabel">HIGH</span>
+      <span class="h-3.5 w-[1px] bg-sky-400/30"></span>
+      <span id="hudFpsCounter" class="font-mono text-[11px] text-emerald-300">60 FPS</span>
+    </button>
+  </div>
+
+  <!-- ==================== IN-GAME HUD ==================== -->
+  <div id="hudLayer" class="fixed inset-0 pointer-events-none z-20 hidden">
+    
+    <!-- Top-Left Player Stats Badge -->
+    <div class="absolute top-16 left-3 glass-panel rounded-2xl px-4 py-2 flex items-center gap-4 text-white">
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-sky-300 font-semibold">Score</div>
+        <div id="hudScore" class="text-lg sm:text-xl font-bold text-amber-300 leading-tight">0</div>
+      </div>
+      <div class="h-7 w-[1px] bg-sky-500/30"></div>
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-sky-300 font-semibold">Kills</div>
+        <div id="hudKills" class="text-lg sm:text-xl font-bold text-white leading-tight">0</div>
+      </div>
+      <div class="h-7 w-[1px] bg-sky-500/30"></div>
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-sky-300 font-semibold">Blade</div>
+        <div id="hudWeaponTier" class="text-xs sm:text-sm font-bold text-emerald-300 leading-tight">Tier I</div>
+      </div>
+    </div>
+
+    <!-- Top-Center Kill Streak & Color Chain Banner -->
+    <div id="hudChainContainer" class="absolute top-3 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 transition-all duration-200">
+      <div id="hudStreakBadge" class="hidden glass-panel rounded-full px-4 py-1 text-sm font-bold text-amber-300 border-amber-400/50 shadow-lg">
+        🔥 <span id="hudStreakText">2x STREAK</span>
+      </div>
+      <div id="hudColorChainBadge" class="hidden glass-panel rounded-full px-3.5 py-0.5 text-xs font-bold text-white flex items-center gap-1.5">
+        <span id="hudChainDot" class="w-2.5 h-2.5 rounded-full inline-block"></span>
+        <span id="hudColorChainText">COLOR CHAIN x2 (+250)</span>
+      </div>
+    </div>
+
+    <!-- Top-Right Leaderboard -->
+    <div class="absolute top-3 right-3 glass-panel rounded-2xl p-3 w-44 sm:w-56 text-white">
+      <div class="flex items-center justify-between border-b border-sky-400/25 pb-1.5 mb-1.5">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-sky-300">🏆 Leaderboard</span>
+        <span id="hudAliveCount" class="text-[11px] text-sky-200/80 font-semibold">27 Alive</span>
+      </div>
+      <div id="leaderboardList" class="space-y-1 text-xs">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Bottom-Center Boost Bar -->
+    <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 w-60 sm:w-80">
+      <div class="w-full glass-panel rounded-full p-1.5 shadow-xl">
+        <div class="relative w-full h-4 bg-slate-900/80 rounded-full overflow-hidden">
+          <div id="hudBoostFill" class="h-full rounded-full transition-all duration-75"
+               style="width: 100%; background: linear-gradient(90deg, #0ea5e9, #38bdf8, #fde047);"></div>
+          <div class="absolute inset-0 flex items-center justify-center text-[10px] font-extrabold tracking-widest text-white drop-shadow">
+            ⚡ BOOST [CLICK / SPACE]
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom-Left Mobile Touch Boost Button -->
+    <button id="mobileBoostBtn"
+      class="pointer-events-auto md:hidden fixed bottom-5 left-5 w-20 h-20 rounded-full glass-panel border-2 border-amber-400/70 flex flex-col items-center justify-center text-amber-300 font-extrabold shadow-2xl active:scale-90 transition">
+      <span class="text-2xl leading-none">⚡</span>
+      <span class="text-[11px] mt-1 tracking-wider">BOOST</span>
+    </button>
+
+    <!-- Bottom-Right Minimap Container -->
+    <div class="fixed bottom-4 right-4 glass-panel rounded-full p-1.5 shadow-2xl">
+      <canvas id="minimapCanvas" width="130" height="130" class="rounded-full block w-24 h-24 sm:w-32 sm:h-32"></canvas>
+    </div>
+  </div>
+
+  <!-- ==================== START MENU OVERLAY ==================== -->
+  <div id="startMenu" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5 bg-slate-950/35 backdrop-blur-[2px]">
+    <div class="glass-panel rounded-3xl w-full max-w-2xl p-5 sm:p-7 text-white max-h-[94vh] overflow-y-auto">
+      
+      <!-- Title Header -->
+      <div class="text-center mb-4">
+        <div class="inline-block title-float">
+          <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-white via-sky-200 to-cyan-400 drop-shadow-[0_5px_15px_rgba(14,165,233,0.6)]">
+            SWORDFISH<span class="text-amber-400">.IO</span>
+          </h1>
+        </div>
+        <p class="text-sky-200/90 text-xs sm:text-sm font-medium mt-1">
+          Impale rivals on your blade • Collect matching ring chains • Rule the abyss!
+        </p>
+      </div>
+
+      <!-- Nickname Input -->
+      <div class="mb-4">
+        <label for="playerNameInput" class="block text-xs font-bold uppercase tracking-wider text-sky-300 mb-1.5">
+          Hunter Nickname
+        </label>
+        <div class="flex gap-2">
+          <input id="playerNameInput" type="text" maxlength="16" placeholder="Enter your name..."
+            class="flex-1 bg-slate-900/80 border-2 border-sky-400/40 focus:border-amber-400 rounded-2xl px-4 py-2 text-white font-bold text-base outline-none transition" />
+          <button id="randomNameBtn" type="button" title="Random Name"
+            class="card-option rounded-2xl px-3.5 py-2 text-sky-200 hover:text-amber-300 font-bold text-sm cursor-pointer">
+            🎲
+          </button>
+        </div>
+      </div>
+
+      <!-- Species / Skin Selector -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Select Predator Species</span>
+          <span id="selectedSkinLabel" class="text-xs font-bold text-amber-300">Classic Swordfish</span>
+        </div>
+        <div id="skinGrid" class="grid grid-cols-4 sm:grid-cols-7 gap-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Weapon / Blade Selector -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Select Nose Weapon</span>
+          <span id="selectedWeaponLabel" class="text-xs font-bold text-amber-300">Classic Bill</span>
+        </div>
+        <div id="weaponGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Toggleable Low-Lag Performance Mode Card -->
+      <div class="mb-5">
+        <button id="menuLowLagToggle" type="button"
+          class="w-full card-option rounded-2xl px-4 py-2.5 flex items-center justify-between text-left cursor-pointer">
+          <div class="flex items-center gap-3">
+            <span id="menuLowLagIcon" class="text-2xl">⚡</span>
+            <div>
+              <div class="text-sm font-extrabold text-white flex items-center gap-2">
+                <span>Low-Lag Performance Mode</span>
+                <span id="menuLowLagBadge" class="text-[10px] uppercase px-2 py-0.5 rounded-full bg-slate-800 text-sky-300 border border-sky-400/30">
+                  OFF
+                </span>
+              </div>
+              <div id="menuLowLagDesc" class="text-[11px] text-sky-200/80">
+                High Quality graphics active (caustics, glow halos & full particle trails)
+              </div>
+            </div>
+          </div>
+          <!-- Pill Switch -->
+          <div id="menuLowLagSwitchTrack" class="w-12 h-6 rounded-full bg-slate-800 border border-sky-400/40 p-0.5 transition-colors shrink-0">
+            <div id="menuLowLagSwitchKnob" class="w-4.5 h-4.5 w-[18px] h-[18px] rounded-full bg-sky-300 transition-transform duration-200 translate-x-0"></div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Play Button -->
+      <div class="flex flex-col sm:flex-row items-center gap-4">
+        <button id="playBtn" class="btn-play w-full sm:flex-1 py-3.5 px-8 rounded-2xl text-white font-extrabold text-xl tracking-wide uppercase cursor-pointer">
+          ⚔️ Dive In & Hunt
+        </button>
+      </div>
+
+      <!-- Controls Guide -->
+      <div class="mt-4 pt-3 border-t border-sky-400/20 flex flex-wrap justify-center gap-x-5 gap-y-1 text-[11px] sm:text-xs text-sky-200/80 font-medium">
+        <span>🖱️ <b>Move Mouse / Touch:</b> Steer</span>
+        <span>⚡ <b>Left Click / Space:</b> Boost</span>
+        <span>🎯 <b>Tip Hit:</b> Skewer Enemies</span>
+        <span>⌨️ <b>[P] Key:</b> Toggle Low-Lag</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME OVER MODAL ==================== -->
+  <div id="gameOverModal" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl w-full max-w-md p-6 text-center text-white border-rose-400/40 shadow-2xl">
+      <div class="text-4xl mb-1">💀</div>
+      <h2 class="text-3xl font-extrabold text-rose-400 tracking-tight">SKEWERED!</h2>
+      <p id="killedByText" class="text-sm text-sky-200 mt-1 mb-5">Eliminated by <span class="font-bold text-white">AbyssalKing</span></p>
+
+      <div class="grid grid-cols-2 gap-3 mb-6 text-left">
+        <div class="bg-slate-900/75 rounded-2xl p-3 border border-sky-400/20">
+          <div class="text-[11px] uppercase tracking-wider text-sky-300 font-semibold">Final Score</div>
+          <div id="statFinalScore" class="text-2xl font-extrabold text-amber-300">0</div>
+        </div>
+        <div class="bg-slate-900/75 rounded-2xl p-3 border border-sky-400/20">
+          <div class="text-[11px] uppercase tracking-wider text-sky-300 font-semibold">Total Kills</div>
+          <div id="statTotalKills" class="text-2xl font-extrabold text-white">0</div>
+        </div>
+        <div class="bg-slate-900/75 rounded-2xl p-3 border border-sky-400/20">
+          <div class="text-[11px] uppercase tracking-wider text-sky-300 font-semibold">Max Blade Length</div>
+          <div id="statMaxBlade" class="text-xl font-extrabold text-cyan-300">120 cm</div>
+        </div>
+        <div class="bg-slate-900/75 rounded-2xl p-3 border border-sky-400/20">
+          <div class="text-[11px] uppercase tracking-wider text-sky-300 font-semibold">Best Streak</div>
+          <div id="statBestStreak" class="text-xl font-extrabold text-emerald-300">0</div>
+        </div>
+      </div>
+
+      <div class="flex gap-3">
+        <button id="changeLoadoutBtn" class="card-option flex-1 py-3 px-4 rounded-2xl font-bold text-sm text-sky-200 hover:text-white cursor-pointer">
+          🎨 Loadout
+        </button>
+        <button id="playAgainBtn" class="btn-play flex-[2] py-3 px-6 rounded-2xl font-extrabold text-lg text-white uppercase tracking-wide cursor-pointer">
+          🔄 Play Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME ENGINE SCRIPT ==================== -->
+  <script>
+    /**
+     * SWORDFISH.IO / STABFISH.IO 1:1 RECREATION
+     * Features:
+     * - Toggleable Low-Lag Performance Mode (DPR cap, cached glow sprites, spatial hash grid, particle throttling)
+     * - Skewering physics with up to 10 stacked miniature victims impaled along your nose blade
+     * - 7 Sea Predator Species + 5 Nose Weapons + 5 Weapon Evolution Tiers
+     * - Same-Color Ring Chain Combo System + Procedural Web Audio Sound Effects
+     */
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. PERFORMANCE / LOW-LAG MODE CONTROLLER
+      // =========================================================================
+      const STORAGE_KEY_LOW_LAG = 'swordfish_io_low_lag_mode';
+      let lowLagMode = false;
+      try {
+        lowLagMode = localStorage.getItem(STORAGE_KEY_LOW_LAG) === 'true';
+      } catch (e) {}
+
+      function applyPerformanceUI() {
+        const menuToggle = document.getElementById('menuLowLagToggle');
+        const menuBadge = document.getElementById('menuLowLagBadge');
+        const menuDesc = document.getElementById('menuLowLagDesc');
+        const switchTrack = document.getElementById('menuLowLagSwitchTrack');
+        const switchKnob = document.getElementById('menuLowLagSwitchKnob');
+
+        const hudBtn = document.getElementById('hudQualityToggleBtn');
+        const hudIcon = document.getElementById('hudQualityIcon');
+        const hudLabel = document.getElementById('hudQualityLabel');
+
+        if (lowLagMode) {
+          menuToggle.classList.add('selected');
+          menuBadge.textContent = 'ON (FAST)';
+          menuBadge.className = 'text-[10px] uppercase px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/50 font-extrabold';
+          menuDesc.textContent = 'Low-Lag active: 1x DPR, fast vector ocean & reduced particle load for 60+ FPS';
+          switchTrack.classList.remove('bg-slate-800');
+          switchTrack.classList.add('bg-amber-400');
+          switchKnob.style.transform = 'translateX(22px)';
+          switchKnob.classList.remove('bg-sky-300');
+          switchKnob.classList.add('bg-slate-950');
+
+          hudBtn.style.borderColor = 'rgba(251, 191, 36, 0.7)';
+          hudIcon.textContent = '⚡';
+          hudLabel.textContent = 'LOW-LAG: ON';
+          hudLabel.className = 'text-amber-300';
+        } else {
+          menuToggle.classList.remove('selected');
+          menuBadge.textContent = 'OFF';
+          menuBadge.className = 'text-[10px] uppercase px-2 py-0.5 rounded-full bg-slate-800 text-sky-300 border border-sky-400/30';
+          menuDesc.textContent = 'High Quality graphics active (caustics, glow halos & full particle trails)';
+          switchTrack.classList.add('bg-slate-800');
+          switchTrack.classList.remove('bg-amber-400');
+          switchKnob.style.transform = 'translateX(0px)';
+          switchKnob.classList.add('bg-sky-300');
+          switchKnob.classList.remove('bg-slate-950');
+
+          hudBtn.style.borderColor = 'rgba(56, 189, 248, 0.32)';
+          hudIcon.textContent = '✨';
+          hudLabel.textContent = 'QUALITY: HIGH';
+          hudLabel.className = 'text-sky-200';
+        }
+      }
+
+      function toggleLowLagMode() {
+        lowLagMode = !lowLagMode;
+        try {
+          localStorage.setItem(STORAGE_KEY_LOW_LAG, String(lowLagMode));
+        } catch (e) {}
+        applyPerformanceUI();
+        resizeCanvas();
+        if (world.state === 'playing' && world.player) {
+          spawnFloatingText(
+            world.player.x,
+            world.player.y - world.player.radius - 30,
+            lowLagMode ? 'LOW-LAG MODE: ON ⚡' : 'HIGH QUALITY MODE ✨',
+            lowLagMode ? '#fde047' : '#38bdf8',
+            18
+          );
+        }
+      }
+
+      // =========================================================================
+      // 2. WEB AUDIO API PROCEDURAL SOUND SYNTHESIZER
+      // =========================================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.lastClashTime = 0;
+          this.lastBoostTime = 0;
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+
+        playEat(pitchMultiplier = 1) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            const baseFreq = 420 * pitchMultiplier;
+            osc.frequency.setValueAtTime(baseFreq, now);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.65, now + 0.08);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.09);
+          } catch (e) {}
+        }
+
+        playBoost() {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          if (now - this.lastBoostTime < 0.25) return;
+          this.lastBoostTime = now;
+          try {
+            const bufferSize = Math.floor(this.ctx.sampleRate * 0.2);
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+            }
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(280, now);
+            filter.frequency.exponentialRampToValueAtTime(850, now + 0.18);
+            filter.Q.value = 1.8;
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            noise.start(now);
+          } catch (e) {}
+        }
+
+        playClash() {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          if (now - this.lastClashTime < 0.12) return;
+          this.lastClashTime = now;
+          try {
+            const freqs = [920, 1480, 2190];
+            freqs.forEach((f, idx) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = idx === 0 ? 'triangle' : 'sine';
+              osc.frequency.setValueAtTime(f + Math.random() * 90, now);
+              osc.frequency.exponentialRampToValueAtTime(f * 0.65, now + 0.18);
+              gain.gain.setValueAtTime(0.11 / (idx + 1), now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.19);
+            });
+          } catch (e) {}
+        }
+
+        playSkewerKill(streak = 1) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc1 = this.ctx.createOscillator();
+            const gain1 = this.ctx.createGain();
+            osc1.type = 'sawtooth';
+            osc1.frequency.setValueAtTime(180, now);
+            osc1.frequency.exponentialRampToValueAtTime(65, now + 0.12);
+            gain1.gain.setValueAtTime(0.18, now);
+            gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+            osc1.connect(gain1);
+            gain1.connect(this.ctx.destination);
+            osc1.start(now);
+            osc1.stop(now + 0.13);
+
+            const pitchBoost = Math.min(streak * 35, 350);
+            const notes = [523.25 + pitchBoost, 659.25 + pitchBoost, 783.99 + pitchBoost];
+            notes.forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, now + i * 0.045);
+              gain.gain.setValueAtTime(0.12, now + i * 0.045);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.22);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + i * 0.045);
+              osc.stop(now + i * 0.045 + 0.23);
+            });
+          } catch (e) {}
+        }
+
+        playTierUp() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const chord = [523.25, 659.25, 783.99, 1046.5];
+            chord.forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now + i * 0.06);
+              gain.gain.setValueAtTime(0.14, now + i * 0.06);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.38);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + i * 0.06);
+              osc.stop(now + i * 0.06 + 0.4);
+            });
+          } catch (e) {}
+        }
+
+        playDeath() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.exponentialRampToValueAtTime(48, now + 0.55);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.56);
+          } catch (e) {}
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      // =========================================================================
+      // 3. GAME CONFIGURATION, SKINS, WEAPONS & SPATIAL HASH GRID
+      // =========================================================================
+      const ARENA_RADIUS = 2100; // 4200x4200 Circular Ocean Arena
+      const TARGET_BOT_COUNT = 26;
+      const TARGET_FOOD_COUNT = 360;
+
+      const RING_COLORS = [
+        { id: 'cyan',    name: 'Cyan',    hex: '#06b6d4' },
+        { id: 'coral',   name: 'Coral',   hex: '#f43f5e' },
+        { id: 'gold',    name: 'Gold',    hex: '#f59e0b' },
+        { id: 'emerald', name: 'Emerald', hex: '#10b981' },
+        { id: 'violet',  name: 'Violet',  hex: '#a855f7' }
+      ];
+
+      const FISH_SKINS = [
+        { id: 'swordfish', name: 'Classic Swordfish', emoji: '🗡️', primary: '#0284c7', secondary: '#38bdf8', belly: '#e0f2fe', fin: '#0369a1', shape: 'streamlined' },
+        { id: 'greatwhite', name: 'Great White Shark', emoji: '🦈', primary: '#475569', secondary: '#64748b', belly: '#f8fafc', fin: '#334155', shape: 'shark' },
+        { id: 'orca', name: 'Orca Whale', emoji: '🐋', primary: '#0f172a', secondary: '#1e293b', belly: '#ffffff', fin: '#020617', shape: 'orca' },
+        { id: 'hammerhead', name: 'Hammerhead', emoji: '🔨', primary: '#854d0e', secondary: '#a16207', belly: '#fef3c7', fin: '#713f12', shape: 'hammerhead' },
+        { id: 'narwhal', name: 'Royal Narwhal', emoji: '🦄', primary: '#6366f1', secondary: '#818cf8', belly: '#eef2ff', fin: '#4338ca', shape: 'narwhal' },
+        { id: 'eel', name: 'Electric Eel', emoji: '⚡', primary: '#059669', secondary: '#10b981', belly: '#fef08a', fin: '#047857', shape: 'eel' },
+        { id: 'kraken', name: 'Crimson Kraken', emoji: '🐙', primary: '#be123c', secondary: '#e11d48', belly: '#ffe4e6', fin: '#881337', shape: 'kraken' }
+      ];
+
+      const WEAPON_TYPES = [
+        { id: 'bill', name: 'Classic Bill', emoji: '🗡️', baseColor: '#cbd5e1', edgeColor: '#f8fafc', guardColor: '#0284c7', trailColor: 'rgba(186, 230, 253, 0.35)' },
+        { id: 'trident', name: 'Golden Trident', emoji: '🔱', baseColor: '#d97706', edgeColor: '#fde047', guardColor: '#b45309', trailColor: 'rgba(253, 224, 71, 0.42)' },
+        { id: 'frost', name: 'Frost Blade', emoji: '❄️', baseColor: '#06b6d4', edgeColor: '#cffafe', guardColor: '#0e7490', trailColor: 'rgba(103, 232, 249, 0.45)' },
+        { id: 'plasma', name: 'Plasma Chainsaw', emoji: '⚙️', baseColor: '#c026d3', edgeColor: '#f5d0fe', guardColor: '#86198f', trailColor: 'rgba(232, 121, 249, 0.45)' },
+        { id: 'katana', name: 'Crimson Katana', emoji: '⚔️', baseColor: '#dc2626', edgeColor: '#fecaca', guardColor: '#fbbf24', trailColor: 'rgba(248, 113, 113, 0.42)' }
+      ];
+
+      const BOT_NAMES = [
+        'Megalodon', 'AbyssWalker', 'FinReaper', 'Poseidon', 'NemoSlayer',
+        'CoralKing', 'TidalWave', 'DeepBlue', 'Jaws99', 'SharkBait',
+        'Tsunami', 'KrakenLord', 'TritonX', 'BubblePop', 'MarlinPro',
+        'AquaBlade', 'Oceanic', 'SubZero', 'Vortex', 'Leviathan',
+        'RazorFin', 'BlueFin', 'Stingray', 'Torpedo', 'MantaRay',
+        'Neptune', 'SirenSong', 'Harpoon', 'Goliath', 'RipTide'
+      ];
+
+      // 2D Spatial Hash Grid for O(1) neighbor & orb lookup
+      class SpatialHashGrid {
+        constructor(cellSize = 260) {
+          this.cellSize = cellSize;
+          this.cells = new Map();
+        }
+        clear() {
+          this.cells.clear();
+        }
+        _key(cx, cy) {
+          return (cx & 0xffff) | ((cy & 0xffff) << 16);
+        }
+        insert(item, x, y) {
+          const cx = Math.floor(x / this.cellSize);
+          const cy = Math.floor(y / this.cellSize);
+          const k = this._key(cx, cy);
+          let bucket = this.cells.get(k);
+          if (!bucket) {
+            bucket = [];
+            this.cells.set(k, bucket);
+          }
+          bucket.push(item);
+        }
+        queryRadius(x, y, radius, outList) {
+          outList.length = 0;
+          const minCx = Math.floor((x - radius) / this.cellSize);
+          const maxCx = Math.floor((x + radius) / this.cellSize);
+          const minCy = Math.floor((y - radius) / this.cellSize);
+          const maxCy = Math.floor((y + radius) / this.cellSize);
+          for (let cx = minCx; cx <= maxCx; cx++) {
+            for (let cy = minCy; cy <= maxCy; cy++) {
+              const bucket = this.cells.get(this._key(cx, cy));
+              if (bucket) {
+                for (let i = 0; i < bucket.length; i++) {
+                  outList.push(bucket[i]);
+                }
+              }
+            }
+          }
+          return outList;
+        }
+      }
+
+      const orbGrid = new SpatialHashGrid(240);
+      const queryScratch = [];
+
+      // Pre-rendered Glow Sprite Cache (avoids expensive ctx.shadowBlur per frame)
+      const glowSpriteCache = new Map();
+      function getGlowSprite(color, radius) {
+        const bucketR = Math.round(radius / 4) * 4 || 4;
+        const key = `${color}_${bucketR}`;
+        let sprite = glowSpriteCache.get(key);
+        if (!sprite) {
+          const size = bucketR * 4;
+          const off = document.createElement('canvas');
+          off.width = size;
+          off.height = size;
+          const octx = off.getContext('2d');
+          const grad = octx.createRadialGradient(size / 2, size / 2, bucketR * 0.2, size / 2, size / 2, size / 2);
+          grad.addColorStop(0, color);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          octx.fillStyle = grad;
+          octx.fillRect(0, 0, size, size);
+          sprite = off;
+          glowSpriteCache.set(key, sprite);
+        }
+        return sprite;
+      }
+
+      // =========================================================================
+      // 4. MATH & GEOMETRY UTILITIES
+      // =========================================================================
+      function randRange(min, max) { return Math.random() * (max - min) + min; }
+      function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+      function distSq(x1, y1, x2, y2) { const dx = x2 - x1, dy = y2 - y1; return dx * dx + dy * dy; }
+      function dist(x1, y1, x2, y2) { return Math.hypot(x2 - x1, y2 - y1); }
+
+      function normalizeAngle(a) {
+        while (a > Math.PI) a -= Math.PI * 2;
+        while (a < -Math.PI) a += Math.PI * 2;
+        return a;
+      }
+
+      function lerpAngle(a, b, t) {
+        return a + normalizeAngle(b - a) * t;
+      }
+
+      function pointToSegmentDistance(px, py, x1, y1, x2, y2) {
+        const l2 = distSq(x1, y1, x2, y2);
+        if (l2 === 0) return { distance: dist(px, py, x1, y1), t: 0 };
+        let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+        t = Math.max(0, Math.min(1, t));
+        return {
+          distance: dist(px, py, x1 + t * (x2 - x1), y1 + t * (y2 - y1)),
+          t
+        };
+      }
+
+      function segmentsIntersect(a1x, a1y, a2x, a2y, b1x, b1y, b2x, b2y) {
+        const ccw = (p1x, p1y, p2x, p2y, p3x, p3y) =>
+          (p3y - p1y) * (p2x - p1x) > (p2y - p1y) * (p3x - p1x);
+        return (
+          ccw(a1x, a1y, b1x, b1y, b2x, b2y) !== ccw(a2x, a2y, b1x, b1y, b2x, b2y) &&
+          ccw(a1x, a1y, a2x, a2y, b1x, b1y) !== ccw(a1x, a1y, a2x, a2y, b2x, b2y)
+        );
+      }
+
+      function randomArenaPoint(margin = 200) {
+        const r = Math.sqrt(Math.random()) * (ARENA_RADIUS - margin);
+        const theta = Math.random() * Math.PI * 2;
+        return { x: Math.cos(theta) * r, y: Math.sin(theta) * r };
+      }
+
+      // =========================================================================
+      // 5. SWORDFISH ENTITY CLASS
+      // =========================================================================
+      class Fish {
+        constructor(options) {
+          this.name = options.name || 'Hunter';
+          this.isPlayer = Boolean(options.isPlayer);
+          this.skin = options.skin || FISH_SKINS[0];
+          this.weapon = options.weapon || WEAPON_TYPES[0];
+          this.ringColor = options.ringColor || RING_COLORS[randInt(0, RING_COLORS.length - 1)];
+
+          const pos = options.pos || randomArenaPoint(280);
+          this.x = pos.x;
+          this.y = pos.y;
+          this.angle = randRange(0, Math.PI * 2);
+          this.targetAngle = this.angle;
+
+          this.score = options.score || 0;
+          this.kills = 0;
+          this.streak = 0;
+          this.bestStreak = 0;
+          this.lastRingColorId = null;
+          this.colorChainCount = 0;
+          this.weaponTier = 1;
+          this.maxSwordLength = 95;
+
+          this.baseRadius = 26;
+          this.radius = this.baseRadius;
+          this.swordLength = 95;
+          this.baseSpeed = 240;
+          this.boostSpeed = 460;
+          this.currentSpeed = this.baseSpeed;
+          this.stamina = 100;
+          this.maxStamina = 100;
+          this.isBoosting = false;
+          this.boostCooldown = false;
+
+          this.vxKnock = 0;
+          this.vyKnock = 0;
+          this.spawnProtection = 2.4;
+          this.clashCooldown = 0;
+
+          this.swimPhase = randRange(0, Math.PI * 2);
+          this.bladeTrail = [];
+          this.skeweredVictims = []; // Up to 10 miniature trophies stacked on blade
+
+          this.aiTimer = randRange(0.2, 1.0);
+          this.aiSkill = randRange(0.55, 0.94);
+
+          this.alive = true;
+          this.updateDimensions();
+        }
+
+        updateDimensions() {
+          const scoreFactor = Math.min(this.score / 18000, 1.45);
+          this.radius = this.baseRadius * (1 + scoreFactor * 0.52);
+          this.swordLength = Math.min(410, 92 + this.kills * 11 + Math.sqrt(this.score) * 0.85);
+          if (this.swordLength > this.maxSwordLength) {
+            this.maxSwordLength = this.swordLength;
+          }
+
+          const newTier =
+            this.kills >= 14 || this.score >= 7500 ? 5 :
+            this.kills >= 9  || this.score >= 4200 ? 4 :
+            this.kills >= 5  || this.score >= 2000 ? 3 :
+            this.kills >= 2  || this.score >= 750  ? 2 : 1;
+
+          if (newTier > this.weaponTier) {
+            this.weaponTier = newTier;
+            if (this.isPlayer) {
+              sound.playTierUp();
+              spawnFloatingText(this.x, this.y - this.radius - 28, `WEAPON TIER ${newTier}!`, '#fde047', 22);
+            }
+          }
+        }
+
+        getSwordSegment() {
+          const startDist = this.radius * 0.65;
+          const tipDist = this.radius * 0.85 + this.swordLength;
+          const cos = Math.cos(this.angle);
+          const sin = Math.sin(this.angle);
+          return {
+            x1: this.x + cos * startDist,
+            y1: this.y + sin * startDist,
+            x2: this.x + cos * tipDist,
+            y2: this.y + sin * tipDist
+          };
+        }
+
+        addKill(victim) {
+          this.kills += 1;
+          this.streak += 1;
+          if (this.streak > this.bestStreak) this.bestStreak = this.streak;
+
+          let pointsEarned = 150 + Math.floor(victim.score * 0.35);
+
+          // Same-Color Ring Chain Bonus
+          if (this.lastRingColorId === victim.ringColor.id) {
+            this.colorChainCount += 1;
+            const chainBonus = this.colorChainCount * 150;
+            pointsEarned += chainBonus;
+            if (this.isPlayer) {
+              spawnFloatingText(
+                this.x,
+                this.y - this.radius - 42,
+                `${victim.ringColor.name.toUpperCase()} CHAIN x${this.colorChainCount + 1}! +${chainBonus}`,
+                victim.ringColor.hex,
+                19
+              );
+            }
+          } else {
+            this.lastRingColorId = victim.ringColor.id;
+            this.colorChainCount = 0;
+          }
+
+          this.score += pointsEarned;
+          this.stamina = Math.min(this.maxStamina, this.stamina + 45);
+
+          // Stack up to 10 miniature skewered victims onto the blade
+          if (this.skeweredVictims.length >= 10) {
+            this.skeweredVictims.shift();
+          }
+          this.skeweredVictims.push({
+            skin: victim.skin,
+            ringColor: victim.ringColor,
+            angleOffset: randRange(-0.22, 0.22),
+            scale: randRange(0.44, 0.54)
+          });
+
+          this.updateDimensions();
+
+          if (this.isPlayer) {
+            sound.playSkewerKill(this.streak);
+            spawnFloatingText(victim.x, victim.y, `+${pointsEarned}`, '#fbbf24', 24);
+          }
+        }
+
+        update(dt, world) {
+          if (!this.alive) return;
+
+          if (this.spawnProtection > 0) this.spawnProtection -= dt;
+          if (this.clashCooldown > 0) this.clashCooldown -= dt;
+
+          if (!this.isPlayer) {
+            this.updateAI(dt, world);
+          }
+
+          // Boost & Stamina
+          if (this.isBoosting && !this.boostCooldown && this.stamina > 1) {
+            this.stamina -= 38 * dt;
+            if (this.stamina <= 0) {
+              this.stamina = 0;
+              this.isBoosting = false;
+              this.boostCooldown = true;
+            }
+            if (this.isPlayer) sound.playBoost();
+
+            // Emit boost bubbles (throttled in Low-Lag mode)
+            const bubbleChance = lowLagMode ? 0.16 : 0.5;
+            if (Math.random() < bubbleChance && world.particles.length < (lowLagMode ? 60 : 240)) {
+              const tailX = this.x - Math.cos(this.angle) * (this.radius * 1.3);
+              const tailY = this.y - Math.sin(this.angle) * (this.radius * 1.3);
+              world.particles.push({
+                x: tailX + randRange(-8, 8),
+                y: tailY + randRange(-8, 8),
+                vx: -Math.cos(this.angle) * randRange(60, 140) + randRange(-30, 30),
+                vy: -Math.sin(this.angle) * randRange(60, 140) + randRange(-30, 30),
+                size: randRange(3, 6.5),
+                alpha: 0.85,
+                color: '#e0f2fe',
+                life: randRange(0.22, 0.45),
+                maxLife: 0.45
+              });
+            }
+          } else {
+            this.stamina = Math.min(this.maxStamina, this.stamina + 22 * dt);
+            if (this.boostCooldown && this.stamina >= 25) {
+              this.boostCooldown = false;
+            }
+          }
+
+          const turnRate = (this.isBoosting ? 4.3 : 5.6) * (1 - Math.min(this.radius / 180, 0.28));
+          this.angle = lerpAngle(this.angle, this.targetAngle, Math.min(1, turnRate * dt));
+
+          const desiredSpeed = this.isBoosting && !this.boostCooldown ? this.boostSpeed : this.baseSpeed;
+          this.currentSpeed += (desiredSpeed - this.currentSpeed) * Math.min(1, 10 * dt);
+
+          this.x += (Math.cos(this.angle) * this.currentSpeed + this.vxKnock) * dt;
+          this.y += (Math.sin(this.angle) * this.currentSpeed + this.vyKnock) * dt;
+
+          this.vxKnock *= Math.pow(0.04, dt);
+          this.vyKnock *= Math.pow(0.04, dt);
+
+          // Circular arena perimeter push-back
+          const dFromCenter = Math.hypot(this.x, this.y);
+          const maxAllowed = ARENA_RADIUS - this.radius;
+          if (dFromCenter > maxAllowed) {
+            const nx = this.x / dFromCenter;
+            const ny = this.y / dFromCenter;
+            this.x = nx * maxAllowed;
+            this.y = ny * maxAllowed;
+            if (!this.isPlayer) {
+              this.targetAngle = Math.atan2(-this.y, -this.x);
+            }
+          }
+
+          this.swimPhase += (this.isBoosting ? 19 : 11) * dt;
+
+          // Record sword trail only in High Quality mode
+          if (!lowLagMode) {
+            const sword = this.getSwordSegment();
+            this.bladeTrail.push({ x: sword.x2, y: sword.y2 });
+            if (this.bladeTrail.length > (this.isBoosting ? 10 : 6)) {
+              this.bladeTrail.shift();
+            }
+          } else if (this.bladeTrail.length > 0) {
+            this.bladeTrail.length = 0;
+          }
+        }
+
+        updateAI(dt, world) {
+          this.aiTimer -= dt;
+          const distCenter = Math.hypot(this.x, this.y);
+          if (distCenter > ARENA_RADIUS - 260) {
+            this.targetAngle = Math.atan2(-this.y, -this.x) + randRange(-0.25, 0.25);
+            this.isBoosting = false;
+            return;
+          }
+
+          if (this.aiTimer <= 0) {
+            this.aiTimer = randRange(0.2, 0.45);
+
+            let nearestThreat = null;
+            let nearestThreatDist = 340;
+            let nearestPrey = null;
+            let nearestPreyDist = 540;
+
+            for (let i = 0; i < world.fishes.length; i++) {
+              const other = world.fishes[i];
+              if (other === this || !other.alive) continue;
+              const d = dist(this.x, this.y, other.x, other.y);
+
+              const otherSword = other.getSwordSegment();
+              const tipDist = dist(this.x, this.y, otherSword.x2, otherSword.y2);
+              if (tipDist < this.radius + 110 && tipDist < nearestThreatDist) {
+                nearestThreat = other;
+                nearestThreatDist = tipDist;
+              }
+
+              if (d < nearestPreyDist && other.spawnProtection <= 0) {
+                const colorWeight = other.ringColor.id === this.lastRingColorId ? 0.72 : 1.0;
+                if (d * colorWeight < nearestPreyDist) {
+                  nearestPrey = other;
+                  nearestPreyDist = d * colorWeight;
+                }
+              }
+            }
+
+            if (nearestThreat && Math.random() < this.aiSkill) {
+              const awayAngle = Math.atan2(this.y - nearestThreat.y, this.x - nearestThreat.x);
+              this.targetAngle = awayAngle + (Math.random() < 0.5 ? 0.65 : -0.65);
+              this.isBoosting = this.stamina > 35;
+            } else if (nearestPrey && Math.random() < this.aiSkill) {
+              const leadX = nearestPrey.x + Math.cos(nearestPrey.angle) * 32;
+              const leadY = nearestPrey.y + Math.sin(nearestPrey.angle) * 32;
+              this.targetAngle = Math.atan2(leadY - this.y, leadX - this.x);
+              const distToPrey = dist(this.x, this.y, nearestPrey.x, nearestPrey.y);
+              this.isBoosting = distToPrey < this.swordLength + 150 && distToPrey > 70 && this.stamina > 45;
+            } else {
+              // Fast spatial grid query for nearby orbs
+              const nearbyOrbs = orbGrid.queryRadius(this.x, this.y, 420, queryScratch);
+              let bestOrb = null;
+              let bestOrbDist = 420;
+              for (let i = 0; i < nearbyOrbs.length; i++) {
+                const orb = nearbyOrbs[i];
+                const d = dist(this.x, this.y, orb.x, orb.y) * (orb.isMeat ? 0.45 : 1.0);
+                if (d < bestOrbDist) {
+                  bestOrbDist = d;
+                  bestOrb = orb;
+                }
+              }
+              if (bestOrb) {
+                this.targetAngle = Math.atan2(bestOrb.y - this.y, bestOrb.x - this.x);
+              } else {
+                this.targetAngle += randRange(-0.5, 0.5);
+              }
+              this.isBoosting = false;
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // 6. WORLD & GAME STATE CONTROLLER
+      // =========================================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const minimapCanvas = document.getElementById('minimapCanvas');
+      const minimapCtx = minimapCanvas.getContext('2d');
+
+      const world = {
+        state: 'menu',
+        fishes: [],
+        orbs: [],
+        particles: [],
+        floatingTexts: [],
+        ambientBubbles: [],
+        player: null,
+        camera: { x: 0, y: 0, zoom: 1 },
+        screenShake: 0,
+        time: 0
+      };
+
+      let selectedSkin = FISH_SKINS[0];
+      let selectedWeapon = WEAPON_TYPES[0];
+
+      const input = {
+        mouseX: window.innerWidth / 2,
+        mouseY: window.innerHeight / 2,
+        boosting: false,
+        usingTouch: false
+      };
+
+      function spawnFloatingText(x, y, text, color = '#ffffff', size = 18) {
+        if (world.floatingTexts.length > 24) world.floatingTexts.shift();
+        world.floatingTexts.push({
+          x, y, vy: -55, text, color, size, alpha: 1, life: 1.1, maxLife: 1.1
+        });
+      }
+
+      function spawnOrb(x, y, isMeat = false, value = 15) {
+        const pos = x !== undefined && y !== undefined ? { x, y } : randomArenaPoint(90);
+        const palette = isMeat
+          ? ['#fb7185', '#f43f5e', '#fbbf24', '#f97316']
+          : ['#38bdf8', '#34d399', '#a78bfa', '#f472b6', '#fde047', '#22d3ee'];
+        world.orbs.push({
+          x: pos.x,
+          y: pos.y,
+          vx: isMeat ? randRange(-90, 90) : 0,
+          vy: isMeat ? randRange(-90, 90) : 0,
+          radius: isMeat ? randRange(7, 10) : randRange(4.5, 7),
+          color: palette[randInt(0, palette.length - 1)],
+          value,
+          isMeat,
+          pulsePhase: randRange(0, Math.PI * 2),
+          eaten: false
+        });
+      }
+
+      function spawnKillExplosion(victim) {
+        const burstCount = lowLagMode ? 8 : 24;
+        for (let i = 0; i < burstCount; i++) {
+          const ang = randRange(0, Math.PI * 2);
+          const spd = randRange(60, 280);
+          world.particles.push({
+            x: victim.x,
+            y: victim.y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: randRange(4, 10),
+            alpha: 1,
+            color: i % 2 === 0 ? victim.ringColor.hex : '#e0f2fe',
+            life: randRange(0.4, 0.8),
+            maxLife: 0.8
+          });
+        }
+
+        const dropCount = Math.min(20, 6 + Math.floor(victim.kills * 1.4 + victim.score / 260));
+        const orbVal = Math.max(25, Math.floor((120 + victim.score * 0.25) / dropCount));
+        for (let i = 0; i < dropCount; i++) {
+          spawnOrb(victim.x + randRange(-32, 32), victim.y + randRange(-32, 32), true, orbVal);
+        }
+      }
+
+      function spawnSwordClashSparks(x, y) {
+        const sparkCount = lowLagMode ? 5 : 14;
+        for (let i = 0; i < sparkCount; i++) {
+          const ang = randRange(0, Math.PI * 2);
+          const spd = randRange(120, 320);
+          world.particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: randRange(2.5, 4.8),
+            alpha: 1,
+            color: i % 2 === 0 ? '#fde047' : '#ffffff',
+            life: randRange(0.18, 0.34),
+            maxLife: 0.34
+          });
+        }
+      }
+
+      function createBot(initialScore = 0) {
+        const usedNames = new Set(world.fishes.map(f => f.name));
+        let name = BOT_NAMES[randInt(0, BOT_NAMES.length - 1)];
+        if (usedNames.has(name)) name = name + randInt(2, 99);
+        return new Fish({
+          name,
+          isPlayer: false,
+          skin: FISH_SKINS[randInt(0, FISH_SKINS.length - 1)],
+          weapon: WEAPON_TYPES[randInt(0, WEAPON_TYPES.length - 1)],
+          ringColor: RING_COLORS[randInt(0, RING_COLORS.length - 1)],
+          score: initialScore
+        });
+      }
+
+      function initArenaEntities() {
+        world.fishes = [];
+        world.orbs = [];
+        world.particles = [];
+        world.floatingTexts = [];
+
+        for (let i = 0; i < TARGET_FOOD_COUNT; i++) {
+          spawnOrb();
+        }
+
+        for (let i = 0; i < TARGET_BOT_COUNT; i++) {
+          const seedScore = i < 3 ? randInt(1200, 3400) : i < 10 ? randInt(250, 1000) : randInt(0, 200);
+          const bot = createBot(seedScore);
+          if (seedScore > 900) {
+            const preKills = randInt(2, 5);
+            for (let k = 0; k < preKills; k++) {
+              bot.kills++;
+              bot.skeweredVictims.push({
+                skin: FISH_SKINS[randInt(0, FISH_SKINS.length - 1)],
+                ringColor: RING_COLORS[randInt(0, RING_COLORS.length - 1)],
+                angleOffset: randRange(-0.2, 0.2),
+                scale: 0.46
+              });
+            }
+            bot.updateDimensions();
+          }
+          world.fishes.push(bot);
+        }
+
+        world.ambientBubbles = [];
+        for (let i = 0; i < 60; i++) {
+          world.ambientBubbles.push({
+            x: randRange(-ARENA_RADIUS, ARENA_RADIUS),
+            y: randRange(-ARENA_RADIUS, ARENA_RADIUS),
+            size: randRange(2, 6.5),
+            speed: randRange(18, 46),
+            wobble: randRange(0, Math.PI * 2)
+          });
+        }
+      }
+
+      function startGame() {
+        sound.init();
+        const rawName = document.getElementById('playerNameInput').value.trim();
+        const playerName = rawName || 'SwordHunter';
+
+        world.fishes = world.fishes.filter(f => !f.isPlayer && f.alive);
+
+        const player = new Fish({
+          name: playerName,
+          isPlayer: true,
+          skin: selectedSkin,
+          weapon: selectedWeapon,
+          ringColor: RING_COLORS[randInt(0, RING_COLORS.length - 1)],
+          score: 0
+        });
+
+        world.fishes.push(player);
+        world.player = player;
+        world.state = 'playing';
+        world.camera.x = player.x;
+        world.camera.y = player.y;
+        world.camera.zoom = 1;
+
+        document.getElementById('startMenu').classList.add('hidden');
+        document.getElementById('gameOverModal').classList.add('hidden');
+        document.getElementById('gameOverModal').classList.remove('flex');
+        document.getElementById('hudLayer').classList.remove('hidden');
+      }
+
+      function triggerGameOver(killer) {
+        world.state = 'gameover';
+        sound.playDeath();
+
+        const p = world.player;
+        document.getElementById('killedByText').innerHTML =
+          `Eliminated by <span class="font-bold text-amber-300">${killer ? killer.name : 'the Deep'}</span>`;
+        document.getElementById('statFinalScore').textContent = p.score.toLocaleString();
+        document.getElementById('statTotalKills').textContent = p.kills;
+        document.getElementById('statMaxBlade').textContent = `${Math.round(p.maxSwordLength)} cm`;
+        document.getElementById('statBestStreak').textContent = p.bestStreak;
+
+        document.getElementById('hudLayer').classList.add('hidden');
+        const modal = document.getElementById('gameOverModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      // =========================================================================
+      // 7. COLLISION & COMBAT RESOLUTION (WITH SPATIAL HASHING)
+      // =========================================================================
+      function resolveCombatAndCollisions(dt) {
+        const fishes = world.fishes;
+
+        // Rebuild Orb Spatial Hash Grid
+        orbGrid.clear();
+        for (let i = 0; i < world.orbs.length; i++) {
+          const orb = world.orbs[i];
+          orb.pulsePhase += 4.5 * dt;
+          if (orb.isMeat) {
+            orb.x += orb.vx * dt;
+            orb.y += orb.vy * dt;
+            orb.vx *= Math.pow(0.05, dt);
+            orb.vy *= Math.pow(0.05, dt);
+          }
+          orbGrid.insert(orb, orb.x, orb.y);
+        }
+
+        // Fish-to-Orb Eating via Spatial Hash Query
+        for (let j = 0; j < fishes.length; j++) {
+          const f = fishes[j];
+          if (!f.alive) continue;
+          const searchR = f.radius * 2.2 + 28;
+          const nearby = orbGrid.queryRadius(f.x, f.y, searchR, queryScratch);
+
+          for (let k = 0; k < nearby.length; k++) {
+            const orb = nearby[k];
+            if (orb.eaten) continue;
+            const eatDist = f.radius + orb.radius + 14;
+            const d = dist(f.x, f.y, orb.x, orb.y);
+
+            if (d < eatDist * 1.85 && d > 0.1) {
+              orb.x += ((f.x - orb.x) / d) * 260 * dt;
+              orb.y += ((f.y - orb.y) / d) * 260 * dt;
+            }
+
+            if (d < eatDist) {
+              orb.eaten = true;
+              f.score += orb.value;
+              f.stamina = Math.min(f.maxStamina, f.stamina + (orb.isMeat ? 14 : 6));
+              f.updateDimensions();
+              if (f.isPlayer) sound.playEat(orb.isMeat ? 1.25 : 1.0);
+            }
+          }
+        }
+
+        // Compact eaten orbs & replenish
+        let writeIdx = 0;
+        for (let i = 0; i < world.orbs.length; i++) {
+          if (!world.orbs[i].eaten) {
+            world.orbs[writeIdx++] = world.orbs[i];
+          }
+        }
+        world.orbs.length = writeIdx;
+
+        const targetOrbs = lowLagMode ? Math.floor(TARGET_FOOD_COUNT * 0.72) : TARGET_FOOD_COUNT;
+        while (world.orbs.length < targetOrbs) {
+          spawnOrb();
+        }
+
+        // Sword-on-Sword Clashes & Skewering
+        for (let i = 0; i < fishes.length; i++) {
+          const a = fishes[i];
+          if (!a.alive) continue;
+          const swordA = a.getSwordSegment();
+
+          for (let j = i + 1; j < fishes.length; j++) {
+            const b = fishes[j];
+            if (!b.alive) continue;
+
+            const maxReach = a.radius + a.swordLength + b.radius + b.swordLength + 40;
+            if (distSq(a.x, a.y, b.x, b.y) > maxReach * maxReach) continue;
+
+            const swordB = b.getSwordSegment();
+
+            // Sword Clash
+            if (
+              a.clashCooldown <= 0 &&
+              b.clashCooldown <= 0 &&
+              segmentsIntersect(swordA.x1, swordA.y1, swordA.x2, swordA.y2, swordB.x1, swordB.y1, swordB.x2, swordB.y2)
+            ) {
+              a.clashCooldown = 0.25;
+              b.clashCooldown = 0.25;
+              const pushAngle = Math.atan2(a.y - b.y, a.x - b.x);
+              const knockForce = 340;
+              a.vxKnock += Math.cos(pushAngle) * knockForce;
+              a.vyKnock += Math.sin(pushAngle) * knockForce;
+              b.vxKnock -= Math.cos(pushAngle) * knockForce;
+              b.vyKnock -= Math.sin(pushAngle) * knockForce;
+
+              spawnSwordClashSparks((swordA.x2 + swordB.x2) * 0.5, (swordA.y2 + swordB.y2) * 0.5);
+              if (a.isPlayer || b.isPlayer) {
+                sound.playClash();
+                if (!lowLagMode) world.screenShake = 6;
+              }
+              continue;
+            }
+
+            // Sword A skewers B
+            if (b.spawnProtection <= 0) {
+              const hitB = pointToSegmentDistance(b.x, b.y, swordA.x1, swordA.y1, swordA.x2, swordA.y2);
+              if (hitB.distance < b.radius * 0.88 && hitB.t >= 0.22) {
+                eliminateFish(a, b);
+                continue;
+              }
+            }
+
+            // Sword B skewers A
+            if (a.spawnProtection <= 0) {
+              const hitA = pointToSegmentDistance(a.x, a.y, swordB.x1, swordB.y1, swordB.x2, swordB.y2);
+              if (hitA.distance < a.radius * 0.88 && hitA.t >= 0.22) {
+                eliminateFish(b, a);
+                continue;
+              }
+            }
+
+            // Soft body bump separation
+            const bodyDist = dist(a.x, a.y, b.x, b.y);
+            const minBodyDist = a.radius + b.radius;
+            if (bodyDist < minBodyDist && bodyDist > 0.01) {
+              const overlap = (minBodyDist - bodyDist) * 0.5;
+              const nx = (a.x - b.x) / bodyDist;
+              const ny = (a.y - b.y) / bodyDist;
+              a.x += nx * overlap;
+              a.y += ny * overlap;
+              b.x -= nx * overlap;
+              b.y -= ny * overlap;
+            }
+          }
+        }
+
+        world.fishes = world.fishes.filter(f => f.alive);
+        const currentBots = world.fishes.filter(f => !f.isPlayer).length;
+        if (currentBots < TARGET_BOT_COUNT) {
+          world.fishes.push(createBot(randInt(0, 250)));
+        }
+      }
+
+      function eliminateFish(killer, victim) {
+        if (!victim.alive) return;
+        victim.alive = false;
+        killer.addKill(victim);
+        spawnKillExplosion(victim);
+
+        if (!lowLagMode) {
+          if (killer.isPlayer) world.screenShake = 8;
+          if (victim.isPlayer) world.screenShake = 13;
+        }
+        if (victim.isPlayer) {
+          triggerGameOver(killer);
+        }
+      }
+
+      // =========================================================================
+      // 8. RENDERING ENGINE (HIGH QUALITY VS LOW-LAG FAST PATH)
+      // =========================================================================
+      function resizeCanvas() {
+        // Low-Lag mode caps DPR at 1.0 for 4x fewer pixels shaded on Retina/4K screens
+        const dpr = lowLagMode ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      function drawUnderwaterBackground(camX, camY, zoom, viewW, viewH) {
+        if (lowLagMode) {
+          // Fast flat abyssal ocean fill in Low-Lag mode
+          ctx.fillStyle = '#052942';
+          ctx.fillRect(0, 0, viewW, viewH);
+        } else {
+          const grad = ctx.createRadialGradient(
+            viewW * 0.5, viewH * 0.4, 40,
+            viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.85
+          );
+          grad.addColorStop(0, '#094369');
+          grad.addColorStop(0.55, '#052942');
+          grad.addColorStop(1, '#021420');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, viewW, viewH);
+
+          // Sunlit caustic rays
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          for (let i = 0; i < 5; i++) {
+            const rayX = ((i * 360 - camX * 0.15 + Math.sin(world.time * 0.4 + i) * 60) % (viewW + 400)) - 200;
+            const rayGrad = ctx.createLinearGradient(rayX, 0, rayX + 140, viewH * 0.85);
+            rayGrad.addColorStop(0, 'rgba(56, 189, 248, 0.06)');
+            rayGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = rayGrad;
+            ctx.beginPath();
+            ctx.moveTo(rayX, 0);
+            ctx.lineTo(rayX + 130, 0);
+            ctx.lineTo(rayX + 290, viewH);
+            ctx.lineTo(rayX + 90, viewH);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // World Camera Transform
+        ctx.save();
+        ctx.translate(viewW / 2, viewH / 2);
+        ctx.scale(zoom, zoom);
+        ctx.translate(-camX, -camY);
+
+        // Arena Grid (wider spacing in Low-Lag mode)
+        const gridSize = lowLagMode ? 240 : 140;
+        const halfW = (viewW / zoom) * 0.58;
+        const halfH = (viewH / zoom) * 0.58;
+        const startX = Math.floor((camX - halfW) / gridSize) * gridSize;
+        const endX = Math.ceil((camX + halfW) / gridSize) * gridSize;
+        const startY = Math.floor((camY - halfH) / gridSize) * gridSize;
+        const endY = Math.ceil((camY + halfH) / gridSize) * gridSize;
+
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let x = startX; x <= endX; x += gridSize) {
+          ctx.moveTo(x, startY);
+          ctx.lineTo(x, endY);
+        }
+        for (let y = startY; y <= endY; y += gridSize) {
+          ctx.moveTo(startX, y);
+          ctx.lineTo(endX, y);
+        }
+        ctx.stroke();
+
+        // Ambient rising bubbles (25% count in Low-Lag mode)
+        const bubbleLimit = lowLagMode ? Math.floor(world.ambientBubbles.length * 0.25) : world.ambientBubbles.length;
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.16)';
+        ctx.beginPath();
+        for (let i = 0; i < bubbleLimit; i++) {
+          const b = world.ambientBubbles[i];
+          if (Math.abs(b.x - camX) > halfW || Math.abs(b.y - camY) > halfH) continue;
+          const bx = b.x + (lowLagMode ? 0 : Math.sin(world.time * 2 + b.wobble) * 6);
+          ctx.moveTo(bx + b.size, b.y);
+          ctx.arc(bx, b.y, b.size, 0, Math.PI * 2);
+        }
+        ctx.fill();
+
+        // Circular Red Danger Boundary
+        ctx.beginPath();
+        ctx.arc(0, 0, ARENA_RADIUS, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+        ctx.lineWidth = 16;
+        ctx.stroke();
+
+        // Outer Abyss Shading
+        ctx.beginPath();
+        ctx.arc(0, 0, ARENA_RADIUS + 1600, 0, Math.PI * 2);
+        ctx.arc(0, 0, ARENA_RADIUS, 0, Math.PI * 2, true);
+        ctx.fillStyle = 'rgba(2, 8, 16, 0.62)';
+        ctx.fill();
+      }
+
+      function drawOrbs(camX, camY, zoom, viewW, viewH) {
+        const halfW = (viewW / zoom) * 0.58;
+        const halfH = (viewH / zoom) * 0.58;
+
+        for (let i = 0; i < world.orbs.length; i++) {
+          const orb = world.orbs[i];
+          if (Math.abs(orb.x - camX) > halfW || Math.abs(orb.y - camY) > halfH) continue;
+
+          const r = lowLagMode ? orb.radius : orb.radius * (1 + Math.sin(orb.pulsePhase) * 0.14);
+
+          if (!lowLagMode) {
+            const glow = getGlowSprite(orb.color, r * 1.4);
+            ctx.drawImage(glow, orb.x - glow.width / 2, orb.y - glow.height / 2);
+          }
+
+          ctx.fillStyle = orb.color;
+          ctx.beginPath();
+          ctx.arc(orb.x, orb.y, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (!lowLagMode) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+            ctx.beginPath();
+            ctx.arc(orb.x - r * 0.3, orb.y - r * 0.3, r * 0.32, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      function drawFish(fish, isKing, camX, camY, zoom, viewW, viewH) {
+        // Strict Viewport Frustum Culling
+        const cullMargin = fish.radius * 2 + fish.swordLength + 80;
+        const halfW = (viewW / zoom) * 0.5 + cullMargin;
+        const halfH = (viewH / zoom) * 0.5 + cullMargin;
+        if (Math.abs(fish.x - camX) > halfW || Math.abs(fish.y - camY) > halfH) return;
+
+        ctx.save();
+
+        // 1. Blade Slash Trail (High Quality mode only)
+        if (!lowLagMode && fish.bladeTrail.length > 2) {
+          for (let i = 1; i < fish.bladeTrail.length; i++) {
+            const p0 = fish.bladeTrail[i - 1];
+            const p1 = fish.bladeTrail[i];
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.strokeStyle = fish.weapon.trailColor;
+            ctx.lineWidth = (i / fish.bladeTrail.length) * (fish.isBoosting ? 11 : 6);
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+        }
+
+        ctx.translate(fish.x, fish.y);
+
+        // 2. Team / Chain Ring beneath fish
+        ctx.beginPath();
+        ctx.arc(0, 0, fish.radius * 1.32, 0, Math.PI * 2);
+        ctx.strokeStyle = fish.ringColor.hex;
+        ctx.lineWidth = 4.5;
+        ctx.stroke();
+
+        if (fish.spawnProtection > 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(0, 0, fish.radius * 1.55, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.75)';
+          if (!lowLagMode) ctx.setLineDash([8, 6]);
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Rotate into fish heading
+        ctx.save();
+        ctx.rotate(fish.angle);
+
+        const r = fish.radius;
+        const tailWag = Math.sin(fish.swimPhase) * 0.28;
+
+        // 3. Nose Weapon / Sword Blade
+        drawFishWeapon(ctx, fish, r);
+
+        // 4. Skewered Victim Trophies Impaled Along the Sword
+        if (fish.skeweredVictims.length > 0) {
+          const startOffset = r * 1.05;
+          const usableLen = Math.max(20, fish.swordLength - 22);
+          const step = Math.min(22, usableLen / fish.skeweredVictims.length);
+
+          for (let i = 0; i < fish.skeweredVictims.length; i++) {
+            const trophy = fish.skeweredVictims[i];
+            const tx = startOffset + i * step;
+            ctx.save();
+            ctx.translate(tx, 0);
+            ctx.rotate(Math.PI / 2 + trophy.angleOffset);
+            ctx.scale(trophy.scale, trophy.scale);
+
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 22, 13, 0, 0, Math.PI * 2);
+            ctx.fillStyle = trophy.skin.primary;
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = trophy.ringColor.hex;
+            ctx.stroke();
+
+            if (!lowLagMode) {
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 2.2;
+              ctx.beginPath();
+              ctx.moveTo(8, -6); ctx.lineTo(13, -2);
+              ctx.moveTo(13, -6); ctx.lineTo(8, -2);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+
+        // 5. Animated Tail Fin
+        ctx.save();
+        ctx.translate(-r * 1.05, 0);
+        ctx.rotate(tailWag);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-r * 0.95, -r * 0.68);
+        ctx.lineTo(-r * 0.62, 0);
+        ctx.lineTo(-r * 0.95, r * 0.68);
+        ctx.closePath();
+        ctx.fillStyle = fish.skin.fin;
+        ctx.fill();
+        ctx.restore();
+
+        // 6. Side Pectoral Fins (High Quality mode)
+        if (!lowLagMode) {
+          const finFlap = Math.sin(fish.swimPhase - 0.6) * 0.16;
+          ctx.save();
+          ctx.rotate(finFlap);
+          ctx.beginPath();
+          ctx.moveTo(r * 0.1, -r * 0.55);
+          ctx.lineTo(-r * 0.35, -r * 1.28);
+          ctx.lineTo(-r * 0.45, -r * 0.48);
+          ctx.closePath();
+          ctx.fillStyle = fish.skin.fin;
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          ctx.rotate(-finFlap);
+          ctx.beginPath();
+          ctx.moveTo(r * 0.1, r * 0.55);
+          ctx.lineTo(-r * 0.35, r * 1.28);
+          ctx.lineTo(-r * 0.45, r * 0.48);
+          ctx.closePath();
+          ctx.fillStyle = fish.skin.fin;
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 7. Fish Torso & Species Features
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 1.22, r * 0.72, 0, 0, Math.PI * 2);
+        if (lowLagMode) {
+          ctx.fillStyle = fish.skin.secondary;
+        } else {
+          const bodyGrad = ctx.createLinearGradient(0, -r * 0.72, 0, r * 0.72);
+          bodyGrad.addColorStop(0, fish.skin.primary);
+          bodyGrad.addColorStop(0.58, fish.skin.secondary);
+          bodyGrad.addColorStop(1, fish.skin.belly);
+          ctx.fillStyle = bodyGrad;
+        }
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.stroke();
+
+        if (fish.skin.shape === 'hammerhead') {
+          ctx.fillStyle = fish.skin.primary;
+          ctx.beginPath();
+          ctx.roundRect(r * 0.65, -r * 0.95, r * 0.36, r * 1.9, 6);
+          ctx.fill();
+        } else if (fish.skin.shape === 'orca') {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.ellipse(r * 0.35, -r * 0.36, r * 0.24, r * 0.11, -0.25, 0, Math.PI * 2);
+          ctx.ellipse(r * 0.35, r * 0.36, r * 0.24, r * 0.11, 0.25, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (fish.skin.shape === 'eel') {
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.85, 0);
+          ctx.lineTo(r * 0.55, 0);
+          ctx.stroke();
+        }
+
+        // Dorsal ridge
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.15, 0, r * 0.45, r * 0.14, 0, 0, Math.PI * 2);
+        ctx.fillStyle = fish.skin.fin;
+        ctx.fill();
+
+        // Eyes
+        const eyeX = fish.skin.shape === 'hammerhead' ? r * 0.82 : r * 0.62;
+        const eyeY = fish.skin.shape === 'hammerhead' ? r * 0.78 : r * 0.36;
+        [-eyeY, eyeY].forEach(ey => {
+          ctx.beginPath();
+          ctx.arc(eyeX, ey, r * 0.17, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(eyeX + r * 0.05, ey, r * 0.09, 0, Math.PI * 2);
+          ctx.fillStyle = '#0f172a';
+          ctx.fill();
+        });
+
+        ctx.restore(); // End fish rotation
+
+        // 8. Nickname & King Crown
+        ctx.textAlign = 'center';
+        ctx.font = '700 14px "Fredoka", sans-serif';
+        const labelY = -fish.radius * 1.58;
+
+        if (isKing) {
+          ctx.font = '18px sans-serif';
+          ctx.fillText('👑', 0, labelY - 17);
+          ctx.font = '800 15px "Fredoka", sans-serif';
+        }
+
+        if (!lowLagMode) {
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = 'rgba(2, 16, 28, 0.85)';
+          ctx.strokeText(fish.name, 0, labelY);
+        }
+        ctx.fillStyle = fish.isPlayer ? '#fde047' : '#ffffff';
+        ctx.fillText(fish.name, 0, labelY);
+
+        ctx.restore();
+      }
+
+      function drawFishWeapon(ctx, fish, r) {
+        const startX = r * 0.75;
+        const tipX = r * 0.85 + fish.swordLength;
+        const tierScale = 1 + (fish.weaponTier - 1) * 0.14;
+        const halfBaseWidth = 8.5 * tierScale;
+        const w = fish.weapon;
+
+        ctx.beginPath();
+        ctx.moveTo(startX, -halfBaseWidth);
+        ctx.lineTo(tipX, 0);
+        ctx.lineTo(startX, halfBaseWidth);
+        ctx.closePath();
+
+        if (lowLagMode) {
+          ctx.fillStyle = w.baseColor;
+        } else {
+          const bladeGrad = ctx.createLinearGradient(startX, -halfBaseWidth, startX, halfBaseWidth);
+          bladeGrad.addColorStop(0, w.edgeColor);
+          bladeGrad.addColorStop(0.5, w.baseColor);
+          bladeGrad.addColorStop(1, w.edgeColor);
+          ctx.fillStyle = bladeGrad;
+        }
+        ctx.fill();
+
+        // Center ridge
+        ctx.beginPath();
+        ctx.moveTo(startX + 4, 0);
+        ctx.lineTo(tipX - 8, 0);
+        ctx.strokeStyle = w.edgeColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        if (w.id === 'trident') {
+          const prongX = tipX - Math.min(36, fish.swordLength * 0.28);
+          ctx.strokeStyle = w.edgeColor;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(prongX - 10, 0);
+          ctx.lineTo(tipX - 10, -13 * tierScale);
+          ctx.moveTo(prongX - 10, 0);
+          ctx.lineTo(tipX - 10, 13 * tierScale);
+          ctx.stroke();
+        } else if (w.id === 'plasma' && !lowLagMode) {
+          ctx.fillStyle = w.edgeColor;
+          for (let x = startX + 16; x < tipX - 16; x += 16) {
+            const progress = (x - startX) / (tipX - startX);
+            const curHalfW = halfBaseWidth * (1 - progress);
+            ctx.fillRect(x, -curHalfW - 3, 5, 3);
+            ctx.fillRect(x, curHalfW, 5, 3);
+          }
+        } else if (w.id === 'katana') {
+          ctx.fillStyle = w.guardColor;
+          ctx.fillRect(startX + 4, -halfBaseWidth * 1.6, 6, halfBaseWidth * 3.2);
+        }
+      }
+
+      function drawParticlesAndText() {
+        for (let i = 0; i < world.particles.length; i++) {
+          const p = world.particles[i];
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        for (let i = 0; i < world.floatingTexts.length; i++) {
+          const ft = world.floatingTexts[i];
+          ctx.globalAlpha = Math.max(0, ft.alpha);
+          ctx.font = `800 ${ft.size}px "Fredoka", sans-serif`;
+          ctx.textAlign = 'center';
+          if (!lowLagMode) {
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = 'rgba(2, 12, 24, 0.88)';
+            ctx.strokeText(ft.text, ft.x, ft.y);
+          }
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawMinimap(sortedFishes) {
+        const w = minimapCanvas.width;
+        const h = minimapCanvas.height;
+        const cx = w / 2;
+        const cy = h / 2;
+        const mapR = w / 2 - 4;
+
+        minimapCtx.clearRect(0, 0, w, h);
+
+        minimapCtx.fillStyle = 'rgba(4, 24, 39, 0.9)';
+        minimapCtx.beginPath();
+        minimapCtx.arc(cx, cy, mapR, 0, Math.PI * 2);
+        minimapCtx.fill();
+
+        minimapCtx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+        minimapCtx.lineWidth = 1;
+        minimapCtx.beginPath();
+        minimapCtx.arc(cx, cy, mapR * 0.5, 0, Math.PI * 2);
+        minimapCtx.stroke();
+
+        minimapCtx.strokeStyle = 'rgba(239, 68, 68, 0.75)';
+        minimapCtx.lineWidth = 2;
+        minimapCtx.beginPath();
+        minimapCtx.arc(cx, cy, mapR, 0, Math.PI * 2);
+        minimapCtx.stroke();
+
+        const king = sortedFishes[0];
+        for (let i = 0; i < sortedFishes.length; i++) {
+          const f = sortedFishes[i];
+          if (!f.alive) continue;
+          const mx = cx + (f.x / ARENA_RADIUS) * (mapR - 4);
+          const my = cy + (f.y / ARENA_RADIUS) * (mapR - 4);
+
+          minimapCtx.beginPath();
+          if (f.isPlayer) {
+            minimapCtx.fillStyle = '#fde047';
+            minimapCtx.arc(mx, my, 4.2, 0, Math.PI * 2);
+            minimapCtx.fill();
+            minimapCtx.strokeStyle = '#ffffff';
+            minimapCtx.lineWidth = 1.5;
+            minimapCtx.stroke();
+          } else if (f === king) {
+            minimapCtx.fillStyle = '#fb923c';
+            minimapCtx.arc(mx, my, 3.8, 0, Math.PI * 2);
+            minimapCtx.fill();
+          } else {
+            minimapCtx.fillStyle = f.ringColor.hex;
+            minimapCtx.arc(mx, my, 2.3, 0, Math.PI * 2);
+            minimapCtx.fill();
+          }
+        }
+      }
+
+      // =========================================================================
+      // 9. HUD, FPS METER & MAIN GAME LOOP
+      // =========================================================================
+      let lastHudUpdate = 0;
+      let fpsFrames = 0;
+      let fpsLastTime = performance.now();
+
+      function updateFpsMeter(now) {
+        fpsFrames++;
+        if (now - fpsLastTime >= 450) {
+          const fps = Math.round((fpsFrames * 1000) / (now - fpsLastTime));
+          const el = document.getElementById('hudFpsCounter');
+          if (el) {
+            el.textContent = `${fps} FPS`;
+            el.className = fps >= 50
+              ? 'font-mono text-[11px] text-emerald-300'
+              : fps >= 30
+              ? 'font-mono text-[11px] text-amber-300'
+              : 'font-mono text-[11px] text-rose-400';
+          }
+          fpsFrames = 0;
+          fpsLastTime = now;
+        }
+      }
+
+      function updateHUD(sortedFishes) {
+        const p = world.player;
+        if (!p || world.state !== 'playing') return;
+
+        const boostFill = document.getElementById('hudBoostFill');
+        const pct = Math.max(0, Math.min(100, (p.stamina / p.maxStamina) * 100));
+        boostFill.style.width = `${pct}%`;
+        boostFill.style.opacity = p.boostCooldown ? '0.45' : '1';
+
+        const now = performance.now();
+        if (now - lastHudUpdate < 110) return;
+        lastHudUpdate = now;
+
+        document.getElementById('hudScore').textContent = p.score.toLocaleString();
+        document.getElementById('hudKills').textContent = p.kills;
+        const romanTiers = ['I', 'II', 'III', 'IV', 'MAX'];
+        document.getElementById('hudWeaponTier').textContent = `Tier ${romanTiers[p.weaponTier - 1]}`;
+
+        const streakBadge = document.getElementById('hudStreakBadge');
+        if (p.streak >= 2) {
+          streakBadge.classList.remove('hidden');
+          document.getElementById('hudStreakText').textContent = `${p.streak}x KILL STREAK`;
+        } else {
+          streakBadge.classList.add('hidden');
+        }
+
+        const chainBadge = document.getElementById('hudColorChainBadge');
+        if (p.colorChainCount >= 1 && p.lastRingColorId) {
+          const rObj = RING_COLORS.find(c => c.id === p.lastRingColorId);
+          chainBadge.classList.remove('hidden');
+          document.getElementById('hudChainDot').style.backgroundColor = rObj ? rObj.hex : '#fff';
+          document.getElementById('hudColorChainText').textContent =
+            `${rObj ? rObj.name.toUpperCase() : ''} RING CHAIN x${p.colorChainCount + 1}`;
+        } else {
+          chainBadge.classList.add('hidden');
+        }
+
+        document.getElementById('hudAliveCount').textContent = `${sortedFishes.length} Hunters`;
+        const lbList = document.getElementById('leaderboardList');
+        let html = '';
+        const topCount = Math.min(8, sortedFishes.length);
+        for (let i = 0; i < topCount; i++) {
+          const entry = sortedFishes[i];
+          const isMe = entry.isPlayer;
+          const rankIcon = i === 0 ? '👑' : `#${i + 1}`;
+          html += `
+            <div class="flex items-center justify-between px-2 py-0.5 rounded-lg ${isMe ? 'bg-amber-400/25 text-amber-300 font-extrabold' : 'text-sky-100/90'}">
+              <div class="flex items-center gap-1.5 truncate max-w-[115px] sm:max-w-[130px]">
+                <span class="w-5 text-center text-[11px]">${rankIcon}</span>
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${entry.ringColor.hex}"></span>
+                <span class="truncate">${escapeHtml(entry.name)}</span>
+              </div>
+              <span class="font-bold text-[11px] ml-1">${entry.score.toLocaleString()}</span>
+            </div>
+          `;
+        }
+        lbList.innerHTML = html;
+
+        drawMinimap(sortedFishes);
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      let lastFrameTime = performance.now();
+
+      function gameLoop(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+        world.time += dt;
+        updateFpsMeter(now);
+
+        const viewW = window.innerWidth;
+        const viewH = window.innerHeight;
+
+        if (world.state === 'playing' && world.player && world.player.alive) {
+          const dx = input.mouseX - viewW / 2;
+          const dy = input.mouseY - viewH / 2;
+          if (dx * dx + dy * dy > 25) {
+            world.player.targetAngle = Math.atan2(dy, dx);
+          }
+          world.player.isBoosting = input.boosting;
+        }
+
+        for (let i = 0; i < world.fishes.length; i++) {
+          world.fishes[i].update(dt, world);
+        }
+
+        for (let i = 0; i < world.ambientBubbles.length; i++) {
+          const b = world.ambientBubbles[i];
+          b.y -= b.speed * dt;
+          if (b.y < -ARENA_RADIUS) {
+            b.y = ARENA_RADIUS;
+            b.x = randRange(-ARENA_RADIUS, ARENA_RADIUS);
+          }
+        }
+
+        for (let i = world.particles.length - 1; i >= 0; i--) {
+          const p = world.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          p.alpha = p.life / p.maxLife;
+          if (p.life <= 0) world.particles.splice(i, 1);
+        }
+
+        for (let i = world.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = world.floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.life -= dt;
+          ft.alpha = Math.min(1, (ft.life / ft.maxLife) * 1.4);
+          if (ft.life <= 0) world.floatingTexts.splice(i, 1);
+        }
+
+        resolveCombatAndCollisions(dt);
+
+        const sortedFishes = [...world.fishes].sort((a, b) => b.score - a.score);
+        const kingFish = sortedFishes[0];
+
+        if (world.state === 'playing' && world.player && world.player.alive) {
+          world.camera.x += (world.player.x - world.camera.x) * Math.min(1, 8.5 * dt);
+          world.camera.y += (world.player.y - world.camera.y) * Math.min(1, 8.5 * dt);
+          const sizeRatio = (world.player.radius - 26) / 45;
+          const responsiveBaseZoom = Math.min(1, Math.max(0.68, viewW / 1280));
+          const targetZoom = responsiveBaseZoom * Math.max(0.62, 1 - sizeRatio * 0.34);
+          world.camera.zoom += (targetZoom - world.camera.zoom) * Math.min(1, 3.5 * dt);
+        } else if (kingFish) {
+          world.camera.x += (kingFish.x - world.camera.x) * Math.min(1, 3 * dt);
+          world.camera.y += (kingFish.y - world.camera.y) * Math.min(1, 3 * dt);
+          world.camera.zoom += (0.82 - world.camera.zoom) * Math.min(1, 2 * dt);
+        }
+
+        let shakeX = 0;
+        let shakeY = 0;
+        if (world.screenShake > 0.1) {
+          shakeX = randRange(-world.screenShake, world.screenShake);
+          shakeY = randRange(-world.screenShake, world.screenShake);
+          world.screenShake *= Math.pow(0.015, dt);
+        } else {
+          world.screenShake = 0;
+        }
+
+        drawUnderwaterBackground(world.camera.x + shakeX, world.camera.y + shakeY, world.camera.zoom, viewW, viewH);
+        drawOrbs(world.camera.x, world.camera.y, world.camera.zoom, viewW, viewH);
+
+        const renderOrder = [...world.fishes].sort((a, b) => a.radius - b.radius);
+        for (let i = 0; i < renderOrder.length; i++) {
+          const f = renderOrder[i];
+          drawFish(f, f === kingFish, world.camera.x, world.camera.y, world.camera.zoom, viewW, viewH);
+        }
+
+        drawParticlesAndText();
+        ctx.restore(); // Exit world camera transform
+
+        updateHUD(sortedFishes);
+        requestAnimationFrame(gameLoop);
+      }
+
+      // =========================================================================
+      // 10. UI SETUP & EVENT LISTENERS
+      // =========================================================================
+      function buildLoadoutSelectors() {
+        const skinGrid = document.getElementById('skinGrid');
+        const skinLabel = document.getElementById('selectedSkinLabel');
+
+        FISH_SKINS.forEach((skin, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `card-option rounded-2xl p-2 flex flex-col items-center justify-center gap-1 cursor-pointer ${idx === 0 ? 'selected' : ''}`;
+          btn.innerHTML = `
+            <span class="text-2xl leading-none">${skin.emoji}</span>
+            <span class="text-[10px] font-bold text-center leading-tight text-sky-100 line-clamp-1">${skin.name.split(' ')[0]}</span>
+          `;
+          btn.addEventListener('click', () => {
+            selectedSkin = skin;
+            skinLabel.textContent = skin.name;
+            skinGrid.querySelectorAll('button').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+          });
+          skinGrid.appendChild(btn);
+        });
+
+        const weaponGrid = document.getElementById('weaponGrid');
+        const weaponLabel = document.getElementById('selectedWeaponLabel');
+
+        WEAPON_TYPES.forEach((weapon, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `card-option rounded-2xl p-2 flex flex-col items-center justify-center gap-1 cursor-pointer ${idx === 0 ? 'selected' : ''}`;
+          btn.innerHTML = `
+            <span class="text-xl leading-none">${weapon.emoji}</span>
+            <span class="text-[11px] font-bold text-center leading-tight text-sky-100">${weapon.name}</span>
+          `;
+          btn.addEventListener('click', () => {
+            selectedWeapon = weapon;
+            weaponLabel.textContent = weapon.name;
+            weaponGrid.querySelectorAll('button').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+          });
+          weaponGrid.appendChild(btn);
+        });
+      }
+
+      // Pointer & Keyboard Controls
+      window.addEventListener('mousemove', e => {
+        if (!input.usingTouch) {
+          input.mouseX = e.clientX;
+          input.mouseY = e.clientY;
+        }
+      });
+
+      window.addEventListener('mousedown', e => {
+        if (e.button === 0 && world.state === 'playing') {
+          input.boosting = true;
+        }
+      });
+
+      window.addEventListener('mouseup', e => {
+        if (e.button === 0) input.boosting = false;
+      });
+
+      window.addEventListener('keydown', e => {
+        if (e.code === 'Space' && world.state === 'playing') {
+          e.preventDefault();
+          input.boosting = true;
+        } else if (e.code === 'KeyP' && document.activeElement !== document.getElementById('playerNameInput')) {
+          toggleLowLagMode();
+        }
+      });
+
+      window.addEventListener('keyup', e => {
+        if (e.code === 'Space') input.boosting = false;
+      });
+
+      // Touch Controls
+      canvas.addEventListener('touchstart', e => {
+        if (world.state !== 'playing') return;
+        input.usingTouch = true;
+        const touch = e.touches[0];
+        input.mouseX = touch.clientX;
+        input.mouseY = touch.clientY;
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', e => {
+        if (world.state !== 'playing') return;
+        const touch = e.touches[0];
+        input.mouseX = touch.clientX;
+        input.mouseY = touch.clientY;
+      }, { passive: true });
+
+      const mobileBoostBtn = document.getElementById('mobileBoostBtn');
+      mobileBoostBtn.addEventListener('touchstart', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        input.boosting = true;
+      }, { passive: false });
+
+      mobileBoostBtn.addEventListener('touchend', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        input.boosting = false;
+      }, { passive: false });
+
+      // Menu, HUD & Modal Buttons
+      document.getElementById('randomNameBtn').addEventListener('click', () => {
+        const name = BOT_NAMES[randInt(0, BOT_NAMES.length - 1)] + randInt(1, 99);
+        document.getElementById('playerNameInput').value = name;
+      });
+
+      document.getElementById('menuLowLagToggle').addEventListener('click', toggleLowLagMode);
+      document.getElementById('hudQualityToggleBtn').addEventListener('click', toggleLowLagMode);
+
+      document.getElementById('playBtn').addEventListener('click', startGame);
+      document.getElementById('playAgainBtn').addEventListener('click', startGame);
+
+      document.getElementById('changeLoadoutBtn').addEventListener('click', () => {
+        document.getElementById('gameOverModal').classList.add('hidden');
+        document.getElementById('gameOverModal').classList.remove('flex');
+        document.getElementById('startMenu').classList.remove('hidden');
+        world.state = 'menu';
+      });
+
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        sound.init();
+        const isMuted = sound.toggleMute();
+        document.getElementById('soundIconOn').classList.toggle('hidden', isMuted);
+        document.getElementById('soundIconOff').classList.toggle('hidden', !isMuted);
+      });
+
+      document.getElementById('playerNameInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') startGame();
+      });
+
+      // Boot Game
+      window.onload = function () {
+        applyPerformanceUI();
+        resizeCanvas();
+        buildLoadoutSelectors();
+        initArenaEntities();
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>

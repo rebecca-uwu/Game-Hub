@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gartic.io - Draw, Guess, WIN!</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Nunito', sans-serif;
+            background: radial-gradient(circle at 50% 20%, #0ea5e9 0%, #0284c7 45%, #0369a1 100%);
+            color: #1e293b;
+        }
+        .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        .gartic-pattern {
+            background-image:
+                radial-gradient(rgba(255, 255, 255, 0.14) 2px, transparent 2px),
+                radial-gradient(rgba(255, 255, 255, 0.08) 2px, transparent 2px);
+            background-size: 32px 32px;
+            background-position: 0 0, 16px 16px;
+        }
+        .card-panel {
+            background: #ffffff;
+            border-radius: 22px;
+            box-shadow: 0 12px 32px rgba(3, 44, 73, 0.35), 0 3px 0 rgba(255, 255, 255, 0.6) inset;
+        }
+        .btn-gartic-yellow {
+            background: linear-gradient(180deg, #fde047 0%, #facc15 100%);
+            color: #1e293b;
+            box-shadow: 0 4px 0 #ca8a04;
+            transition: transform 0.1s, filter 0.15s;
+        }
+        .btn-gartic-yellow:hover {
+            filter: brightness(1.05);
+            transform: translateY(-1px);
+        }
+        .btn-gartic-yellow:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #ca8a04;
+        }
+        .btn-gartic-blue {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 0 #075985;
+            transition: transform 0.1s, filter 0.15s;
+        }
+        .btn-gartic-blue:hover {
+            filter: brightness(1.06);
+            transform: translateY(-1px);
+        }
+        .btn-gartic-blue:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #075985;
+        }
+        .btn-gartic-green {
+            background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 0 #15803d;
+            transition: transform 0.1s, filter 0.15s;
+        }
+        .btn-gartic-green:hover {
+            filter: brightness(1.06);
+            transform: translateY(-1px);
+        }
+        .btn-gartic-green:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #15803d;
+        }
+        #drawCanvas {
+            touch-action: none;
+            cursor: crosshair;
+            background: #ffffff;
+        }
+        .tool-active {
+            outline: 3px solid #0284c7;
+            transform: scale(1.08);
+            background-color: #e0f2fe !important;
+        }
+        .color-active {
+            outline: 3px solid #0f172a;
+            transform: scale(1.16);
+            z-index: 5;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        @keyframes popScale {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop-in {
+            animation: popScale 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+    </style>
+</head>
+<body class="gartic-pattern flex flex-col items-center justify-center">
+
+    <!-- 1. AUTHENTIC GARTIC.IO LOBBY / ROOM SETUP SCREEN -->
+    <div id="lobbyOverlay" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-sky-900/40 backdrop-blur-sm">
+        <div class="card-panel w-full max-w-3xl p-6 sm:p-8 pop-in">
+            <div class="flex items-center justify-between mb-3">
+                <a href="/" class="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 transition">
+                    ← ARCADE HUB
+                </a>
+                <span class="text-xs font-extrabold text-sky-600">PASTURE &amp; PIXEL ARENA</span>
+            </div>
+
+            <!-- Logo Header -->
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center gap-2 bg-sky-100 text-sky-700 px-4 py-1 rounded-full text-xs font-extrabold tracking-wider uppercase mb-2">
+                    <span>🎨 Real-Time Multiplayer</span> • <span>Draw &amp; Guess</span>
+                </div>
+                <h1 class="font-display text-5xl sm:text-6xl font-bold tracking-tight text-sky-600 drop-shadow-sm">
+                    Gartic<span class="text-amber-400">.io</span>
+                </h1>
+                <p class="text-slate-500 font-bold text-sm sm:text-base mt-1">Draw, guess, WIN! Create a room for friends or play with AI guessers.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Left Column: Profile & Avatar -->
+                <div class="bg-slate-50 rounded-2xl p-5 border-2 border-slate-200/80 flex flex-col justify-between">
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">1. Choose Your Avatar &amp; Nickname</label>
+
+                        <div class="flex items-center gap-4 mb-4">
+                            <div id="selectedAvatarPreview" class="w-16 h-16 rounded-2xl bg-sky-500 text-white flex items-center justify-center text-4xl shadow-md border-4 border-white shrink-0">
+                                🦊
+                            </div>
+                            <div class="flex-1">
+                                <input id="nicknameInput" type="text" maxlength="16" placeholder="Enter Nickname..."
+                                    class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 focus:border-sky-500 outline-none font-extrabold text-slate-800 text-base bg-white">
+                            </div>
+                        </div>
+
+                        <div id="avatarGrid" class="grid grid-cols-6 gap-2 mb-4"></div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200 flex items-center justify-between text-xs font-bold text-slate-500">
+                        <span id="connectionStatus">🔄 Connecting to servers...</span>
+                        <button id="toggleSoundLobby" type="button" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-extrabold cursor-pointer">🔊 SFX ON</button>
+                    </div>
+                </div>
+
+                <!-- Right Column: Create Room vs Join Room -->
+                <div class="flex flex-col justify-between gap-4">
+                    <div class="bg-sky-50 rounded-2xl p-5 border-2 border-sky-200">
+                        <label class="block text-xs font-extrabold uppercase tracking-wider text-sky-700 mb-2">2A. Create New Room</label>
+                        <div class="grid grid-cols-2 gap-2.5 mb-3">
+                            <div>
+                                <span class="block text-[11px] font-extrabold text-slate-500 mb-1">WORD THEME</span>
+                                <select id="themeSelect" class="w-full px-3 py-2 rounded-xl border-2 border-sky-200 bg-white font-extrabold text-slate-700 text-sm outline-none">
+                                    <option value="general">🌟 General Mix</option>
+                                    <option value="animals">🐾 Animals</option>
+                                    <option value="food">🍕 Food &amp; Treats</option>
+                                    <option value="objects">🚀 Everyday &amp; Sci-Fi</option>
+                                    <option value="actions">⚡ Verbs &amp; Actions</option>
+                                </select>
+                            </div>
+                            <div>
+                                <span class="block text-[11px] font-extrabold text-slate-500 mb-1">POINTS TO WIN</span>
+                                <select id="goalScoreSelect" class="w-full px-3 py-2 rounded-xl border-2 border-sky-200 bg-white font-extrabold text-slate-700 text-sm outline-none">
+                                    <option value="80">80 Pts (Fast)</option>
+                                    <option value="120" selected>120 Pts (Classic)</option>
+                                    <option value="180">180 Pts (Long)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button id="createRoomBtn" type="button" class="btn-gartic-yellow w-full py-3 rounded-xl font-display font-bold text-lg tracking-wide cursor-pointer">
+                            ✨ CREATE ROOM
+                        </button>
+                    </div>
+
+                    <div class="bg-amber-50 rounded-2xl p-5 border-2 border-amber-200">
+                        <label class="block text-xs font-extrabold uppercase tracking-wider text-amber-700 mb-2">2B. Join Friend's Room Code</label>
+                        <div class="flex gap-2">
+                            <input id="roomCodeInput" type="text" maxlength="6" placeholder="ROOM CODE"
+                                class="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-amber-300 focus:border-amber-500 outline-none font-display font-bold text-center text-lg uppercase tracking-widest text-slate-800 bg-white">
+                            <button id="joinRoomBtn" type="button" class="btn-gartic-blue px-5 py-2.5 rounded-xl font-display font-bold text-base tracking-wide cursor-pointer">
+                                JOIN
+                            </button>
+                        </div>
+                        <p id="lobbyError" class="text-xs font-extrabold text-rose-600 mt-2 hidden"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. MAIN MULTIPLAYER GAME ARENA -->
+    <div id="gameContainer" class="hidden w-full h-full max-w-[1440px] mx-auto p-2.5 sm:p-4 flex flex-col gap-2.5">
+
+        <!-- TOP HEADER BAR -->
+        <header class="card-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-3">
+                <span class="font-display text-2xl sm:text-3xl font-bold text-sky-600">Gartic<span class="text-amber-400">.io</span></span>
+                <div class="flex items-center gap-1.5 bg-sky-100 px-3 py-1 rounded-xl border border-sky-200">
+                    <span class="text-xs font-extrabold text-sky-700">ROOM:</span>
+                    <span id="headerRoomCode" class="font-display font-bold text-base text-slate-800 tracking-wider">-----</span>
+                    <button id="copyRoomBtn" type="button" title="Copy Room Code" class="ml-1 px-2 py-0.5 rounded-lg bg-sky-500 text-white text-xs font-extrabold hover:bg-sky-600 cursor-pointer">
+                        COPY
+                    </button>
+                </div>
+                <span id="headerThemeBadge" class="hidden md:inline-block bg-amber-100 text-amber-800 px-3 py-1 rounded-xl text-xs font-extrabold uppercase">
+                    🌟 GENERAL MIX
+                </span>
+            </div>
+
+            <!-- Center Secret Word / Masked Hint Display -->
+            <div class="flex-1 flex flex-col items-center justify-center min-w-[200px]">
+                <div id="wordStatusLabel" class="text-[11px] font-extrabold uppercase tracking-widest text-slate-400">
+                    WAITING FOR PLAYERS
+                </div>
+                <div id="wordHintDisplay" class="font-display text-2xl sm:text-3xl font-bold tracking-[0.22em] text-slate-800">
+                    _ _ _ _ _
+                </div>
+            </div>
+
+            <!-- Right Controls -->
+            <div class="flex items-center gap-2">
+                <button id="addBotBtn" type="button" title="Add an AI Bot to draw & guess with you" class="btn-gartic-green px-3 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm cursor-pointer">
+                    🤖 + BOT
+                </button>
+                <button id="toggleSoundGame" type="button" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm cursor-pointer">
+                    🔊
+                </button>
+                <button id="leaveRoomBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-extrabold text-xs sm:text-sm cursor-pointer">
+                    EXIT
+                </button>
+            </div>
+        </header>
+
+        <!-- 3-COLUMN ARENA BODY -->
+        <main class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5">
+
+            <!-- LEFT: PLAYER LEADERBOARD (3 Cols on Desktop) -->
+            <aside class="card-panel lg:col-span-3 p-3 flex flex-col min-h-0 order-2 lg:order-1">
+                <div class="flex items-center justify-between pb-2 mb-2 border-b-2 border-slate-100">
+                    <span class="font-display font-bold text-base text-slate-700">🏆 PLAYERS</span>
+                    <span id="goalTargetLabel" class="text-xs font-extrabold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">Goal: 120 pts</span>
+                </div>
+                <div id="playerList" class="flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
+            </aside>
+
+            <!-- CENTER: DRAWING BOARD & TIMER (6 Cols on Desktop) -->
+            <section class="card-panel lg:col-span-6 p-3 flex flex-col justify-between min-h-0 relative order-1 lg:order-2">
+
+                <!-- Timer Bar -->
+                <div class="flex items-center gap-3 mb-2 shrink-0">
+                    <div class="w-9 h-9 rounded-full bg-sky-100 text-sky-700 font-display font-bold text-base flex items-center justify-center shrink-0" id="timerBadge">
+                        80
+                    </div>
+                    <div class="flex-1 h-3.5 bg-slate-200 rounded-full overflow-hidden p-0.5">
+                        <div id="timerFill" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 rounded-full transition-all duration-200" style="width: 100%"></div>
+                    </div>
+                    <div id="roundBadge" class="text-xs font-extrabold text-slate-500 shrink-0">
+                        ROUND 1
+                    </div>
+                </div>
+
+                <!-- Canvas Wrapper -->
+                <div class="relative flex-1 min-h-[240px] w-full rounded-2xl border-4 border-slate-200 overflow-hidden bg-white flex items-center justify-center">
+                    <canvas id="drawCanvas" class="w-full h-full block"></canvas>
+
+                    <!-- OVERLAY A: Waiting in Room Before Start -->
+                    <div id="waitingOverlay" class="hidden absolute inset-0 bg-slate-900/75 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center text-white">
+                        <div class="text-5xl mb-2">🎨</div>
+                        <h2 class="font-display text-3xl font-bold mb-1">Ready to Sketch!</h2>
+                        <p class="text-sky-200 text-sm font-bold max-w-sm mb-5">
+                            Share room code <span id="waitingCodeText" class="text-amber-300 underline font-black">-----</span> with friends, or click "+ BOT" to practice!
+                        </p>
+                        <button id="startGameBtn" type="button" class="btn-gartic-yellow px-8 py-3.5 rounded-2xl font-display font-bold text-xl tracking-wide cursor-pointer">
+                            ▶️ START GAME
+                        </button>
+                    </div>
+
+                    <!-- OVERLAY B: Drawer Word Choice Modal -->
+                    <div id="wordChoiceOverlay" class="hidden absolute inset-0 bg-sky-950/85 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center text-white">
+                        <span class="bg-amber-400 text-slate-900 text-xs font-black uppercase px-3 py-1 rounded-full mb-2">YOUR TURN TO DRAW!</span>
+                        <h2 class="font-display text-2xl sm:text-3xl font-bold mb-1">Choose a Word</h2>
+                        <p class="text-sky-200 text-xs font-bold mb-5">Pick one of the two secret words below before time runs out:</p>
+                        <div id="wordChoiceButtons" class="flex flex-col sm:flex-row gap-3 w-full max-w-md justify-center"></div>
+                    </div>
+
+                    <!-- OVERLAY C: Round Intermission Reveal -->
+                    <div id="turnEndOverlay" class="hidden absolute inset-0 bg-slate-900/85 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center text-white">
+                        <div id="turnEndEmoji" class="text-5xl mb-2">🎉</div>
+                        <h2 id="turnEndTitle" class="font-display text-2xl sm:text-3xl font-bold text-amber-300 mb-1">Time's Up!</h2>
+                        <p class="text-slate-200 text-base font-bold">
+                            The secret word was: <span id="revealedWordText" class="text-emerald-400 font-black uppercase tracking-wider">APPLE</span>
+                        </p>
+                        <p class="text-xs text-slate-400 font-bold mt-3">Next artist up in a moment...</p>
+                    </div>
+
+                    <!-- OVERLAY D: Match Podium / Winner Screen -->
+                    <div id="podiumOverlay" class="hidden absolute inset-0 bg-gradient-to-b from-sky-900/95 to-indigo-950/95 flex flex-col items-center justify-center p-6 text-center text-white">
+                        <div class="text-6xl mb-2">👑</div>
+                        <h2 class="font-display text-4xl font-bold text-amber-300 mb-1">VICTORY!</h2>
+                        <p id="winnerAnnouncement" class="text-lg font-extrabold text-white mb-5">Player wins the match!</p>
+                        <button id="playAgainBtn" type="button" class="btn-gartic-yellow px-8 py-3 rounded-2xl font-display font-bold text-lg cursor-pointer">
+                            🔄 PLAY AGAIN
+                        </button>
+                    </div>
+                </div>
+
+                <!-- DRAWING TOOLBAR (Visible Only to Active Drawer) -->
+                <div id="drawingToolbar" class="hidden mt-2.5 pt-2 border-t-2 border-slate-100 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <div id="colorPalette" class="flex flex-wrap items-center gap-1.5"></div>
+
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" data-size="4" class="brush-size-btn w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer" title="Thin Brush">
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-800"></span>
+                        </button>
+                        <button type="button" data-size="9" class="brush-size-btn tool-active w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer" title="Medium Brush">
+                            <span class="w-3 h-3 rounded-full bg-slate-800"></span>
+                        </button>
+                        <button type="button" data-size="18" class="brush-size-btn w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer" title="Thick Brush">
+                            <span class="w-4 h-4 rounded-full bg-slate-800"></span>
+                        </button>
+                        <button type="button" data-size="28" class="brush-size-btn w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer" title="Huge Brush">
+                            <span class="w-5 h-5 rounded-full bg-slate-800"></span>
+                        </button>
+
+                        <div class="w-px h-6 bg-slate-200 mx-0.5"></div>
+
+                        <button id="toolBrush" type="button" class="tool-btn tool-active px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-extrabold cursor-pointer" title="Pencil / Brush">🖌️</button>
+                        <button id="toolBucket" type="button" class="tool-btn px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-extrabold cursor-pointer" title="Bucket Fill">🪣</button>
+                        <button id="toolEraser" type="button" class="tool-btn px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-extrabold cursor-pointer" title="Eraser">🧽</button>
+                        <button id="toolClear" type="button" class="px-2.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-extrabold cursor-pointer" title="Clear Canvas">🗑️ CLEAR</button>
+                    </div>
+                </div>
+
+                <!-- GUESSER STATUS BANNER (Visible When Another Player Is Drawing) -->
+                <div id="guesserBanner" class="mt-2.5 py-2 px-4 rounded-xl bg-sky-50 border border-sky-200 text-center text-xs sm:text-sm font-extrabold text-sky-800 shrink-0">
+                    👀 Watch the canvas and type your guesses in the box on the right!
+                </div>
+            </section>
+
+            <!-- RIGHT: ANSWERS & CHAT FEED (3 Cols on Desktop) -->
+            <aside class="card-panel lg:col-span-3 p-3 flex flex-col min-h-0 order-3">
+                <div class="flex items-center justify-between pb-2 mb-2 border-b-2 border-slate-100">
+                    <span class="font-display font-bold text-base text-sky-700">💬 ANSWERS &amp; GUESSES</span>
+                    <button id="hintBtn" type="button" class="hidden text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-900 px-2.5 py-1 rounded-lg cursor-pointer">
+                        💡 REVEAL LETTER
+                    </button>
+                </div>
+
+                <div id="chatMessages" class="flex-1 overflow-y-auto space-y-1.5 pr-1 mb-2 text-sm"></div>
+
+                <form id="guessForm" class="flex gap-1.5 shrink-0">
+                    <input id="guessInput" type="text" autocomplete="off" maxlength="40" placeholder="Type your guess here..."
+                        class="flex-1 px-3 py-2 rounded-xl border-2 border-slate-300 focus:border-sky-500 outline-none font-extrabold text-slate-800 text-sm">
+                    <button id="sendGuessBtn" type="submit" class="btn-gartic-blue px-3.5 py-2 rounded-xl font-extrabold text-sm cursor-pointer">
+                        ➤
+                    </button>
+                </form>
+            </aside>
+        </main>
+    </div>
+
+    <!-- 3. WEBSOCKET MULTIPLAYER & GARTIC.IO ENGINE -->
+    <script>
+        class SoundFX {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            playTone(freq, endFreq, duration, type = 'sine', gainVal = 0.14, delay = 0) {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime + delay;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+                gain.gain.setValueAtTime(gainVal, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration + 0.02);
+            }
+            pop() { this.playTone(520, 780, 0.09, 'sine', 0.1); }
+            closeGuess() { this.playTone(440, 490, 0.14, 'triangle', 0.12); }
+            correctGuess() {
+                this.playTone(523.25, null, 0.11, 'triangle', 0.16, 0);
+                this.playTone(659.25, null, 0.11, 'triangle', 0.16, 0.09);
+                this.playTone(783.99, null, 0.18, 'triangle', 0.18, 0.18);
+            }
+            roundStart() {
+                this.playTone(392.00, null, 0.1, 'sine', 0.14, 0);
+                this.playTone(523.25, null, 0.16, 'sine', 0.16, 0.1);
+            }
+            tickUrgent() { this.playTone(880, 660, 0.06, 'square', 0.05); }
+            victory() {
+                [523.25, 659.25, 783.99, 1046.50].forEach((f, idx) => {
+                    this.playTone(f, null, 0.18, 'triangle', 0.18, idx * 0.11);
+                });
+            }
+        }
+        const sfx = new SoundFX();
+
+        const WORD_BANK = {
+            general: [
+                "ELEPHANT", "PIZZA", "ASTRONAUT", "GUITAR", "BICYCLE", "PENGUIN", "VOLCANO",
+                "UNICORN", "HAMBURGER", "DRAGON", "SNOWMAN", "HELICOPTER", "CACTUS", "PIRATE",
+                "MERMAID", "SKATEBOARD", "SUNFLOWER", "LIGHTHOUSE", "OCTOPUS", "DINOSAUR",
+                "POPCORN", "WATERMELON", "TELESCOPE", "WIZARD", "FLAMINGO", "RAINBOW"
+            ],
+            animals: [
+                "GIRAFFE", "KANGAROO", "CHAMELEON", "HEDGEHOG", "PLATYPUS", "DOLPHIN",
+                "CHEETAH", "ARMADILLO", "PEACOCK", "WALRUS", "KOALA", "SCORPION",
+                "PANDA", "CROCODILE", "JELLYFISH", "HUMMINGBIRD", "PORCUPINE", "NARWHAL"
+            ],
+            food: [
+                "SPAGHETTI", "PANCAKES", "SUSHI", "CROISSANT", "TACO", "CHEESECAKE",
+                "AVOCADO", "PINEAPPLE", "DONUT", "PRETZEL", "CUPCAKE", "BURRITO",
+                "WAFFLE", "ICE CREAM", "BROCCOLI", "STRAWBERRY", "DUMPLING", "LASAGNA"
+            ],
+            objects: [
+                "SPACESHIP", "MICROSCOPE", "SUBMARINE", "TYPEWRITER", "HOURGLASS", "COMPASS",
+                "CHANDELIER", "TREASURE CHEST", "ALARM CLOCK", "BOOMERANG", "BACKPACK",
+                "SATELLITE", "ROLLERCOASTER", "WINDMILL", "CASTLE", "PARACHUTE"
+            ],
+            actions: [
+                "SURFING", "JUGGLING", "SLEEPWALKING", "SKATEBOARDING", "FISHING",
+                "SKYDIVING", "COOKING", "DANCING", "CLIMBING", "SWIMMING", "SNEEZING",
+                "PAINTING", "GARDENING", "CAMPING", "ICE SKATING", "BOWLING"
+            ]
+        };
+
+        const AVATARS = ["🦊", "🐼", "🐸", "🦁", "🐙", "🐧", "🦄", "🐯", "🐶", "🐨", "🐵", "🐲"];
+        const PALETTE = [
+            "#000000", "#7f7f7f", "#ffffff", "#ef4444", "#f97316", "#eab308",
+            "#22c55e", "#06b6d4", "#3b82f6", "#8b5cf6", "#ec4899", "#78350f",
+            "#fca5a5", "#fde047", "#86efac", "#93c5fd", "#d8b4fe", "#d6d3d1"
+        ];
+
+        let ws = null;
+        let currentUserId = null;
+
+        const app = {
+            selectedAvatar: AVATARS[0],
+            nickname: "Artist",
+            roomCode: null,
+            roomData: null,
+            currentColor: "#000000",
+            brushSize: 9,
+            tool: "brush",
+            isDrawing: false,
+            lastStrokeEpoch: 0,
+            clockInterval: null,
+            botTimer: 0
+        };
+
+        function connectWebSocket() {
+            const statusEl = document.getElementById('connectionStatus');
+            const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${proto}//${window.location.host}`);
+
+            ws.onopen = () => {
+                statusEl.textContent = "🟢 Online & Ready";
+            };
+
+            ws.onmessage = (event) => {
+                let msg;
+                try { msg = JSON.parse(event.data); } catch (_e) { return; }
+                if (!msg || !msg.type) return;
+
+                if (msg.type === 'welcome') {
+                    currentUserId = msg.id;
+                } else if (msg.type === 'gio_error') {
+                    showLobbyError(msg.message || "Room error.");
+                } else if (msg.type === 'gio_state') {
+                    const prevStatus = app.roomData?.status;
+                    app.roomData = msg.room;
+                    app.roomCode = msg.room.code;
+
+                    document.getElementById('lobbyOverlay').classList.add('hidden');
+                    document.getElementById('gameContainer').classList.remove('hidden');
+
+                    if (app.roomData.status === 'drawing' && prevStatus !== 'drawing') {
+                        sfx.roundStart();
+                    } else if (app.roomData.status === 'podium' && prevStatus !== 'podium') {
+                        sfx.victory();
+                    }
+
+                    if (app.roomData.strokeEpoch !== app.lastStrokeEpoch) {
+                        app.lastStrokeEpoch = app.roomData.strokeEpoch;
+                        clearCanvasLocal();
+                    }
+                    renderRoomState();
+                } else if (msg.type === 'gio_stroke') {
+                    if (app.roomData && app.roomData.drawerId !== currentUserId) {
+                        applyStrokeToCanvas(msg.action);
+                    }
+                } else if (msg.type === 'gio_strokes_batch') {
+                    clearCanvasLocal();
+                    (msg.strokes || []).forEach(act => applyStrokeToCanvas(act));
+                } else if (msg.type === 'gio_chat') {
+                    appendChatMessage(msg.msg);
+                }
+            };
+
+            ws.onclose = () => {
+                statusEl.textContent = "🔴 Reconnecting to server...";
+                setTimeout(connectWebSocket, 2500);
+            };
+        }
+
+        function wsSend(payload) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify(payload));
+            }
+        }
+
+        const canvas = document.getElementById('drawCanvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const CANVAS_W = 800;
+        const CANVAS_H = 520;
+        canvas.width = CANVAS_W;
+        canvas.height = CANVAS_H;
+
+        function clearCanvasLocal() {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+        }
+        clearCanvasLocal();
+
+        function initLobbySelectors() {
+            const avatarGrid = document.getElementById('avatarGrid');
+            AVATARS.forEach(emoji => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = emoji;
+                btn.className = 'text-2xl p-1.5 rounded-xl bg-white hover:bg-sky-100 border-2 border-slate-200 transition cursor-pointer';
+                btn.addEventListener('click', () => {
+                    app.selectedAvatar = emoji;
+                    document.getElementById('selectedAvatarPreview').textContent = emoji;
+                    sfx.pop();
+                });
+                avatarGrid.appendChild(btn);
+            });
+
+            const paletteEl = document.getElementById('colorPalette');
+            PALETTE.forEach((hex, idx) => {
+                const swatch = document.createElement('button');
+                swatch.type = 'button';
+                swatch.className = `w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 border-slate-300 cursor-pointer transition ${idx === 0 ? 'color-active' : ''}`;
+                swatch.style.backgroundColor = hex;
+                swatch.addEventListener('click', () => {
+                    app.currentColor = hex;
+                    if (app.tool === 'eraser') setTool('brush');
+                    document.querySelectorAll('#colorPalette button').forEach(b => b.classList.remove('color-active'));
+                    swatch.classList.add('color-active');
+                });
+                paletteEl.appendChild(swatch);
+            });
+
+            document.querySelectorAll('.brush-size-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    app.brushSize = parseInt(btn.dataset.size, 10);
+                    document.querySelectorAll('.brush-size-btn').forEach(b => b.classList.remove('tool-active'));
+                    btn.classList.add('tool-active');
+                });
+            });
+
+            document.getElementById('toolBrush').addEventListener('click', () => setTool('brush'));
+            document.getElementById('toolBucket').addEventListener('click', () => setTool('bucket'));
+            document.getElementById('toolEraser').addEventListener('click', () => setTool('eraser'));
+            document.getElementById('toolClear').addEventListener('click', () => {
+                if (!isLocalDrawer()) return;
+                clearCanvasLocal();
+                pushStrokeAction({ kind: 'clear' });
+            });
+        }
+
+        function setTool(toolName) {
+            app.tool = toolName;
+            document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('tool-active'));
+            if (toolName === 'brush') document.getElementById('toolBrush').classList.add('tool-active');
+            if (toolName === 'bucket') document.getElementById('toolBucket').classList.add('tool-active');
+            if (toolName === 'eraser') document.getElementById('toolEraser').classList.add('tool-active');
+        }
+
+        function isLocalDrawer() {
+            return app.roomData && app.roomData.status === 'drawing' && app.roomData.drawerId === currentUserId;
+        }
+
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: Math.round(((clientX - rect.left) / rect.width) * CANVAS_W),
+                y: Math.round(((clientY - rect.top) / rect.height) * CANVAS_H)
+            };
+        }
+
+        function floodFill(startX, startY, fillHex) {
+            const x0 = Math.max(0, Math.min(CANVAS_W - 1, startX));
+            const y0 = Math.max(0, Math.min(CANVAS_H - 1, startY));
+            const imgData = ctx.getImageData(0, 0, CANVAS_W, CANVAS_H);
+            const data = imgData.data;
+
+            const idx0 = (y0 * CANVAS_W + x0) * 4;
+            const tr = data[idx0], tg = data[idx0 + 1], tb = data[idx0 + 2];
+
+            const num = parseInt(fillHex.replace('#', ''), 16);
+            const fr = (num >> 16) & 255;
+            const fg = (num >> 8) & 255;
+            const fb = num & 255;
+
+            if (Math.abs(tr - fr) < 8 && Math.abs(tg - fg) < 8 && Math.abs(tb - fb) < 8) return;
+
+            const visited = new Uint8Array(CANVAS_W * CANVAS_H);
+            const stack = [x0, y0];
+
+            while (stack.length > 0) {
+                const y = stack.pop();
+                const x = stack.pop();
+                const pos = y * CANVAS_W + x;
+                if (visited[pos]) continue;
+
+                const i = pos * 4;
+                if (Math.abs(data[i] - tr) <= 32 && Math.abs(data[i + 1] - tg) <= 32 && Math.abs(data[i + 2] - tb) <= 32) {
+                    visited[pos] = 1;
+                    data[i] = fr;
+                    data[i + 1] = fg;
+                    data[i + 2] = fb;
+                    data[i + 3] = 255;
+
+                    if (x > 0) stack.push(x - 1, y);
+                    if (x < CANVAS_W - 1) stack.push(x + 1, y);
+                    if (y > 0) stack.push(x, y - 1);
+                    if (y < CANVAS_H - 1) stack.push(x, y + 1);
+                }
+            }
+            ctx.putImageData(imgData, 0, 0);
+        }
+
+        function applyStrokeToCanvas(action) {
+            if (!action) return;
+            if (action.kind === 'clear') {
+                clearCanvasLocal();
+                return;
+            }
+            if (action.kind === 'fill') {
+                floodFill(action.x, action.y, action.color);
+                return;
+            }
+            if (action.kind === 'line') {
+                ctx.strokeStyle = action.color;
+                ctx.lineWidth = action.size;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(action.x0, action.y0);
+                ctx.lineTo(action.x1, action.y1);
+                ctx.stroke();
+            }
+        }
+
+        function pushStrokeAction(action) {
+            if (!app.roomCode) return;
+            wsSend({ type: 'gio_stroke', action });
+        }
+
+        let prevPt = null;
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!isLocalDrawer()) return;
+            const pt = getCanvasCoords(e);
+            if (app.tool === 'bucket') {
+                floodFill(pt.x, pt.y, app.currentColor);
+                pushStrokeAction({ kind: 'fill', x: pt.x, y: pt.y, color: app.currentColor });
+                return;
+            }
+            app.isDrawing = true;
+            prevPt = pt;
+            const strokeColor = app.tool === 'eraser' ? '#ffffff' : app.currentColor;
+            const act = { kind: 'line', x0: pt.x, y0: pt.y, x1: pt.x + 0.1, y1: pt.y + 0.1, color: strokeColor, size: app.brushSize };
+            applyStrokeToCanvas(act);
+            pushStrokeAction(act);
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (!app.isDrawing || !isLocalDrawer() || !prevPt) return;
+            const pt = getCanvasCoords(e);
+            const strokeColor = app.tool === 'eraser' ? '#ffffff' : app.currentColor;
+            const act = { kind: 'line', x0: prevPt.x, y0: prevPt.y, x1: pt.x, y1: pt.y, color: strokeColor, size: app.brushSize };
+            applyStrokeToCanvas(act);
+            pushStrokeAction(act);
+            prevPt = pt;
+        });
+
+        window.addEventListener('pointerup', () => {
+            app.isDrawing = false;
+            prevPt = null;
+        });
+
+        function createNewRoom() {
+            sfx.init();
+            const nick = document.getElementById('nicknameInput').value.trim() || "Artist";
+            const theme = document.getElementById('themeSelect').value;
+            const goalScore = parseInt(document.getElementById('goalScoreSelect').value, 10) || 120;
+            app.nickname = nick;
+
+            document.getElementById('lobbyError').classList.add('hidden');
+            document.getElementById('chatMessages').innerHTML = '';
+            wsSend({
+                type: 'gio_create',
+                name: nick,
+                avatar: app.selectedAvatar,
+                theme,
+                goalScore
+            });
+            sfx.pop();
+        }
+
+        function joinExistingRoom() {
+            sfx.init();
+            const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+            if (code.length < 4) {
+                showLobbyError("Enter a valid 5-character Room Code.");
+                return;
+            }
+            const nick = document.getElementById('nicknameInput').value.trim() || "Guesser";
+            app.nickname = nick;
+
+            document.getElementById('lobbyError').classList.add('hidden');
+            document.getElementById('chatMessages').innerHTML = '';
+            wsSend({
+                type: 'gio_join',
+                code,
+                name: nick,
+                avatar: app.selectedAvatar
+            });
+            sfx.pop();
+        }
+
+        function showLobbyError(msg) {
+            const el = document.getElementById('lobbyError');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        function appendChatMessage(msg) {
+            if (!msg) return;
+            const chatBox = document.getElementById('chatMessages');
+            const row = document.createElement('div');
+            if (msg.kind === 'correct') {
+                row.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 font-extrabold text-xs border border-emerald-200';
+                row.textContent = `🎉 ${msg.text}`;
+            } else if (msg.kind === 'close') {
+                row.className = 'px-2.5 py-1.5 rounded-xl bg-amber-100 text-amber-800 font-extrabold text-xs border border-amber-200';
+                row.textContent = `🔥 ${msg.text}`;
+            } else if (msg.kind === 'system') {
+                row.className = 'px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 font-bold text-xs text-center';
+                row.textContent = msg.text;
+            } else {
+                row.className = 'px-2 py-1 text-xs font-bold text-slate-700 break-words';
+                row.innerHTML = `<span class="font-black text-sky-700">${escapeHtml(msg.sender)}:</span> ${escapeHtml(msg.text)}`;
+            }
+            chatBox.appendChild(row);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function renderRoomState() {
+            const r = app.roomData;
+            if (!r) return;
+
+            document.getElementById('headerRoomCode').textContent = r.code;
+            document.getElementById('waitingCodeText').textContent = r.code;
+            document.getElementById('headerThemeBadge').textContent = `🌟 ${(r.theme || 'general').toUpperCase()}`;
+            document.getElementById('goalTargetLabel').textContent = `Goal: ${r.goalScore} pts`;
+            document.getElementById('roundBadge').textContent = `ROUND ${Math.max(1, r.roundNumber || 1)}`;
+
+            const playersArr = Object.values(r.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
+            const playerListEl = document.getElementById('playerList');
+            playerListEl.innerHTML = playersArr.map((p, idx) => {
+                const isDrawer = p.uid === r.drawerId && (r.status === 'drawing' || r.status === 'choosing');
+                const hasGuessed = (r.guessedPlayerIds || []).includes(p.uid);
+                return `
+                    <div class="flex items-center justify-between p-2 rounded-xl border-2 ${
+                        hasGuessed ? 'bg-emerald-50 border-emerald-300' :
+                        isDrawer ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-100'
+                    }">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-xs font-black text-slate-400 w-4">#${idx + 1}</span>
+                            <span class="text-2xl shrink-0">${p.avatar || '🦊'}</span>
+                            <div class="min-w-0">
+                                <div class="font-extrabold text-xs sm:text-sm text-slate-800 truncate">
+                                    ${escapeHtml(p.name)} ${p.uid === currentUserId ? '(You)' : ''}
+                                </div>
+                                <div class="text-[11px] font-extrabold ${
+                                    isDrawer ? 'text-amber-600' : hasGuessed ? 'text-emerald-600' : 'text-slate-400'
+                                }">
+                                    ${isDrawer ? '✏️ Drawing...' : hasGuessed ? '✅ Guessed!' : p.isBot ? '🤖 AI Bot' : 'Waiting'}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="font-display font-bold text-base text-sky-700 shrink-0 pl-2">
+                            ${p.score || 0} <span class="text-[10px] text-slate-400">PTS</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const iAmDrawer = r.drawerId === currentUserId;
+            document.getElementById('waitingOverlay').classList.toggle('hidden', r.status !== 'waiting');
+            document.getElementById('wordChoiceOverlay').classList.toggle('hidden', !(r.status === 'choosing' && iAmDrawer));
+            document.getElementById('turnEndOverlay').classList.toggle('hidden', r.status !== 'turn_end');
+            document.getElementById('podiumOverlay').classList.toggle('hidden', r.status !== 'podium');
+
+            const isHost = r.hostId === currentUserId;
+            document.getElementById('startGameBtn').classList.toggle('hidden', !isHost);
+            document.getElementById('addBotBtn').classList.toggle('hidden', !isHost);
+
+            if (r.status === 'choosing' && iAmDrawer) {
+                const btnWrap = document.getElementById('wordChoiceButtons');
+                btnWrap.innerHTML = (r.wordChoices || []).map(w => `
+                    <button type="button" onclick="selectSecretWord('${w.replace(/'/g, "\'")}')"
+                        class="btn-gartic-yellow flex-1 py-4 px-5 rounded-2xl font-display font-bold text-xl tracking-wider uppercase cursor-pointer">
+                        ${w}
+                    </button>
+                `).join('');
+            }
+
+            const toolbarEl = document.getElementById('drawingToolbar');
+            const bannerEl = document.getElementById('guesserBanner');
+            const hintBtn = document.getElementById('hintBtn');
+
+            if (r.status === 'drawing') {
+                toolbarEl.classList.toggle('hidden', !iAmDrawer);
+                bannerEl.classList.toggle('hidden', iAmDrawer);
+                hintBtn.classList.toggle('hidden', !iAmDrawer);
+
+                if (iAmDrawer) {
+                    document.getElementById('wordStatusLabel').textContent = "YOUR SECRET WORD TO DRAW";
+                    document.getElementById('wordHintDisplay').textContent = r.currentWord;
+                } else {
+                    const drawerName = r.players?.[r.drawerId]?.name || "Artist";
+                    document.getElementById('wordStatusLabel').textContent = `${drawerName.toUpperCase()} IS DRAWING`;
+                    document.getElementById('wordHintDisplay').textContent = buildMaskedHint(r.currentWord, r.revealedIndices || []);
+                }
+            } else if (r.status === 'choosing') {
+                toolbarEl.classList.add('hidden');
+                bannerEl.classList.remove('hidden');
+                hintBtn.classList.add('hidden');
+                const drawerName = r.players?.[r.drawerId]?.name || "Artist";
+                document.getElementById('wordStatusLabel').textContent = "CHOOSING WORD";
+                document.getElementById('wordHintDisplay').textContent = `${drawerName} is picking...`;
+            } else if (r.status === 'turn_end') {
+                toolbarEl.classList.add('hidden');
+                hintBtn.classList.add('hidden');
+                document.getElementById('revealedWordText').textContent = r.currentWord || "???";
+            } else if (r.status === 'podium') {
+                toolbarEl.classList.add('hidden');
+                hintBtn.classList.add('hidden');
+                const winner = playersArr[0];
+                document.getElementById('winnerAnnouncement').textContent =
+                    winner ? `${winner.avatar} ${winner.name} wins with ${winner.score} points!` : "Match Complete!";
+            }
+        }
+
+        function buildMaskedHint(word, revealedIndices) {
+            if (!word) return "_ _ _ _";
+            const revSet = new Set(revealedIndices);
+            return word.split('').map((ch, idx) => {
+                if (ch === ' ') return '  ';
+                return revSet.has(idx) ? ch : '_';
+            }).join(' ');
+        }
+
+        function pickTwoWords(theme) {
+            const list = [...(WORD_BANK[theme] || WORD_BANK.general)];
+            for (let i = list.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [list[i], list[j]] = [list[j], list[i]];
+            }
+            return [list[0], list[1]];
+        }
+
+        function startMatch() {
+            const r = app.roomData;
+            if (!r || r.hostId !== currentUserId) return;
+
+            const playerIds = Object.keys(r.players || {});
+            const firstDrawerId = playerIds[0] || currentUserId;
+            const choices = pickTwoWords(r.theme);
+
+            wsSend({
+                type: 'gio_update',
+                patch: {
+                    status: 'choosing',
+                    roundNumber: 1,
+                    drawerId: firstDrawerId,
+                    wordChoices: choices,
+                    currentWord: '',
+                    revealedIndices: [],
+                    guessedPlayerIds: [],
+                    turnStartTime: Date.now(),
+                    turnDuration: 15,
+                    strokeEpoch: (r.strokeEpoch || 1) + 1
+                }
+            });
+            wsSend({
+                type: 'gio_chat',
+                msg: { sender: 'System', text: `Game started! First to ${r.goalScore} pts wins!`, kind: 'system' }
+            });
+        }
+
+        window.selectSecretWord = function(chosenWord) {
+            const r = app.roomData;
+            if (!r || r.drawerId !== currentUserId) return;
+            sfx.pop();
+            wsSend({
+                type: 'gio_update',
+                patch: {
+                    status: 'drawing',
+                    currentWord: chosenWord,
+                    wordChoices: [],
+                    revealedIndices: [],
+                    guessedPlayerIds: [],
+                    turnStartTime: Date.now(),
+                    turnDuration: 80,
+                    strokeEpoch: (r.strokeEpoch || 1) + 1
+                }
+            });
+            wsSend({
+                type: 'gio_chat',
+                msg: { sender: 'System', text: `${app.nickname} started drawing! (${chosenWord.length} letters)`, kind: 'system' }
+            });
+        };
+
+        function addAIBot() {
+            const r = app.roomData;
+            if (!r || r.hostId !== currentUserId) return;
+            const botPool = [
+                { name: "DoodleBot", avatar: "🤖" },
+                { name: "PicassoAI", avatar: "🎨" },
+                { name: "Sketchy", avatar: "👾" },
+                { name: "Brushie", avatar: "🐶" }
+            ];
+            const existingCount = Object.values(r.players || {}).filter(p => p.isBot).length;
+            if (existingCount >= 4) return;
+            const pick = botPool[existingCount % botPool.length];
+            const botId = "bot_" + Math.random().toString(36).slice(2, 7);
+
+            const players = { ...(r.players || {}) };
+            players[botId] = {
+                uid: botId,
+                name: pick.name,
+                avatar: pick.avatar,
+                score: 0,
+                isBot: true,
+                joinedAt: Date.now()
+            };
+
+            wsSend({ type: 'gio_update', patch: { players } });
+            wsSend({
+                type: 'gio_chat',
+                msg: { sender: 'System', text: `${pick.avatar} ${pick.name} joined the room!`, kind: 'system' }
+            });
+            sfx.pop();
+        }
+
+        function runHostLoopTick() {
+            const r = app.roomData;
+            if (!r) return;
+
+            const elapsed = (Date.now() - (r.turnStartTime || Date.now())) / 1000;
+            const remaining = Math.max(0, Math.ceil((r.turnDuration || 80) - elapsed));
+
+            document.getElementById('timerBadge').textContent = remaining;
+            const pct = Math.max(0, Math.min(100, (remaining / (r.turnDuration || 80)) * 100));
+            document.getElementById('timerFill').style.width = `${pct}%`;
+
+            if (r.status === 'drawing' && remaining <= 10 && remaining > 0) {
+                sfx.tickUrgent();
+            }
+
+            if (r.hostId !== currentUserId) return;
+
+            if (r.status === 'choosing') {
+                const drawer = r.players?.[r.drawerId];
+                if (drawer?.isBot && elapsed > 1.8) {
+                    const autoWord = (r.wordChoices && r.wordChoices[0]) || "ELEPHANT";
+                    wsSend({
+                        type: 'gio_update',
+                        patch: {
+                            status: 'drawing',
+                            currentWord: autoWord,
+                            wordChoices: [],
+                            revealedIndices: [],
+                            guessedPlayerIds: [],
+                            turnStartTime: Date.now(),
+                            turnDuration: 80,
+                            strokeEpoch: (r.strokeEpoch || 1) + 1
+                        }
+                    });
+                    wsSend({
+                        type: 'gio_chat',
+                        msg: { sender: 'System', text: `${drawer.name} is drawing! (${autoWord.length} letters)`, kind: 'system' }
+                    });
+                } else if (remaining <= 0) {
+                    const fallbackWord = (r.wordChoices && r.wordChoices[0]) || "PIZZA";
+                    wsSend({
+                        type: 'gio_update',
+                        patch: {
+                            status: 'drawing',
+                            currentWord: fallbackWord,
+                            wordChoices: [],
+                            turnStartTime: Date.now(),
+                            turnDuration: 80
+                        }
+                    });
+                }
+            } else if (r.status === 'drawing') {
+                const drawer = r.players?.[r.drawerId];
+                if (drawer?.isBot && Math.random() < 0.45) {
+                    const colors = ["#ef4444", "#3b82f6", "#22c55e", "#eab308", "#000000"];
+                    const cx = 250 + Math.random() * 300;
+                    const cy = 140 + Math.random() * 240;
+                    const act = {
+                        kind: 'line',
+                        x0: cx,
+                        y0: cy,
+                        x1: cx + (Math.random() - 0.5) * 90,
+                        y1: cy + (Math.random() - 0.5) * 90,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        size: 8
+                    };
+                    applyStrokeToCanvas(act);
+                    pushStrokeAction(act);
+                }
+
+                app.botTimer += 1;
+                if (app.botTimer % 7 === 0 && r.currentWord) {
+                    const bots = Object.values(r.players || {}).filter(p => p.isBot && p.uid !== r.drawerId && !(r.guessedPlayerIds || []).includes(p.uid));
+                    if (bots.length > 0) {
+                        const randomBot = bots[Math.floor(Math.random() * bots.length)];
+                        if (elapsed > 22 && Math.random() < 0.42) {
+                            awardCorrectGuess(randomBot.uid, randomBot.name);
+                        } else {
+                            const decoys = ["is it a cat?", "banana?", "spaceship!", "dragon?", "pizza!", "tree?"];
+                            wsSend({
+                                type: 'gio_chat',
+                                msg: { sender: randomBot.name, text: decoys[Math.floor(Math.random() * decoys.length)], kind: 'chat' }
+                            });
+                        }
+                    }
+                }
+
+                const guessersCount = Object.keys(r.players || {}).filter(id => id !== r.drawerId).length;
+                const allGuessed = guessersCount > 0 && (r.guessedPlayerIds || []).length >= guessersCount;
+
+                if (remaining <= 0 || allGuessed) {
+                    wsSend({
+                        type: 'gio_update',
+                        patch: {
+                            status: 'turn_end',
+                            turnStartTime: Date.now(),
+                            turnDuration: 5
+                        }
+                    });
+                }
+            } else if (r.status === 'turn_end') {
+                if (remaining <= 0) {
+                    advanceToNextArtistOrPodium();
+                }
+            }
+        }
+
+        function advanceToNextArtistOrPodium() {
+            const r = app.roomData;
+            if (!r) return;
+
+            const playersArr = Object.values(r.players || {});
+            const topPlayer = [...playersArr].sort((a, b) => (b.score || 0) - (a.score || 0))[0];
+
+            if (topPlayer && (topPlayer.score || 0) >= (r.goalScore || 120)) {
+                wsSend({ type: 'gio_update', patch: { status: 'podium' } });
+                return;
+            }
+
+            const orderedIds = Object.keys(r.players || {}).sort((a, b) => (r.players[a].joinedAt || 0) - (r.players[b].joinedAt || 0));
+            const curIdx = orderedIds.indexOf(r.drawerId);
+            const nextIdx = (curIdx + 1) % orderedIds.length;
+            const nextDrawerId = orderedIds[nextIdx];
+            const nextRound = nextIdx === 0 ? (r.roundNumber || 1) + 1 : (r.roundNumber || 1);
+
+            wsSend({
+                type: 'gio_update',
+                patch: {
+                    status: 'choosing',
+                    roundNumber: nextRound,
+                    drawerId: nextDrawerId,
+                    wordChoices: pickTwoWords(r.theme),
+                    currentWord: '',
+                    revealedIndices: [],
+                    guessedPlayerIds: [],
+                    turnStartTime: Date.now(),
+                    turnDuration: 15,
+                    strokeEpoch: (r.strokeEpoch || 1) + 1
+                }
+            });
+        }
+
+        function handleGuessSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('guessInput');
+            const rawText = input.value.trim();
+            if (!rawText || !app.roomData) return;
+            input.value = '';
+
+            const r = app.roomData;
+            const alreadyGuessed = (r.guessedPlayerIds || []).includes(currentUserId);
+            const iAmDrawer = r.drawerId === currentUserId;
+
+            if (r.status === 'drawing' && !iAmDrawer && !alreadyGuessed && r.currentWord) {
+                const guessClean = rawText.toUpperCase();
+                const targetClean = r.currentWord.toUpperCase();
+
+                if (guessClean === targetClean) {
+                    sfx.correctGuess();
+                    awardCorrectGuess(currentUserId, app.nickname);
+                    return;
+                } else if (isOneLetterOff(guessClean, targetClean)) {
+                    sfx.closeGuess();
+                    appendChatMessage({ text: `"${rawText}" is SO CLOSE!`, kind: 'close' });
+                    return;
+                }
+            }
+
+            wsSend({
+                type: 'gio_chat',
+                msg: { sender: app.nickname, text: rawText, kind: 'chat' }
+            });
+        }
+
+        function awardCorrectGuess(guesserUid, guesserName) {
+            const r = app.roomData;
+            if (!r) return;
+
+            const guessedList = [...(r.guessedPlayerIds || [])];
+            if (guessedList.includes(guesserUid)) return;
+            guessedList.push(guesserUid);
+
+            const orderBonus = Math.max(10, 25 - (guessedList.length - 1) * 4);
+            const players = { ...(r.players || {}) };
+            if (players[guesserUid]) {
+                players[guesserUid] = { ...players[guesserUid], score: (players[guesserUid].score || 0) + orderBonus };
+            }
+            if (players[r.drawerId]) {
+                players[r.drawerId] = { ...players[r.drawerId], score: (players[r.drawerId].score || 0) + 10 };
+            }
+
+            wsSend({
+                type: 'gio_update',
+                patch: { guessedPlayerIds: guessedList, players }
+            });
+            wsSend({
+                type: 'gio_chat',
+                msg: { sender: 'System', text: `${guesserName} guessed the word! (+${orderBonus} pts)`, kind: 'correct' }
+            });
+        }
+
+        function isOneLetterOff(a, b) {
+            if (Math.abs(a.length - b.length) > 1 || a.length < 3) return false;
+            let diffs = 0;
+            const len = Math.max(a.length, b.length);
+            for (let i = 0; i < len; i++) {
+                if (a[i] !== b[i]) diffs++;
+            }
+            return diffs === 1;
+        }
+
+        function revealOneHintLetter() {
+            const r = app.roomData;
+            if (!r || r.drawerId !== currentUserId || !r.currentWord) return;
+            const revealed = new Set(r.revealedIndices || []);
+            const hiddenIndices = [];
+            for (let i = 0; i < r.currentWord.length; i++) {
+                if (r.currentWord[i] !== ' ' && !revealed.has(i)) hiddenIndices.push(i);
+            }
+            if (hiddenIndices.length <= 1) return;
+            const pick = hiddenIndices[Math.floor(Math.random() * hiddenIndices.length)];
+            revealed.add(pick);
+            sfx.pop();
+            wsSend({ type: 'gio_update', patch: { revealedIndices: Array.from(revealed) } });
+        }
+
+        function leaveRoom() {
+            wsSend({ type: 'gio_leave' });
+            app.roomCode = null;
+            app.roomData = null;
+            document.getElementById('gameContainer').classList.add('hidden');
+            document.getElementById('lobbyOverlay').classList.remove('hidden');
+        }
+
+        document.getElementById('createRoomBtn').addEventListener('click', createNewRoom);
+        document.getElementById('joinRoomBtn').addEventListener('click', joinExistingRoom);
+        document.getElementById('roomCodeInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') joinExistingRoom();
+        });
+        document.getElementById('copyRoomBtn').addEventListener('click', () => {
+            if (!app.roomCode) return;
+            navigator.clipboard?.writeText(app.roomCode);
+            appendChatMessage({ text: `Copied room code "${app.roomCode}" to clipboard!`, kind: 'system' });
+        });
+        document.getElementById('startGameBtn').addEventListener('click', startMatch);
+        document.getElementById('addBotBtn').addEventListener('click', addAIBot);
+        document.getElementById('leaveRoomBtn').addEventListener('click', leaveRoom);
+        document.getElementById('hintBtn').addEventListener('click', revealOneHintLetter);
+        document.getElementById('guessForm').addEventListener('submit', handleGuessSubmit);
+
+        document.getElementById('playAgainBtn').addEventListener('click', () => {
+            const r = app.roomData;
+            if (!r || r.hostId !== currentUserId) return;
+            const resetPlayers = {};
+            for (const [uid, p] of Object.entries(r.players || {})) {
+                resetPlayers[uid] = { ...p, score: 0 };
+            }
+            wsSend({
+                type: 'gio_update',
+                patch: {
+                    players: resetPlayers,
+                    status: 'waiting',
+                    roundNumber: 0,
+                    currentWord: '',
+                    revealedIndices: [],
+                    guessedPlayerIds: []
+                }
+            });
+        });
+
+        function toggleAudio() {
+            sfx.enabled = !sfx.enabled;
+            document.getElementById('toggleSoundLobby').textContent = sfx.enabled ? "🔊 SFX ON" : "🔇 SFX OFF";
+            document.getElementById('toggleSoundGame').textContent = sfx.enabled ? "🔊" : "🔇";
+        }
+        document.getElementById('toggleSoundLobby').addEventListener('click', toggleAudio);
+        document.getElementById('toggleSoundGame').addEventListener('click', toggleAudio);
+
+        window.onload = () => {
+            initLobbySelectors();
+            connectWebSocket();
+            app.clockInterval = setInterval(runHostLoopTick, 500);
+        };
+    </script>
+</body>
+</html>

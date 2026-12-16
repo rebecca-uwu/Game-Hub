@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pasture & Pixel — Bento Console Arcade</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #05070c;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+        .font-console {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        .font-sig {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Ambient Living Aurora + Arcade Stage Lighting */
+        .ambient-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            overflow: hidden;
+            background:
+                radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56, 189, 248, 0.24), transparent 65%),
+                radial-gradient(circle at 16% 38%, rgba(168, 85, 247, 0.16), transparent 55%),
+                radial-gradient(circle at 84% 64%, rgba(244, 63, 94, 0.14), transparent 55%),
+                linear-gradient(to bottom, #05070c 0%, #090c16 55%, #060811 100%);
+        }
+        .ambient-grid {
+            position: absolute;
+            inset: 0;
+            background-size: 40px 40px;
+            background-image:
+                linear-gradient(to right, rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(168, 85, 247, 0.045) 1px, transparent 1px);
+            mask-image: radial-gradient(ellipse at 50% 25%, black 35%, transparent 82%);
+            -webkit-mask-image: radial-gradient(ellipse at 50% 25%, black 35%, transparent 82%);
+        }
+        .arcade-scanlines {
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 3px,
+                rgba(0, 0, 0, 0.18) 4px
+            );
+            opacity: 0.45;
+        }
+        .arcade-beam {
+            position: absolute;
+            top: -15%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 75vw;
+            height: 42vh;
+            background: conic-gradient(from 180deg at 50% 0%, transparent 130deg, rgba(56, 189, 248, 0.16) 170deg, rgba(168, 85, 247, 0.18) 190deg, transparent 230deg);
+            filter: blur(36px);
+        }
+        @keyframes auroraDriftOne {
+            0%, 100% { transform: translate(0px, 0px) scale(1); }
+            50% { transform: translate(45px, 25px) scale(1.08); }
+        }
+        @keyframes auroraDriftTwo {
+            0%, 100% { transform: translate(0px, 0px) scale(1); }
+            50% { transform: translate(-40px, 35px) scale(1.1); }
+        }
+        .aurora-orb-1 {
+            position: absolute;
+            top: -12%;
+            left: 6%;
+            width: 38rem;
+            height: 38rem;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.28) 0%, transparent 70%);
+            filter: blur(52px);
+            animation: auroraDriftOne 16s ease-in-out infinite;
+        }
+        .aurora-orb-2 {
+            position: absolute;
+            top: -6%;
+            right: 4%;
+            width: 34rem;
+            height: 34rem;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(6, 182, 212, 0.26) 0%, transparent 70%);
+            filter: blur(52px);
+            animation: auroraDriftTwo 19s ease-in-out infinite;
+        }
+        .aurora-orb-3 {
+            position: absolute;
+            bottom: -18%;
+            left: 38%;
+            width: 44rem;
+            height: 30rem;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(244, 63, 94, 0.16) 0%, rgba(245, 158, 11, 0.10) 45%, transparent 72%);
+            filter: blur(56px);
+        }
+        /* Elevated Glassmorphic Bento Surfaces with Rim Lighting */
+        .bento-surface {
+            background: linear-gradient(165deg, rgba(26, 33, 52, 0.84) 0%, rgba(11, 15, 25, 0.95) 100%);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            box-shadow:
+                0 16px 36px rgba(0, 0, 0, 0.45),
+                inset 0 1px 0 rgba(255, 255, 255, 0.14),
+                inset 0 0 24px rgba(56, 189, 248, 0.03);
+            transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.26s ease, box-shadow 0.26s ease;
+        }
+        /* Cursor-reactive OLED Card Sheen & Color-Matched Underglow */
+        .console-tile {
+            position: relative;
+        }
+        .console-tile::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            background: radial-gradient(
+                340px circle at var(--mx, 50%) var(--my, 30%),
+                var(--tile-glow, rgba(56, 189, 248, 0.24)),
+                transparent 65%
+            );
+            z-index: 2;
+        }
+        .console-tile:hover::before {
+            opacity: 1;
+        }
+        .console-tile:hover {
+            transform: translateY(-6px) scale(1.015);
+            border-color: rgba(125, 211, 252, 0.65);
+            box-shadow:
+                0 24px 50px -8px var(--tile-glow, rgba(6, 182, 212, 0.32)),
+                0 0 0 1px rgba(125, 211, 252, 0.28),
+                inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        }
+        .art-stage-glow {
+            background: radial-gradient(circle at 50% 58%, var(--tile-glow, rgba(56, 189, 248, 0.38)), transparent 68%);
+        }
+        @keyframes floatArt {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-4px) scale(1.04); }
+        }
+        .group:hover .tile-art {
+            animation: floatArt 2s ease-in-out infinite;
+        }
+        /* Smooth slide-fade transition for the Featured Spotlight stage */
+        #spotlight-body {
+            transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1), transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #spotlight-body.slide-out {
+            opacity: 0;
+            transform: translateX(-14px) scale(0.985);
+        }
+        #spotlight-body.slide-in-prep {
+            opacity: 0;
+            transform: translateX(14px) scale(0.985);
+            transition: none;
+        }
+        @keyframes stampGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.14); }
+            50% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.32); }
+        }
+        .zach-stamp {
+            animation: stampGlow 3.6s ease-in-out infinite;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes modalPop {
+            0% { opacity: 0; transform: scale(0.92) translateY(12px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-modal-pop {
+            animation: modalPop 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-100 antialiased selection:bg-cyan-400 selection:text-slate-950">
+
+    <!-- AMBIENT AURORA & GRID BACKDROP -->
+    <div class="ambient-canvas" aria-hidden="true">
+        <div class="arcade-beam"></div>
+        <div class="aurora-orb-1"></div>
+        <div class="aurora-orb-2"></div>
+        <div class="aurora-orb-3"></div>
+        <div class="ambient-grid"></div>
+        <div class="arcade-scanlines"></div>
+    </div>
+
+    <!-- CONSOLE TOP NAVIGATION BAR -->
+    <header class="sticky top-0 z-30 border-b border-white/10 bg-[#070a12]/80 backdrop-blur-xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand Identity -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 via-cyan-400 to-amber-400 p-[1.5px] shadow-lg shadow-cyan-500/25">
+                    <div class="w-full h-full rounded-[14px] bg-[#101522] flex items-center justify-center text-xl">
+                        🎮
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-console text-xl sm:text-2xl font-extrabold tracking-tight leading-none text-white">
+                            PASTURE <span class="text-cyan-400">&amp;</span> PIXEL
+                        </h1>
+                        <span class="px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/35 text-[10px] font-bold uppercase tracking-widest text-indigo-300">
+                            OS v2.0
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 font-medium mt-0.5">20 Instant Titles • OLED Console Hub</p>
+                </div>
+            </div>
+
+            <!-- Right Console Utilities: Search, Surprise Me, SFX & Server Health -->
+            <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
+                <div class="relative flex-1 sm:flex-initial">
+                    <input
+                        id="game-search"
+                        type="text"
+                        placeholder="Search library (20)... [/]"
+                        class="w-full sm:w-52 rounded-2xl bg-white/[0.05] border border-white/10 focus:border-cyan-400 focus:bg-white/[0.08] focus:outline-none px-3.5 py-2 text-xs font-semibold text-white placeholder-slate-400 transition"
+                    />
+                </div>
+
+                <button
+                    id="surprise-btn"
+                    type="button"
+                    class="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-slate-950 font-console text-xs font-extrabold uppercase tracking-wider shadow-md shadow-cyan-500/25 active:scale-95 transition flex items-center gap-1.5 cursor-pointer"
+                >
+                    <span>🎲</span>
+                    <span>Surprise Me</span>
+                </button>
+
+                <button
+                    id="sfx-toggle-btn"
+                    type="button"
+                    title="Toggle Console Sound Effects"
+                    class="px-3 py-2 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-bold text-slate-300 transition cursor-pointer flex items-center gap-1"
+                >
+                    <span id="sfx-icon">🔊</span>
+                    <span class="hidden md:inline text-[11px]" id="sfx-label">SFX</span>
+                </button>
+
+                <div class="flex items-center gap-2 px-3 py-2 rounded-2xl bg-white/[0.04] border border-white/10 text-xs font-bold">
+                    <span id="server-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="server-status-text" class="text-slate-300 text-[11px]">Checking...</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN HANDHELD DASHBOARD -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-9 flex-1 space-y-8">
+
+        <!-- BENTO HERO SPOTLIGHT SHOWCASE -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <!-- Featured Game Stage (Left 8 Columns) -->
+            <div id="spotlight-stage" class="lg:col-span-8 bento-surface rounded-3xl p-6 sm:p-8 relative overflow-hidden flex flex-col justify-between border border-white/15">
+                <div id="spotlight-glow" class="absolute -right-12 -top-12 w-80 h-80 rounded-full bg-amber-400/25 blur-3xl pointer-events-none transition-all duration-500"></div>
+
+                <!-- Animated Slide Content Wrapper -->
+                <div id="spotlight-body" class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                    <div class="max-w-xl">
+                        <div class="flex items-center gap-2 mb-3">
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.08] border border-white/15 text-[11px] font-extrabold uppercase tracking-widest text-amber-300">
+                                <span>⭐</span> Featured Arena
+                            </div>
+                            <span id="spotlight-status-badge" class="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300">
+                                Auto-Slide • 5s
+                            </span>
+                        </div>
+                        <h2 id="spotlight-title" class="font-console text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-none">
+                            Crazy Cattle 3D
+                        </h2>
+                        <div id="spotlight-genre" class="text-xs font-bold uppercase tracking-widest text-cyan-300 mt-1.5">
+                            3D Physics Battle Royale
+                        </div>
+                        <p id="spotlight-desc" class="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed">
+                            Charge, leap, and slam rival cattle off treacherous cliffs across 3 biomes, Ranked Leagues, Special Modes, and 12-player WebSocket lobbies.
+                        </p>
+
+                        <div id="spotlight-badges" class="flex flex-wrap gap-1.5 mt-4"></div>
+                    </div>
+
+                    <!-- Spotlight Artwork Preview -->
+                    <div class="flex-shrink-0 flex items-center justify-center sm:w-44 sm:h-44 rounded-3xl bg-black/40 border border-white/15 p-4 shadow-inner relative overflow-hidden">
+                        <div class="art-stage-glow absolute inset-0 pointer-events-none"></div>
+                        <div id="spotlight-art" class="relative z-10 transform scale-125"></div>
+                    </div>
+                </div>
+
+                <!-- Launch CTA, Progress Bar & Slide Indicator Dots -->
+                <div class="relative z-10 mt-6 pt-5 border-t border-white/10 flex flex-col gap-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <a
+                            id="spotlight-launch"
+                            href="/crazy-cattle"
+                            data-game-id="crazy-cattle"
+                            class="launch-link px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 hover:brightness-110 text-slate-950 font-console text-sm font-extrabold uppercase tracking-wider shadow-lg shadow-amber-500/25 active:scale-[0.98] transition inline-flex items-center gap-2"
+                        >
+                            <span>▶ Play Now</span>
+                        </a>
+
+                        <!-- Interactive Slide Tabs + Indicator Dots -->
+                        <div class="flex flex-wrap items-center gap-2" id="spotlight-tabs"></div>
+                    </div>
+
+                    <!-- 5-Second Visual Countdown Progress Track -->
+                    <div class="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+                        <div id="spotlight-progress-bar" class="h-full w-0 bg-gradient-to-r from-cyan-400 via-indigo-400 to-amber-400 rounded-full"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Bento Deck: Quick Stats & Recently Played (Right 4 Columns) -->
+            <div class="lg:col-span-4 bento-surface rounded-3xl p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-extrabold uppercase tracking-widest text-indigo-300">
+                            🕹️ Console Deck
+                        </span>
+                        <span class="text-[11px] font-mono text-slate-400">20 TITLES</span>
+                    </div>
+
+                    <!-- Mini Stat Tiles -->
+                    <div class="grid grid-cols-3 gap-2.5 mt-3">
+                        <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-3 text-center">
+                            <div class="font-console text-xl font-extrabold text-cyan-300">3</div>
+                            <div class="text-[10px] font-semibold text-slate-400 uppercase">Online</div>
+                        </div>
+                        <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-3 text-center">
+                            <div class="font-console text-xl font-extrabold text-amber-300">6</div>
+                            <div class="text-[10px] font-semibold text-slate-400 uppercase">.io Arena</div>
+                        </div>
+                        <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-3 text-center">
+                            <div class="font-console text-xl font-extrabold text-indigo-300">9</div>
+                            <div class="text-[10px] font-semibold text-slate-400 uppercase">Retro</div>
+                        </div>
+                    </div>
+
+                    <!-- Recently Played Section -->
+                    <div class="mt-5">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] font-extrabold uppercase tracking-widest text-slate-300">
+                                ⏱️ Recently Played
+                            </span>
+                            <button id="clear-recent-btn" type="button" class="text-[10px] text-slate-400 hover:text-rose-300 font-semibold hidden cursor-pointer">
+                                Clear
+                            </button>
+                        </div>
+                        <div id="recent-list" class="space-y-2"></div>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+                    <span>Zero-Install Web Engine</span>
+                    <span class="text-emerald-400 font-bold">● Ready</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- CATEGORY FILTER TABS -->
+        <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                <button type="button" data-filter="all" class="filter-btn px-4 py-2 rounded-2xl bg-cyan-400 text-slate-950 text-xs font-extrabold tracking-wide shadow-md shadow-cyan-500/20 cursor-pointer transition whitespace-nowrap">
+                    All Games (20)
+                </button>
+                <button type="button" data-filter="multiplayer" class="filter-btn px-4 py-2 rounded-2xl bg-white/[0.05] border border-white/10 text-slate-300 hover:text-white text-xs font-bold tracking-wide cursor-pointer transition whitespace-nowrap">
+                    🌐 Multiplayer
+                </button>
+                <button type="button" data-filter="io" class="filter-btn px-4 py-2 rounded-2xl bg-white/[0.05] border border-white/10 text-slate-300 hover:text-white text-xs font-bold tracking-wide cursor-pointer transition whitespace-nowrap">
+                    ⚡ .io Arena
+                </button>
+                <button type="button" data-filter="originals" class="filter-btn px-4 py-2 rounded-2xl bg-white/[0.05] border border-white/10 text-slate-300 hover:text-white text-xs font-bold tracking-wide cursor-pointer transition whitespace-nowrap">
+                    🔥 Originals
+                </button>
+                <button type="button" data-filter="retro" class="filter-btn px-4 py-2 rounded-2xl bg-white/[0.05] border border-white/10 text-slate-300 hover:text-white text-xs font-bold tracking-wide cursor-pointer transition whitespace-nowrap">
+                    🕹️ Retro Classics
+                </button>
+            </div>
+
+            <div id="library-count-label" class="text-xs font-semibold text-slate-400">
+                Showing 20 of 20 titles
+            </div>
+        </section>
+
+        <!-- 4-COLUMN COMPACT CONSOLE GRID -->
+        <section id="games-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></section>
+    </main>
+
+    <!-- FOOTER WITH ZACH SIGNATURE STAMP -->
+    <footer class="border-t border-white/10 bg-black/50 backdrop-blur-md py-4 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+            <div class="font-semibold text-slate-300">Pasture &amp; Pixel Web Arcade</div>
+
+            <div class="zach-stamp group inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-cyan-400/25 hover:border-cyan-400/60 transition-all duration-300 select-none">
+                <svg class="w-4 h-4 text-cyan-400 transition-transform duration-300 group-hover:rotate-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" class="opacity-35"></polygon>
+                    <polyline points="8.5 8.5 15.5 8.5 8.5 15.5 15.5 15.5"></polyline>
+                </svg>
+                <span class="font-sig text-[11px] tracking-wider text-slate-300">
+                    CRAFTED BY <span class="font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-indigo-300 to-amber-300">ZACH</span>
+                </span>
+                <span class="text-[10px] text-cyan-400/80 font-mono">// Z-01</span>
+            </div>
+
+            <div class="text-[11px] text-slate-500 hidden md:block">PC &amp; Chromebook Ready</div>
+        </div>
+    </footer>
+
+    <!-- SURPRISE ME POP-UP MODAL -->
+    <div id="surprise-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+        <div class="animate-modal-pop bento-surface w-full max-w-md rounded-3xl overflow-hidden border border-cyan-400/40 shadow-2xl shadow-cyan-500/20 relative">
+            <!-- Top Artwork Banner -->
+            <div id="surprise-banner" class="h-44 bg-gradient-to-br from-indigo-500/35 via-cyan-600/25 to-slate-900/50 relative flex items-center justify-center border-b border-white/10 overflow-hidden">
+                <div id="surprise-glow" class="absolute w-40 h-40 rounded-full bg-cyan-400/25 blur-2xl pointer-events-none"></div>
+
+                <div class="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[10px] font-extrabold uppercase tracking-widest text-cyan-300">
+                    <span>🎲</span> Random Pick
+                </div>
+
+                <button
+                    id="surprise-close-btn"
+                    type="button"
+                    aria-label="Close Surprise Modal"
+                    class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-black/55 hover:bg-white/15 border border-white/15 text-slate-300 hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer transition"
+                >
+                    ✕
+                </button>
+
+                <div id="surprise-art" class="relative z-10 transform scale-125 select-none"></div>
+            </div>
+
+            <!-- Game Card Details -->
+            <div class="p-6">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="surprise-genre" class="text-[11px] font-extrabold uppercase tracking-widest text-cyan-300">
+                        Arcade Genre
+                    </span>
+                    <span id="surprise-mode" class="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                        Solo
+                    </span>
+                </div>
+
+                <h3 id="surprise-title" class="font-console text-3xl font-extrabold text-white mt-1 tracking-tight">
+                    Game Title
+                </h3>
+
+                <p id="surprise-desc" class="text-xs sm:text-sm text-slate-300 mt-2.5 leading-relaxed">
+                    Game description goes here.
+                </p>
+
+                <div id="surprise-badges" class="flex flex-wrap gap-1.5 mt-4"></div>
+
+                <!-- Modal Actions: Reroll & Play Now -->
+                <div class="mt-6 pt-4 border-t border-white/10 flex items-center gap-3">
+                    <button
+                        id="surprise-reroll-btn"
+                        type="button"
+                        class="px-4 py-3 rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/15 text-slate-200 hover:text-white font-console text-xs font-extrabold uppercase tracking-wider transition flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                        <span>🎲</span>
+                        <span>Reroll</span>
+                    </button>
+
+                    <a
+                        id="surprise-play-btn"
+                        href="#"
+                        data-game-id=""
+                        class="launch-link flex-1 py-3 px-5 rounded-2xl bg-gradient-to-r from-cyan-400 via-indigo-400 to-amber-300 hover:brightness-110 text-slate-950 font-console text-sm font-extrabold uppercase tracking-wider text-center shadow-lg shadow-cyan-500/25 active:scale-[0.98] transition flex items-center justify-center gap-2"
+                    >
+                        <span>▶ Play Now</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Subtle Web Audio API Console SFX Engine
+        const consoleAudio = (() => {
+            let ctx = null;
+            let muted = false;
+
+            function ensureCtx() {
+                if (!ctx && (window.AudioContext || window.webkitAudioContext)) {
+                    ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (ctx && ctx.state === 'suspended') {
+                    ctx.resume().catch(() => {});
+                }
+            }
+
+            function playTone(freq, endFreq, duration, type = 'sine', gainVal = 0.04) {
+                if (muted) return;
+                ensureCtx();
+                if (!ctx) return;
+                try {
+                    const now = ctx.currentTime;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+                    if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+                    gain.gain.setValueAtTime(gainVal, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration);
+                } catch (_e) {}
+            }
+
+            return {
+                click: () => playTone(520, 780, 0.06, 'triangle', 0.035),
+                roll: () => playTone(340 + Math.random() * 240, 620, 0.05, 'sine', 0.03),
+                launch: () => {
+                    playTone(440, 880, 0.14, 'triangle', 0.05);
+                    setTimeout(() => playTone(660, 1180, 0.18, 'sine', 0.045), 65);
+                },
+                toggleMute: () => {
+                    muted = !muted;
+                    return muted;
+                }
+            };
+        })();
+
+        // Custom SVG artwork for the 17 non-emoji games
+        const CLASSIC_ART = {
+            garticPhone: `
+                <svg viewBox="0 0 120 90" class="w-28 h-20 drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)]">
+                    <rect x="20" y="16" width="54" height="38" rx="12" fill="#fde047" stroke="#581c87" stroke-width="2.5"/>
+                    <polygon points="32,54 24,66 44,54" fill="#fde047"/>
+                    <circle cx="38" cy="35" r="3.5" fill="#581c87"/>
+                    <circle cx="48" cy="35" r="3.5" fill="#581c87"/>
+                    <circle cx="58" cy="35" r="3.5" fill="#581c87"/>
+                    <path d="M74 66 L96 26 L103 30 L81 70 Z" fill="#f472b6" stroke="#ffffff" stroke-width="1.5"/>
+                    <path d="M68 74 C66 68 72 64 78 68 C80 73 74 78 68 74 Z" fill="#38bdf8"/>
+                </svg>
+            `,
+            garticIo: `
+                <svg viewBox="0 0 120 90" class="w-28 h-20 drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)]">
+                    <rect x="24" y="14" width="72" height="54" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="3"/>
+                    <path d="M36 48 Q48 26 60 44 T84 34" fill="none" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round"/>
+                    <circle cx="38" cy="24" r="4" fill="#ef4444"/>
+                    <circle cx="50" cy="24" r="4" fill="#22c55e"/>
+                    <circle cx="62" cy="24" r="4" fill="#3b82f6"/>
+                    <polygon points="74,62 94,42 100,48 80,68 71,71" fill="#facc15" stroke="#0f172a" stroke-width="1.5"/>
+                </svg>
+            `,
+            snowballIo: `
+                <svg viewBox="0 0 120 90" class="w-28 h-20 drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)]">
+                    <defs>
+                        <radialGradient id="sbSphereV1" cx="35%" cy="30%" r="65%">
+                            <stop offset="0%" stop-color="#ffffff"/>
+                            <stop offset="65%" stop-color="#e0f2fe"/>
+                            <stop offset="100%" stop-color="#7dd3fc"/>
+                        </radialGradient>
+                    </defs>
+                    <ellipse cx="60" cy="70" rx="44" ry="12" fill="#0284c7"/>
+                    <ellipse cx="60" cy="66" rx="44" ry="11" fill="#bae6fd" stroke="#ffffff" stroke-width="1.5"/>
+                    <circle cx="24" cy="28" r="2.8" fill="#ffffff"/>
+                    <circle cx="96" cy="24" r="3.2" fill="#7dd3fc"/>
+                    <circle cx="98" cy="50" r="2.2" fill="#ffffff"/>
+                    <circle cx="22" cy="52" r="2.4" fill="#bae6fd"/>
+                    <circle cx="66" cy="46" r="22" fill="url(#sbSphereV1)" stroke="#bae6fd" stroke-width="2"/>
+                    <ellipse cx="58" cy="37" rx="6" ry="3.5" transform="rotate(-30 58 37)" fill="#ffffff" opacity="0.85"/>
+                    <circle cx="40" cy="49" r="12" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.5"/>
+                    <path d="M29 46 A11 11 0 0 1 51 46 Z" fill="#dc2626"/>
+                    <rect x="28" y="44" width="24" height="4" rx="2" fill="#facc15"/>
+                    <circle cx="40" cy="34" r="4" fill="#ffffff"/>
+                    <circle cx="44" cy="51" r="2.3" fill="#ffffff"/>
+                    <circle cx="44.8" cy="51" r="1.2" fill="#090b0a"/>
+                </svg>
+            `,
+            agarIo: `
+                <svg viewBox="0 0 120 90" class="w-28 h-20 drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)]">
+                    <circle cx="24" cy="26" r="4" fill="#f43f5e"/>
+                    <circle cx="96" cy="22" r="4.5" fill="#38bdf8"/>
+                    <circle cx="94" cy="68" r="4" fill="#facc15"/>
+                    <circle cx="26" cy="66" r="3.5" fill="#a855f7"/>
+                    <circle cx="56" cy="45" r="24" fill="#22c55e" stroke="#86efac" stroke-width="3"/>
+                    <text x="56" y="49" text-anchor="middle" font-family="Inter, sans-serif" font-weight="900" font-size="11" fill="#ffffff">MASS</text>
+                    <circle cx="84" cy="46" r="11" fill="#10b981" stroke="#a7f3d0" stroke-width="2"/>
+                </svg>
+            `,
+            slitherIo: `
+                <svg viewBox="0 0 120 90" class="w-28 h-20 drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)]">
+                    <circle cx="92" cy="26" r="4.5" fill="#fde047"/>
+                    <circle cx="26" cy="24" r="3.5" fill="#38bdf8"/>
+                    <circle cx="28" cy="62" r="9" fill="#06b6d4"/>
+                    <circle cx="39" cy="54" r="10" fill="#22d3ee"/>
+                    <circle cx="51" cy="47" r="10.5" fill="#34d399"/>
+                    <circle cx="64" cy="45" r="11" fill="#a3e635"/>
+                    <circle cx="77" cy="41" r="12" fill="#facc15" stroke="#ffffff" stroke-width="1.5"/>
+                    <circle cx="81" cy="37" r="3.5" fill="#ffffff"/>
+                    <circle cx="81" cy="45" r="3.5" fill="#ffffff"/>
+                    <circle cx="82.2" cy="37" r="1.8" fill="#090b0a"/>
+                    <circle cx="82.2" cy="45" r="1.8" fill="#090b0a"/>
+                </svg>
+            `,
+            deeeepIo: `
+                <svg viewBox="0 0 120 90" class="w-28 h-20 drop-shadow-[0_10px_18px_rgba(2,132,199,0.55)]">
+                    <defs>
+                        <linearGradient id="deepBodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#1e293b"/>
+                            <stop offset="55%" stop-color="#0f172a"/>
+                            <stop offset="100%" stop-color="#020617"/>
+                        </linearGradient>
+                        <linearGradient id="deepBellyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#ffffff"/>
+                            <stop offset="100%" stop-color="#bae6fd"/>
+                        </linearGradient>
+                    </defs>
+                    <circle cx="20" cy="24" r="3" fill="#38bdf8" opacity="0.7"/>
+                    <circle cx="27" cy="15" r="2" fill="#7dd3fc" opacity="0.85"/>
+                    <circle cx="100" cy="22" r="2.5" fill="#38bdf8" opacity="0.75"/>
+                    <path d="M52 24 L61 9 L70 24 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" stroke-linejoin="round"/>
+                    <path d="M32 45 L15 29 L21 45 L15 61 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" stroke-linejoin="round"/>
+                    <rect x="30" y="23" width="60" height="44" rx="15" fill="url(#deepBodyGrad)" stroke="#38bdf8" stroke-width="2.2"/>
+                    <path d="M32 48 Q60 44 88 48 L88 53 A14 14 0 0 1 74 66 L46 66 A14 14 0 0 1 32 53 Z" fill="url(#deepBellyGrad)"/>
+                    <ellipse cx="69" cy="34" rx="8" ry="4.5" transform="rotate(-12 69 34)" fill="#f8fafc"/>
+                    <circle cx="79" cy="36" r="3.5" fill="#ffffff"/>
+                    <circle cx="80" cy="36" r="1.8" fill="#020617"/>
+                    <path d="M52 50 L42 68 L61 56 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" stroke-linejoin="round"/>
+                </svg>
+            `,
+            nopeIo: `
+                <svg viewBox="0 0 120 90" class="w-28 h-20 drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)]">
+                    <polygon points="60,12 92,28 92,62 60,78 28,62 28,28" fill="#be123c" stroke="#fda4af" stroke-width="3"/>
+                    <line x1="46" y1="32" x2="74" y2="58" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+                    <line x1="74" y1="32" x2="46" y2="58" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+                </svg>
+            `,
+            spearfishIo: `
+                <svg viewBox="0 0 120 90" class="w-28 h-20 drop-shadow-[0_10px_18px_rgba(6,182,212,0.55)]">
+                    <defs>
+                        <linearGradient id="marlinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#1d4ed8"/>
+                            <stop offset="50%" stop-color="#0284c7"/>
+                            <stop offset="100%" stop-color="#22d3ee"/>
+                        </linearGradient>
+                        <linearGradient id="spearBladeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#f8fafc"/>
+                            <stop offset="65%" stop-color="#fde047"/>
+                            <stop offset="100%" stop-color="#f59e0b"/>
+                        </linearGradient>
+                    </defs>
+                    <line x1="10" y1="30" x2="26" y2="30" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+                    <line x1="8" y1="60" x2="24" y2="60" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+                    <path d="M38 35 Q48 11 63 16 Q57 28 60 35 Z" fill="#38bdf8" stroke="#bae6fd" stroke-width="1.5" stroke-linejoin="round"/>
+                    <path d="M29 45 L13 27 L21 45 L13 63 Z" fill="#0369a1" stroke="#7dd3fc" stroke-width="1.5" stroke-linejoin="round"/>
+                    <path d="M26 45 C34 31, 62 30, 78 41 L78 49 C62 60, 34 59, 26 45 Z" fill="url(#marlinGrad)" stroke="#bae6fd" stroke-width="1.8"/>
+                    <path d="M32 47 C45 55, 62 55, 74 47 C60 50, 44 50, 32 47 Z" fill="#e0f2fe" opacity="0.85"/>
+                    <polygon points="76,41.5 113,45 76,48.5" fill="url(#spearBladeGrad)" stroke="#ffffff" stroke-width="1"/>
+                    <circle cx="113" cy="45" r="2.8" fill="#fef08a"/>
+                    <circle cx="68" cy="42" r="3.4" fill="#ffffff"/>
+                    <circle cx="69" cy="42" r="1.7" fill="#090b0a"/>
+                </svg>
+            `,
+            atari: `
+                <svg viewBox="0 0 120 90" class="w-28 h-20 drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)]" shape-rendering="crispEdges">
+                    <rect x="57" y="10" width="6" height="32" fill="#ef4444"/>
+                    <path d="M53 10 H48 C48 26 39 36 28 42 H36 C45 36 53 26 53 10 Z" fill="#f97316"/>
+                    <path d="M67 10 H72 C72 26 81 36 92 42 H84 C75 36 67 26 67 10 Z" fill="#f97316"/>
+                    <rect x="46" y="52" width="4" height="4" fill="#a855f7"/>
+                    <rect x="70" y="52" width="4" height="4" fill="#a855f7"/>
+                    <rect x="50" y="56" width="4" height="4" fill="#a855f7"/>
+                    <rect x="66" y="56" width="4" height="4" fill="#a855f7"/>
+                    <rect x="46" y="60" width="28" height="4" fill="#c084fc"/>
+                    <rect x="42" y="64" width="8" height="4" fill="#c084fc"/>
+                    <rect x="54" y="64" width="12" height="4" fill="#c084fc"/>
+                    <rect x="70" y="64" width="8" height="4" fill="#c084fc"/>
+                    <rect x="38" y="68" width="44" height="4" fill="#a855f7"/>
+                    <rect x="38" y="72" width="4" height="6" fill="#a855f7"/>
+                    <rect x="46" y="72" width="28" height="4" fill="#a855f7"/>
+                    <rect x="78" y="72" width="4" height="6" fill="#a855f7"/>
+                    <rect x="50" y="76" width="6" height="4" fill="#a855f7"/>
+                    <rect x="64" y="76" width="6" height="4" fill="#a855f7"/>
+                </svg>
+            `,
+            pacman: `
+                <svg viewBox="0 0 120 90" class="w-28 h-20 drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)]">
+                    <path d="M42,45 L64,29 A24,24 0 1,0 64,61 Z" fill="#facc15"/>
+                    <circle cx="44" cy="31" r="2.6" fill="#18181b"/>
+                    <circle cx="66" cy="45" r="3.2" fill="#fde047"/>
+                    <circle cx="79" cy="45" r="3.2" fill="#fde047"/>
+                    <g transform="translate(88, 27)">
+                        <path d="M0,16 A13,13 0 0,1 26,16 L26,34 L21.5,29 L17.3,34 L13,29 L8.6,34 L4.3,29 L0,34 Z" fill="#ef4444"/>
+                        <circle cx="8" cy="14" r="3.8" fill="#ffffff"/>
+                        <circle cx="18" cy="14" r="3.8" fill="#ffffff"/>
+                        <circle cx="6.8" cy="14" r="1.9" fill="#1d4ed8"/>
+                        <circle cx="16.8" cy="14" r="1.9" fill="#1d4ed8"/>
+                    </g>
+                </svg>
+            `,
+            tetris: `
+                <svg viewBox="0 0 120 90" class="w-28 h-20 drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)]" shape-rendering="crispEdges">
+                    <rect x="26" y="20" width="14" height="14" fill="#a855f7" stroke="#1e1b4b" stroke-width="1.5"/>
+                    <rect x="12" y="34" width="14" height="14" fill="#a855f7" stroke="#1e1b4b" stroke-width="1.5"/>
+                    <rect x="26" y="34" width="14" height="14" fill="#c084fc" stroke="#1e1b4b" stroke-width="1.5"/>
+                    <rect x="40" y="34" width="14" height="14" fill="#a855f7" stroke="#1e1b4b" stroke-width="1.5"/>
+                    <rect x="82" y="14" width="14" height="14" fill="#f97316" stroke="#1e1b4b" stroke-width="1.5"/>
+                    <rect x="82" y="28" width="14" height="14" fill="#fb923c" stroke="#1e1b4b" stroke-width="1.5"/>
+                    <rect x="82" y="42" width="14" height="14" fill="#f97316" stroke="#1e1b4b" stroke-width="1.5"/>
+                    <rect x="96" y="42" width="14" height="14" fill="#f97316" stroke="#1e1b4b" stroke-width="1.5"/>
+                    <rect x="32" y="62" width="14" height="14" fill="#22d3ee" stroke="#083344" stroke-width="1.5"/>
+                    <rect x="46" y="62" width="14" height="14" fill="#67e8f9" stroke="#083344" stroke-width="1.5"/>
+                    <rect x="60" y="62" width="14" height="14" fill="#22d3ee" stroke="#083344" stroke-width="1.5"/>
+                    <rect x="74" y="62" width="14" height="14" fill="#67e8f9" stroke="#083344" stroke-width="1.5"/>
+                </svg>
+            `,
+            breakout: `
+                <svg viewBox="0 0 120 90" class="w-28 h-20 drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)]" shape-rendering="crispEdges">
+                    <rect x="14" y="12" width="21" height="7" fill="#ef4444"/>
+                    <rect x="38" y="12" width="21" height="7" fill="#ef4444"/>
+                    <rect x="62" y="12" width="21" height="7" fill="#ef4444"/>
+                    <rect x="86" y="12" width="21" height="7" fill="#ef4444"/>
+                    <rect x="14" y="22" width="21" height="7" fill="#f97316"/>
+                    <rect x="62" y="22" width="21" height="7" fill="#f97316"/>
+                    <rect x="86" y="22" width="21" height="7" fill="#f97316"/>
+                    <rect x="14" y="32" width="21" height="7" fill="#eab308"/>
+                    <rect x="38" y="32" width="21" height="7" fill="#eab308"/>
+                    <rect x="86" y="32" width="21" height="7" fill="#eab308"/>
+                    <rect x="14" y="42" width="21" height="7" fill="#22c55e"/>
+                    <rect x="38" y="42" width="21" height="7" fill="#22c55e"/>
+                    <rect x="62" y="42" width="21" height="7" fill="#22c55e"/>
+                    <rect x="86" y="42" width="21" height="7" fill="#22c55e"/>
+                    <rect x="56" y="56" width="7" height="7" fill="#ffffff"/>
+                    <rect x="38" y="74" width="44" height="7" rx="2" fill="#38bdf8"/>
+                </svg>
+            `,
+            snake: `
+                <svg viewBox="0 0 120 90" class="w-28 h-20 drop-shadow-[0_10px_18px_rgba(74,222,128,0.55)]">
+                    <defs>
+                        <linearGradient id="viperBodyGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#047857"/>
+                            <stop offset="50%" stop-color="#10b981"/>
+                            <stop offset="100%" stop-color="#84cc16"/>
+                        </linearGradient>
+                        <radialGradient id="appleShineGrad" cx="35%" cy="30%" r="65%">
+                            <stop offset="0%" stop-color="#fca5a5"/>
+                            <stop offset="45%" stop-color="#ef4444"/>
+                            <stop offset="100%" stop-color="#991b1b"/>
+                        </radialGradient>
+                    </defs>
+                    <!-- Soft Ground Shadow -->
+                    <ellipse cx="56" cy="73" rx="38" ry="6" fill="rgba(0,0,0,0.45)"/>
+                    <!-- S-Curved Coiled Serpent Body -->
+                    <path d="M18 62 C30 62, 34 45, 24 38 C15 31, 25 20, 40 22 C54 24, 52 44, 66 44" fill="none" stroke="url(#viperBodyGrad)" stroke-width="12" stroke-linecap="round"/>
+                    <!-- Dorsal Stripe Highlight -->
+                    <path d="M20 62 C30 62, 34 45, 24 38 C15 31, 25 20, 40 22 C54 24, 52 44, 64 44" fill="none" stroke="#d9f99d" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="3 6" opacity="0.85"/>
+                    <!-- Sculpted Viper Head -->
+                    <path d="M58 34 C66 31, 78 33, 81 42 C83 50, 71 54, 60 51 C55 49, 54 36, 58 34 Z" fill="#4ade80" stroke="#ecfccb" stroke-width="1.6"/>
+                    <!-- Expressive Arcade Eyes -->
+                    <circle cx="71" cy="38" r="3.4" fill="#ffffff"/>
+                    <circle cx="71" cy="46" r="3.4" fill="#ffffff"/>
+                    <circle cx="72.2" cy="38" r="1.7" fill="#052e16"/>
+                    <circle cx="72.2" cy="46" r="1.7" fill="#052e16"/>
+                    <!-- Flicking Forked Tongue -->
+                    <path d="M81 42 L88 42 L91 39 M88 42 L91 45" fill="none" stroke="#fb7185" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <!-- Glossy Red Arcade Apple -->
+                    <circle cx="101" cy="43" r="8.5" fill="url(#appleShineGrad)" stroke="#fecaca" stroke-width="1.2"/>
+                    <ellipse cx="98" cy="40" rx="2.3" ry="1.3" transform="rotate(-30 98 40)" fill="#ffffff" opacity="0.9"/>
+                    <path d="M101 34.5 Q105 28 109 31 Q105 35 101 34.5 Z" fill="#84cc16"/>
+                </svg>
+            `,
+            dino: `
+                <svg viewBox="0 0 120 90" class="w-28 h-20 drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)]" shape-rendering="crispEdges">
+                    <rect x="44" y="14" width="22" height="16" fill="#e7e5e4"/>
+                    <rect x="48" y="17" width="3" height="3" fill="#1c1917"/>
+                    <rect x="56" y="25" width="10" height="3" fill="#1c1917"/>
+                    <rect x="38" y="30" width="18" height="20" fill="#e7e5e4"/>
+                    <rect x="26" y="34" width="12" height="12" fill="#e7e5e4"/>
+                    <rect x="22" y="30" width="6" height="10" fill="#e7e5e4"/>
+                    <rect x="56" y="34" width="8" height="4" fill="#e7e5e4"/>
+                    <rect x="60" y="38" width="4" height="4" fill="#e7e5e4"/>
+                    <rect x="38" y="50" width="6" height="14" fill="#e7e5e4"/>
+                    <rect x="44" y="60" width="4" height="4" fill="#e7e5e4"/>
+                    <rect x="50" y="50" width="6" height="10" fill="#e7e5e4"/>
+                    <rect x="86" y="36" width="6" height="28" fill="#4ade80"/>
+                    <rect x="78" y="44" width="8" height="4" fill="#4ade80"/>
+                    <rect x="78" y="38" width="4" height="8" fill="#4ade80"/>
+                    <rect x="92" y="48" width="8" height="4" fill="#4ade80"/>
+                    <rect x="96" y="40" width="4" height="10" fill="#4ade80"/>
+                    <rect x="14" y="66" width="92" height="2.5" fill="#a8a29e"/>
+                </svg>
+            `,
+            flappy: `
+                <svg viewBox="0 0 120 90" class="w-28 h-20 drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)]" shape-rendering="crispEdges">
+                    <rect x="82" y="0" width="24" height="18" fill="#22c55e" stroke="#14532d" stroke-width="2"/>
+                    <rect x="79" y="16" width="30" height="9" fill="#4ade80" stroke="#14532d" stroke-width="2"/>
+                    <rect x="79" y="64" width="30" height="9" fill="#4ade80" stroke="#14532d" stroke-width="2"/>
+                    <rect x="82" y="73" width="24" height="17" fill="#22c55e" stroke="#14532d" stroke-width="2"/>
+                    <ellipse cx="44" cy="44" rx="16" ry="13" fill="#facc15" stroke="#1c1917" stroke-width="2.5"/>
+                    <ellipse cx="36" cy="46" rx="7" ry="5" fill="#fef08a" stroke="#1c1917" stroke-width="2"/>
+                    <circle cx="51" cy="39" r="5" fill="#ffffff" stroke="#1c1917" stroke-width="2"/>
+                    <circle cx="53" cy="39" r="2" fill="#090b0a"/>
+                    <rect x="53" y="44" width="12" height="4" rx="1.5" fill="#f97316" stroke="#1c1917" stroke-width="1.8"/>
+                    <rect x="52" y="48" width="11" height="4" rx="1.5" fill="#ef4444" stroke="#1c1917" stroke-width="1.8"/>
+                </svg>
+            `,
+            '2048': `
+                <svg viewBox="0 0 120 90" class="w-28 h-20 drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)]">
+                    <rect x="22" y="13" width="76" height="64" rx="10" fill="#edc22e" stroke="#fef08a" stroke-width="2"/>
+                    <text x="60" y="54" text-anchor="middle" font-family="Inter, sans-serif" font-weight="900" font-size="25" fill="#ffffff">2048</text>
+                </svg>
+            `,
+            minesweeper: `
+                <svg viewBox="0 0 120 90" class="w-28 h-20 drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)]" shape-rendering="crispEdges">
+                    <rect x="20" y="15" width="36" height="60" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+                    <polygon points="36,26 50,33 36,40" fill="#ef4444"/>
+                    <rect x="34" y="26" width="3" height="28" fill="#0f172a"/>
+                    <rect x="28" y="54" width="16" height="4" fill="#0f172a"/>
+                    <rect x="64" y="15" width="36" height="60" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+                    <circle cx="82" cy="45" r="11" fill="#0f172a"/>
+                    <rect x="80.5" y="28" width="3" height="34" fill="#0f172a"/>
+                    <rect x="65" y="43.5" width="34" height="3" fill="#0f172a"/>
+                    <rect x="77" y="39" width="4" height="4" fill="#ffffff"/>
+                </svg>
+            `
+        };
+
+        // Complete 20-Game Catalog with preserved routes
+        const GAMES_CATALOG = [
+            {
+                id: 'crazy-cattle',
+                route: '/crazy-cattle',
+                title: 'Crazy Cattle 3D',
+                genre: '3D Physics Battle Royale',
+                description: 'Charge, leap, and slam rival cattle off treacherous cliffs across 3 biomes, Ranked Leagues, Special Modes, and 12-player WebSocket lobbies.',
+                emoji: '🐄',
+                bannerGradient: 'from-amber-500/35 via-orange-600/25 to-slate-900/50',
+                glowHex: 'rgba(251, 191, 36, 0.28)',
+                accentText: 'text-amber-300',
+                tags: ['multiplayer', 'originals'],
+                badges: ['🌐 Live Multiplayer', '🏆 Ranked Hub', '3D Physics']
+            },
+            {
+                id: 'gartic-phone',
+                route: '/gartic-phone',
+                title: 'Gartic Phone',
+                genre: 'Multiplayer Telephone Party',
+                description: 'Write a wild sentence, pass it to friends to draw, guess the sketches, and reveal the hilarious mutated story albums at the end.',
+                customArt: CLASSIC_ART.garticPhone,
+                bannerGradient: 'from-purple-600/35 via-fuchsia-600/25 to-indigo-950/50',
+                glowHex: 'rgba(217, 70, 239, 0.28)',
+                accentText: 'text-fuchsia-300',
+                tags: ['multiplayer', 'originals'],
+                badges: ['🌐 Live Rooms', '📞 Telephone Chain', '🤖 Practice Bots']
+            },
+            {
+                id: 'gartic-io',
+                route: '/gartic-io',
+                title: 'Gartic.io',
+                genre: 'Multiplayer Draw & Guess',
+                description: 'Take turns sketching secret words live on a shared canvas while friends race to guess first and climb to 120 points.',
+                customArt: CLASSIC_ART.garticIo,
+                bannerGradient: 'from-sky-500/35 via-blue-600/25 to-slate-900/50',
+                glowHex: 'rgba(56, 189, 248, 0.28)',
+                accentText: 'text-sky-300',
+                tags: ['multiplayer', 'io'],
+                badges: ['🌐 Live Canvas', '🎨 Draw & Guess', '5 Word Packs']
+            },
+            {
+                id: 'aethelgard',
+                route: '/aethelgard',
+                title: 'Aethelgard',
+                genre: 'Action Wave Survival RPG',
+                description: 'Carve through procedural dungeons, master timed parries, unleash Chrono Dash and Arcane Nova abilities, and conquer the Overlord.',
+                emoji: '⚔️',
+                bannerGradient: 'from-rose-600/35 via-purple-700/25 to-slate-900/50',
+                glowHex: 'rgba(244, 63, 94, 0.26)',
+                accentText: 'text-rose-300',
+                tags: ['originals'],
+                badges: ['⚔️ Action RPG', '🛡️ Parry & Dash', '55 Waves']
+            },
+            {
+                id: 'aether-core',
+                route: '/aether-core',
+                title: 'AETHER // CORE',
+                genre: 'Quantum Reactor Incremental',
+                description: 'Pulse the quantum core, construct 12 synthesis infrastructure tiers, trigger Singularity Rebirths, and chart a constellation skill tree.',
+                emoji: '⚛️',
+                bannerGradient: 'from-emerald-500/35 via-teal-600/25 to-slate-900/50',
+                glowHex: 'rgba(52, 211, 153, 0.26)',
+                accentText: 'text-emerald-300',
+                tags: ['originals'],
+                badges: ['⚛️ Incremental', '🌌 Skill Tree', 'Singularity']
+            },
+            {
+                id: 'snowball.io',
+                route: '/snowball.io',
+                title: 'Snowball.io',
+                genre: 'Arctic Battle Royale',
+                description: 'Roll giant snowballs, knock rivals off the shrinking iceberg, and survive Color Drop, King of the Hill, and Avalanche modes.',
+                customArt: CLASSIC_ART.snowballIo,
+                bannerGradient: 'from-sky-400/35 via-cyan-600/25 to-blue-950/50',
+                glowHex: 'rgba(34, 211, 238, 0.30)',
+                accentText: 'text-cyan-300',
+                tags: ['io'],
+                badges: ['❄️ Arctic Royale', '7 Game Modes', '.io Arena']
+            },
+            {
+                id: 'agar.io',
+                route: '/agar.io',
+                title: 'Agar.io',
+                genre: 'Cell Arena Survival',
+                description: 'Consume glowing pellets, split-launch to engulf smaller cells, dodge spiky viruses, and dominate the arena leaderboard.',
+                customArt: CLASSIC_ART.agarIo,
+                bannerGradient: 'from-emerald-500/35 via-green-600/25 to-slate-900/50',
+                glowHex: 'rgba(16, 185, 129, 0.26)',
+                accentText: 'text-emerald-300',
+                tags: ['io'],
+                badges: ['🟢 Cell Split', 'Mass Growth', '.io Arena']
+            },
+            {
+                id: 'slither.io',
+                route: '/slither.io',
+                title: 'Slither.io',
+                genre: 'Neon Serpent Arena',
+                description: 'Coil around rival snakes to cut off their path, boost through glowing energy trails, and become the longest serpent on the map.',
+                customArt: CLASSIC_ART.slitherIo,
+                bannerGradient: 'from-lime-500/35 via-cyan-600/25 to-slate-900/50',
+                glowHex: 'rgba(163, 230, 53, 0.26)',
+                accentText: 'text-lime-300',
+                tags: ['io'],
+                badges: ['🐍 Boost & Coil', 'Neon Skins', '.io Arena']
+            },
+            {
+                id: 'deeeep.io',
+                route: '/deeeep.io',
+                title: 'Deeeep.io',
+                genre: 'Ocean Evolution Arena',
+                description: 'Start as a tiny fish, feed across ocean biomes, evolve through apex sea creatures, and rule the deep abyss.',
+                customArt: CLASSIC_ART.deeeepIo,
+                bannerGradient: 'from-sky-500/35 via-blue-700/25 to-slate-900/50',
+                glowHex: 'rgba(14, 165, 233, 0.28)',
+                accentText: 'text-sky-300',
+                tags: ['io'],
+                badges: ['🦈 Evolution Tree', 'Ocean Biomes', '.io Arena']
+            },
+            {
+                id: 'nope.io',
+                route: '/nope.io',
+                title: 'Nope.io',
+                genre: 'Chaotic Reflex Arena',
+                description: 'Outmaneuver hazards, dodge sudden traps, and outlast every challenger in fast-paced arcade survival rounds.',
+                customArt: CLASSIC_ART.nopeIo,
+                bannerGradient: 'from-rose-600/35 via-red-700/25 to-slate-900/50',
+                glowHex: 'rgba(244, 63, 94, 0.26)',
+                accentText: 'text-rose-300',
+                tags: ['io'],
+                badges: ['⚡ Fast Reflex', 'Survival Arena', '.io Arena']
+            },
+            {
+                id: 'spearfish.io',
+                route: '/spearfish.io',
+                title: 'Spearfish.io',
+                genre: 'Aquatic Jousting Arena',
+                description: 'Dash through coral reefs with razor-sharp speed, skewer rival fish on your spear, and upgrade your blade length.',
+                customArt: CLASSIC_ART.spearfishIo,
+                bannerGradient: 'from-cyan-500/35 via-sky-600/25 to-slate-900/50',
+                glowHex: 'rgba(6, 182, 212, 0.28)',
+                accentText: 'text-cyan-300',
+                tags: ['io'],
+                badges: ['🗡️ Dash Strike', 'Ocean Duel', '.io Arena']
+            },
+            {
+                id: 'atari',
+                route: '/atari',
+                title: 'Atari',
+                genre: '1977 Retro Arcade',
+                description: 'Blast incoming alien waves, dodge asteroid storms, and chase high scores in classic 8-bit Atari arcade action.',
+                customArt: CLASSIC_ART.atari,
+                bannerGradient: 'from-violet-600/35 via-indigo-700/25 to-slate-900/50',
+                glowHex: 'rgba(139, 92, 246, 0.26)',
+                accentText: 'text-violet-300',
+                tags: ['retro'],
+                badges: ['👾 8-Bit Classic', 'High Score', 'Arcade']
+            },
+            {
+                id: 'pacman',
+                route: '/pacman',
+                title: 'Pac-Man',
+                genre: '1980 Maze Arcade',
+                description: 'Clear every dot in the maze, outsmart Blinky and the ghosts, and chomp power pellets to turn the tables.',
+                customArt: CLASSIC_ART.pacman,
+                bannerGradient: 'from-yellow-500/35 via-amber-600/25 to-slate-900/50',
+                glowHex: 'rgba(250, 204, 21, 0.26)',
+                accentText: 'text-yellow-300',
+                tags: ['retro'],
+                badges: ['👻 Ghost AI', 'Power Pellets', 'Classic']
+            },
+            {
+                id: 'tetris',
+                route: '/tetris',
+                title: 'Tetris',
+                genre: '1984 Block Puzzle',
+                description: 'Rotate and stack falling tetrominoes, clear four lines at once for a Tetris, and survive rising drop speeds.',
+                customArt: CLASSIC_ART.tetris,
+                bannerGradient: 'from-sky-500/35 via-blue-600/25 to-slate-900/50',
+                glowHex: 'rgba(56, 189, 248, 0.26)',
+                accentText: 'text-sky-300',
+                tags: ['retro'],
+                badges: ['🧩 Line Clears', 'Speed Ramp', 'Classic']
+            },
+            {
+                id: 'breakout',
+                route: '/breakout',
+                title: 'Breakout',
+                genre: '1976 Brick Breaker',
+                description: 'Bounce the ball off your paddle to smash through every row of colored bricks without letting it drop.',
+                customArt: CLASSIC_ART.breakout,
+                bannerGradient: 'from-rose-500/35 via-orange-600/25 to-slate-900/50',
+                glowHex: 'rgba(251, 146, 60, 0.26)',
+                accentText: 'text-orange-300',
+                tags: ['retro'],
+                badges: ['💥 Brick Smash', 'Paddle Reflex', 'Classic']
+            },
+            {
+                id: 'snake',
+                route: '/snake',
+                title: 'Snake',
+                genre: '1997 Grid Arcade',
+                description: 'Eat apples to grow longer with every bite while steering around walls and your own tail.',
+                customArt: CLASSIC_ART.snake,
+                bannerGradient: 'from-lime-500/35 via-emerald-600/25 to-slate-900/50',
+                glowHex: 'rgba(74, 222, 128, 0.28)',
+                accentText: 'text-lime-300',
+                tags: ['retro'],
+                badges: ['🍏 Endless Growth', 'Grid Reflex', 'Classic']
+            },
+            {
+                id: 'dino',
+                route: '/dino',
+                title: 'Dino Game',
+                genre: 'Endless Desert Runner',
+                description: 'Jump over cacti and duck under pterodactyls as the desert horizon speeds up into night mode.',
+                customArt: CLASSIC_ART.dino,
+                bannerGradient: 'from-amber-500/35 via-stone-600/25 to-slate-900/50',
+                glowHex: 'rgba(251, 191, 36, 0.26)',
+                accentText: 'text-amber-300',
+                tags: ['retro'],
+                badges: ['🌵 Endless Runner', 'Jump & Duck', 'High Score']
+            },
+            {
+                id: 'flappy',
+                route: '/flappy',
+                title: 'Flappy Bird',
+                genre: '2013 One-Tap Arcade',
+                description: 'Tap to flap between green pipes with razor-sharp timing and beat your personal best medal.',
+                customArt: CLASSIC_ART.flappy,
+                bannerGradient: 'from-cyan-500/35 via-sky-600/25 to-slate-900/50',
+                glowHex: 'rgba(34, 211, 238, 0.26)',
+                accentText: 'text-cyan-300',
+                tags: ['retro'],
+                badges: ['⚡ 1-Button', 'Pipe Gaps', 'Classic']
+            },
+            {
+                id: '2048',
+                route: '/2048',
+                title: '2048',
+                genre: '2014 Number Puzzle',
+                description: 'Slide and combine matching numbered tiles across the 4×4 grid to reach the 2048 tile and beyond.',
+                customArt: CLASSIC_ART['2048'],
+                bannerGradient: 'from-orange-500/35 via-amber-500/25 to-slate-900/50',
+                glowHex: 'rgba(251, 191, 36, 0.26)',
+                accentText: 'text-amber-200',
+                tags: ['retro'],
+                badges: ['🧠 Brain Puzzle', 'Tile Merge', 'Classic']
+            },
+            {
+                id: 'minesweeper',
+                route: '/minesweeper',
+                title: 'Minesweeper',
+                genre: '1990 Logic Puzzle',
+                description: 'Use number clues to deduce hidden mine locations, plant red flags, and clear the entire grid safely.',
+                customArt: CLASSIC_ART.minesweeper,
+                bannerGradient: 'from-slate-500/35 via-zinc-700/25 to-slate-900/50',
+                glowHex: 'rgba(244, 63, 94, 0.26)',
+                accentText: 'text-rose-300',
+                tags: ['retro'],
+                badges: ['🚩 Logic Grid', 'Flag & Sweep', 'Classic']
+            }
+        ];
+
+        const RECENT_KEY = 'pp_console_recent_v1';
+        let currentFilter = 'all';
+
+        function getRecentIds() {
+            try {
+                const raw = localStorage.getItem(RECENT_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (_e) {
+                return [];
+            }
+        }
+
+        function recordRecentPlay(gameId) {
+            try {
+                const next = [gameId, ...getRecentIds().filter(id => id !== gameId)].slice(0, 3);
+                localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+                renderRecentList();
+            } catch (_e) {}
+        }
+
+        function renderRecentList() {
+            const listEl = document.getElementById('recent-list');
+            const clearBtn = document.getElementById('clear-recent-btn');
+            if (!listEl) return;
+
+            const recentIds = getRecentIds();
+            if (recentIds.length === 0) {
+                if (clearBtn) clearBtn.classList.add('hidden');
+                listEl.innerHTML = `
+                    <div class="rounded-2xl bg-white/[0.03] border border-dashed border-white/10 p-3 text-center text-[11px] text-slate-400">
+                        Launch any title to pin it here for quick resume.
+                    </div>
+                `;
+                return;
+            }
+
+            if (clearBtn) clearBtn.classList.remove('hidden');
+            listEl.innerHTML = recentIds.map(id => {
+                const game = GAMES_CATALOG.find(item => item.id === id);
+                if (!game) return '';
+                const icon = game.emoji || (game.tags.includes('io') ? '⚡' : '🕹️');
+                return `
+                    <a
+                        href="${game.route}"
+                        data-game-id="${game.id}"
+                        class="launch-link flex items-center justify-between px-3 py-2 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 hover:border-cyan-400/50 transition group"
+                    >
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="text-base">${icon}</span>
+                            <div class="truncate">
+                                <div class="text-xs font-bold text-white truncate">${game.title}</div>
+                                <div class="text-[10px] text-slate-400 truncate">${game.genre}</div>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold text-cyan-400 group-hover:translate-x-0.5 transition-transform">→</span>
+                    </a>
+                `;
+            }).join('');
+        }
+
+        // Spotlight Showcase Slideshow Controller (5-second auto-rotation + 30-minute clock rotation)
+        const THIRTY_MIN_MS = 30 * 60 * 1000;
+        const SLIDE_DURATION_MS = 5000;
+        let currentEpoch = Math.floor(Date.now() / THIRTY_MIN_MS);
+        let spotlightSlides = [];
+        let currentSlideIndex = 0;
+        let slideElapsedMs = 0;
+        let isSpotlightPaused = false;
+        let lastSlideTick = performance.now();
+        let isTransitioningSlide = false;
+
+        function getSlidesForEpoch(epoch) {
+            const total = GAMES_CATALOG.length;
+            const startIdx = ((epoch * 3) % total + total) % total;
+            return [
+                GAMES_CATALOG[startIdx % total].id,
+                GAMES_CATALOG[(startIdx + 7) % total].id,
+                GAMES_CATALOG[(startIdx + 14) % total].id
+            ];
+        }
+
+        function renderSpotlightTabs(activeId) {
+            const tabsContainer = document.getElementById('spotlight-tabs');
+            if (!tabsContainer) return;
+
+            tabsContainer.innerHTML = spotlightSlides.map(id => {
+                const game = GAMES_CATALOG.find(item => item.id === id) || GAMES_CATALOG[0];
+                const active = game.id === activeId;
+                const shortName = game.title.length > 14 ? game.title.slice(0, 13) + '…' : game.title;
+                const icon = game.emoji || (game.tags.includes('io') ? '⚡' : '🕹️');
+
+                return `
+                    <button
+                        type="button"
+                        data-spot="${game.id}"
+                        class="${active
+                            ? 'spot-tab px-3 py-1.5 rounded-xl bg-white/15 border border-cyan-400/70 text-white text-xs font-bold cursor-pointer transition flex items-center gap-1.5'
+                            : 'spot-tab px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-slate-300 hover:text-white text-xs font-bold cursor-pointer transition flex items-center gap-1.5'}"
+                    >
+                        <span class="spot-dot w-2 h-2 rounded-full ${active ? 'bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]' : 'bg-slate-500'}"></span>
+                        <span>${icon} ${shortName}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function applySpotlightContent(g) {
+            document.getElementById('spotlight-title').textContent = g.title;
+            document.getElementById('spotlight-genre').textContent = g.genre;
+            document.getElementById('spotlight-desc').textContent = g.description;
+            document.getElementById('spotlight-glow').style.backgroundColor = g.glowHex;
+
+            const stageEl = document.getElementById('spotlight-stage');
+            if (stageEl) {
+                stageEl.style.setProperty('--tile-glow', g.glowHex);
+            }
+
+            const launchEl = document.getElementById('spotlight-launch');
+            launchEl.href = g.route;
+            launchEl.dataset.gameId = g.id;
+
+            const artEl = document.getElementById('spotlight-art');
+            artEl.innerHTML = g.customArt
+                ? g.customArt
+                : `<span class="text-6xl drop-shadow-[0_10px_20px_rgba(0,0,0,0.6)]">${g.emoji}</span>`;
+
+            document.getElementById('spotlight-badges').innerHTML = g.badges.map(b => `
+                <span class="px-2.5 py-1 rounded-xl bg-white/[0.07] border border-white/10 text-[11px] font-semibold text-slate-200">
+                    ${b}
+                </span>
+            `).join('');
+
+            renderSpotlightTabs(g.id);
+        }
+
+        function setSpotlightGame(gameId, animate = true) {
+            const idx = spotlightSlides.indexOf(gameId);
+            if (idx !== -1) currentSlideIndex = idx;
+            slideElapsedMs = 0;
+            const progressBar = document.getElementById('spotlight-progress-bar');
+            if (progressBar) progressBar.style.width = '0%';
+
+            const g = GAMES_CATALOG.find(item => item.id === gameId) || GAMES_CATALOG[0];
+            const bodyEl = document.getElementById('spotlight-body');
+
+            if (!animate || !bodyEl || isTransitioningSlide) {
+                applySpotlightContent(g);
+                return;
+            }
+
+            isTransitioningSlide = true;
+            bodyEl.classList.add('slide-out');
+
+            setTimeout(() => {
+                applySpotlightContent(g);
+                bodyEl.classList.remove('slide-out');
+                bodyEl.classList.add('slide-in-prep');
+                void bodyEl.offsetWidth;
+                bodyEl.classList.remove('slide-in-prep');
+                isTransitioningSlide = false;
+            }, 220);
+        }
+
+        function tickSpotlightSlideshow(now) {
+            const dt = now - lastSlideTick;
+            lastSlideTick = now;
+
+            const latestEpoch = Math.floor(Date.now() / THIRTY_MIN_MS);
+            if (latestEpoch !== currentEpoch) {
+                currentEpoch = latestEpoch;
+                spotlightSlides = getSlidesForEpoch(currentEpoch);
+                currentSlideIndex = 0;
+                setSpotlightGame(spotlightSlides[0], true);
+            }
+
+            if (!isSpotlightPaused && !document.hidden) {
+                slideElapsedMs += dt;
+                const pct = Math.min(100, (slideElapsedMs / SLIDE_DURATION_MS) * 100);
+                const progressBar = document.getElementById('spotlight-progress-bar');
+                if (progressBar) progressBar.style.width = `${pct}%`;
+
+                if (slideElapsedMs >= SLIDE_DURATION_MS) {
+                    const nextIdx = (currentSlideIndex + 1) % spotlightSlides.length;
+                    setSpotlightGame(spotlightSlides[nextIdx], true);
+                }
+            }
+
+            requestAnimationFrame(tickSpotlightSlideshow);
+        }
+
+        const spotlightStageEl = document.getElementById('spotlight-stage');
+        const spotlightStatusBadge = document.getElementById('spotlight-status-badge');
+        if (spotlightStageEl) {
+            spotlightStageEl.addEventListener('mouseenter', () => {
+                isSpotlightPaused = true;
+                if (spotlightStatusBadge) spotlightStatusBadge.textContent = 'Paused';
+            });
+            spotlightStageEl.addEventListener('mouseleave', () => {
+                isSpotlightPaused = false;
+                lastSlideTick = performance.now();
+                if (spotlightStatusBadge) spotlightStatusBadge.textContent = 'Auto-Slide • 5s';
+            });
+        }
+
+        // Render 4-Column Compact Console Cards with Volumetric Backlight
+        function renderGames() {
+            const gridEl = document.getElementById('games-grid');
+            const countLabel = document.getElementById('library-count-label');
+            const q = (document.getElementById('game-search').value || '').trim().toLowerCase();
+
+            const filtered = GAMES_CATALOG.filter(g => {
+                const matchesCat = currentFilter === 'all' || g.tags.includes(currentFilter);
+                const matchesQuery =
+                    !q ||
+                    g.title.toLowerCase().includes(q) ||
+                    g.genre.toLowerCase().includes(q) ||
+                    g.description.toLowerCase().includes(q);
+                return matchesCat && matchesQuery;
+            });
+
+            countLabel.textContent = `Showing ${filtered.length} of ${GAMES_CATALOG.length} titles`;
+
+            if (filtered.length === 0) {
+                gridEl.innerHTML = `
+                    <div class="col-span-full rounded-3xl bento-surface p-10 text-center">
+                        <div class="text-4xl mb-2">🔍</div>
+                        <div class="font-console text-2xl font-bold text-white">No Titles Found</div>
+                        <p class="text-xs text-slate-400 mt-1">Clear your search filter to view all 20 games.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            gridEl.innerHTML = filtered.map(game => {
+                const modeLabel = game.tags.includes('multiplayer')
+                    ? '1–12 Players'
+                    : game.tags.includes('io')
+                        ? '.io Arena'
+                        : 'Solo';
+
+                return `
+                    <article style="--tile-glow: ${game.glowHex};" class="group bento-surface console-tile rounded-3xl overflow-hidden flex flex-col justify-between">
+                        <div>
+                            <!-- Crisp Artwork Header with Volumetric Backlight -->
+                            <div class="h-32 bg-gradient-to-br ${game.bannerGradient} relative flex items-center justify-center border-b border-white/10 overflow-hidden">
+                                <div class="art-stage-glow absolute inset-0 pointer-events-none opacity-80 group-hover:opacity-100 transition-opacity"></div>
+                                <div class="tile-art relative z-10 flex items-center justify-center select-none">
+                                    ${game.customArt
+                                        ? game.customArt
+                                        : `<span class="text-5xl drop-shadow-[0_10px_20px_rgba(0,0,0,0.55)]">${game.emoji}</span>`}
+                                </div>
+                                <div class="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-black/55 backdrop-blur-md border border-white/10 text-[10px] font-bold uppercase tracking-wider text-slate-200">
+                                    ${modeLabel}
+                                </div>
+                                <div class="absolute top-3 right-3 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-4 ring-emerald-400/20" title="Ready to Play"></div>
+                            </div>
+
+                            <!-- Card Metadata -->
+                            <div class="p-4 relative z-10">
+                                <div class="text-[10px] font-extrabold uppercase tracking-widest ${game.accentText}">
+                                    ${game.genre}
+                                </div>
+                                <h3 class="font-console text-xl font-extrabold text-white mt-0.5 tracking-tight">
+                                    ${game.title}
+                                </h3>
+                                <p class="text-xs text-slate-300/85 mt-1.5 leading-relaxed line-clamp-2">
+                                    ${game.description}
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Full-Width Launch Action -->
+                        <div class="px-4 pb-4 pt-1 relative z-10">
+                            <a
+                                href="${game.route}"
+                                data-game-id="${game.id}"
+                                class="launch-link w-full py-2.5 rounded-2xl bg-white/[0.08] group-hover:bg-gradient-to-r group-hover:from-cyan-400 group-hover:to-indigo-400 text-white group-hover:text-slate-950 border border-white/10 group-hover:border-transparent font-console text-xs font-extrabold uppercase tracking-wider text-center transition flex items-center justify-center gap-1.5"
+                            >
+                                <span>Launch</span>
+                                <span class="transition-transform duration-200 group-hover:translate-x-1">→</span>
+                            </a>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // Cursor-reactive spotlight tracking across console cards
+        document.getElementById('games-grid').addEventListener('pointermove', (e) => {
+            const tile = e.target.closest('.console-tile');
+            if (!tile) return;
+            const rect = tile.getBoundingClientRect();
+            tile.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+            tile.style.setProperty('--my', `${e.clientY - rect.top}px`);
+        });
+
+        // Spotlight tabs click listener
+        document.getElementById('spotlight-tabs').addEventListener('click', (e) => {
+            const btn = e.target.closest('.spot-tab');
+            if (btn && btn.dataset.spot) {
+                consoleAudio.click();
+                setSpotlightGame(btn.dataset.spot, true);
+            }
+        });
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                consoleAudio.click();
+                document.querySelectorAll('.filter-btn').forEach(b => {
+                    b.className = 'filter-btn px-4 py-2 rounded-2xl bg-white/[0.05] border border-white/10 text-slate-300 hover:text-white text-xs font-bold tracking-wide cursor-pointer transition whitespace-nowrap';
+                });
+                btn.className = 'filter-btn px-4 py-2 rounded-2xl bg-cyan-400 text-slate-950 text-xs font-extrabold tracking-wide shadow-md shadow-cyan-500/20 cursor-pointer transition whitespace-nowrap';
+                currentFilter = btn.dataset.filter;
+                renderGames();
+            });
+        });
+
+        document.getElementById('game-search').addEventListener('input', renderGames);
+
+        // SFX Mute Toggle
+        document.getElementById('sfx-toggle-btn').addEventListener('click', () => {
+            const isMuted = consoleAudio.toggleMute();
+            document.getElementById('sfx-icon').textContent = isMuted ? '🔇' : '🔊';
+            document.getElementById('sfx-label').textContent = isMuted ? 'Muted' : 'SFX';
+            if (!isMuted) consoleAudio.click();
+        });
+
+        // Surprise Me Pop-up Modal Logic with Animated Dice-Roll Teaser
+        let lastSurpriseId = null;
+        let surpriseRollTimer = null;
+
+        function populateSurpriseCard(pick) {
+            const modeLabel = pick.tags.includes('multiplayer')
+                ? '1–12 Players'
+                : pick.tags.includes('io')
+                    ? '.io Arena'
+                    : 'Solo';
+
+            document.getElementById('surprise-banner').className =
+                `h-44 bg-gradient-to-br ${pick.bannerGradient} relative flex items-center justify-center border-b border-white/10 overflow-hidden`;
+            document.getElementById('surprise-glow').style.backgroundColor = pick.glowHex;
+            document.getElementById('surprise-genre').className =
+                `text-[11px] font-extrabold uppercase tracking-widest ${pick.accentText}`;
+            document.getElementById('surprise-genre').textContent = pick.genre;
+            document.getElementById('surprise-mode').textContent = modeLabel;
+            document.getElementById('surprise-title').textContent = pick.title;
+            document.getElementById('surprise-desc').textContent = pick.description;
+
+            document.getElementById('surprise-art').innerHTML = pick.customArt
+                ? pick.customArt
+                : `<span class="text-6xl drop-shadow-[0_12px_24px_rgba(0,0,0,0.6)]">${pick.emoji}</span>`;
+
+            document.getElementById('surprise-badges').innerHTML = pick.badges.map(b => `
+                <span class="px-2.5 py-1 rounded-xl bg-white/[0.07] border border-white/10 text-[11px] font-semibold text-slate-200">
+                    ${b}
+                </span>
+            `).join('');
+
+            const playBtn = document.getElementById('surprise-play-btn');
+            playBtn.href = pick.route;
+            playBtn.dataset.gameId = pick.id;
+        }
+
+        function openSurpriseModal() {
+            if (surpriseRollTimer) clearInterval(surpriseRollTimer);
+
+            const modal = document.getElementById('surprise-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const pool = GAMES_CATALOG.length > 1
+                ? GAMES_CATALOG.filter(g => g.id !== lastSurpriseId)
+                : GAMES_CATALOG;
+            const finalPick = pool[Math.floor(Math.random() * pool.length)];
+            lastSurpriseId = finalPick.id;
+
+            let ticks = 0;
+            consoleAudio.roll();
+            populateSurpriseCard(GAMES_CATALOG[Math.floor(Math.random() * GAMES_CATALOG.length)]);
+
+            surpriseRollTimer = setInterval(() => {
+                ticks += 1;
+                if (ticks < 4) {
+                    consoleAudio.roll();
+                    const teaser = GAMES_CATALOG[Math.floor(Math.random() * GAMES_CATALOG.length)];
+                    populateSurpriseCard(teaser);
+                } else {
+                    clearInterval(surpriseRollTimer);
+                    surpriseRollTimer = null;
+                    consoleAudio.click();
+                    populateSurpriseCard(finalPick);
+                }
+            }, 65);
+        }
+
+        function closeSurpriseModal() {
+            if (surpriseRollTimer) {
+                clearInterval(surpriseRollTimer);
+                surpriseRollTimer = null;
+            }
+            const modal = document.getElementById('surprise-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('surprise-btn').addEventListener('click', openSurpriseModal);
+        document.getElementById('surprise-reroll-btn').addEventListener('click', openSurpriseModal);
+        document.getElementById('surprise-close-btn').addEventListener('click', closeSurpriseModal);
+        document.getElementById('surprise-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'surprise-modal') {
+                closeSurpriseModal();
+            }
+        });
+
+        // Keyboard Shortcuts: '/' to focus search, Escape to close modal, Left/Right arrows for slides
+        document.addEventListener('keydown', (e) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (e.key === 'Escape') {
+                closeSurpriseModal();
+            } else if (e.key === '/' && activeTag !== 'INPUT' && activeTag !== 'TEXTAREA') {
+                e.preventDefault();
+                document.getElementById('game-search').focus();
+            } else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && activeTag !== 'INPUT' && activeTag !== 'TEXTAREA') {
+                const dir = e.key === 'ArrowRight' ? 1 : -1;
+                const nextIdx = (currentSlideIndex + dir + spotlightSlides.length) % spotlightSlides.length;
+                consoleAudio.click();
+                setSpotlightGame(spotlightSlides[nextIdx], true);
+            }
+        });
+
+        document.getElementById('clear-recent-btn').addEventListener('click', () => {
+            consoleAudio.click();
+            try {
+                localStorage.removeItem(RECENT_KEY);
+            } catch (_e) {}
+            renderRecentList();
+        });
+
+        // Delegate clicks on any Launch link to save into Recently Played & handle sandboxed previews cleanly
+        document.addEventListener('click', (e) => {
+            const link = e.target.closest('.launch-link');
+            if (link && link.dataset.gameId) {
+                const game = GAMES_CATALOG.find(item => item.id === link.dataset.gameId);
+                if (game) {
+                    consoleAudio.launch();
+                    const isSandboxedPreview =
+                        window.location.protocol === 'about:' ||
+                        window.location.protocol === 'data:' ||
+                        window.location.origin === 'null';
+
+                    if (isSandboxedPreview) {
+                        e.preventDefault();
+                    }
+                    recordRecentPlay(game.id);
+                    closeSurpriseModal();
+                    if (isSandboxedPreview) {
+                        const statusTxt = document.getElementById('server-status-text');
+                        if (statusTxt) {
+                            statusTxt.textContent = `Preview: Would open ${game.route}`;
+                        }
+                    }
+                }
+            }
+        });
+
+        // Live Server Health Check
+        async function checkServerHealth() {
+            const dot = document.getElementById('server-dot');
+            const txt = document.getElementById('server-status-text');
+            if (window.location.protocol === 'about:' || window.location.origin === 'null') {
+                dot.className = 'w-2 h-2 rounded-full bg-cyan-400';
+                txt.className = 'text-cyan-300 text-[11px]';
+                txt.textContent = 'Canvas Preview Mode';
+                return;
+            }
+            try {
+                const res = await fetch('/health');
+                if (!res.ok) throw new Error('Offline');
+                const data = await res.json();
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                txt.className = 'text-emerald-300 text-[11px]';
+                txt.textContent = `Online • ${data.activeRooms || 0} Room(s)`;
+            } catch (_e) {
+                dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+                txt.className = 'text-rose-300 text-[11px]';
+                txt.textContent = 'Offline Preview';
+            }
+        }
+
+        // Boot Dashboard
+        spotlightSlides = getSlidesForEpoch(currentEpoch);
+        setSpotlightGame(spotlightSlides[0], false);
+        requestAnimationFrame(tickSpotlightSlideshow);
+        renderRecentList();
+        renderGames();
+        checkServerHealth();
+        setInterval(checkServerHealth, 15000);
+    </script>
+</body>
+</html>

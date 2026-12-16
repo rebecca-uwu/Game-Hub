@@ -1,0 +1,4636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Snowball.io — Arctic Battle Royale</title>
+  <!-- Google Fonts for authentic arcade typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    /* Reset and base full-viewport styling */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b4f8a;
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+      color: #ffffff;
+    }
+
+    /* Fullscreen responsive game canvas */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* UI Layer Container */
+    #uiLayer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 10;
+    }
+
+    /* HUD Top Bar */
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 16px 20px;
+      width: 100%;
+      gap: 12px;
+    }
+
+    /* Alive & Kills Counter Pill */
+    .stats-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .stat-pill {
+      background: rgba(10, 37, 64, 0.72);
+      backdrop-filter: blur(8px);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-radius: 16px;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 0 rgba(7, 25, 46, 0.5);
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+
+    .stat-icon {
+      font-size: 1.25rem;
+    }
+
+    .stat-value {
+      color: #ffd43b;
+      font-weight: 800;
+    }
+
+    /* Center Kill Feed, Shrink Warning & Color Drop HUD */
+    .hud-center-top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      max-width: 440px;
+    }
+
+    .shrink-banner {
+      background: linear-gradient(135deg, #ff4d4d, #d90429);
+      border: 2px solid #ffe3e3;
+      border-radius: 999px;
+      padding: 6px 18px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      box-shadow: 0 4px 15px rgba(217, 4, 41, 0.55);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(-10px) scale(0.95);
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .shrink-banner.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      animation: pulseWarning 0.9s infinite alternate;
+    }
+
+    @keyframes pulseWarning {
+      from { transform: scale(1); box-shadow: 0 4px 12px rgba(255, 77, 77, 0.5); }
+      to { transform: scale(1.05); box-shadow: 0 6px 22px rgba(255, 77, 77, 0.9); }
+    }
+
+    /* Color Drop Target Banner */
+    .colordrop-banner {
+      background: rgba(10, 37, 64, 0.88);
+      backdrop-filter: blur(8px);
+      border: 3px solid #ffffff;
+      border-radius: 18px;
+      padding: 8px 18px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-width: 240px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .colordrop-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .colordrop-swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      flex-shrink: 0;
+    }
+
+    .colordrop-timer-bar {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .colordrop-timer-fill {
+      height: 100%;
+      width: 100%;
+      background: #ffd43b;
+      transition: width 0.08s linear;
+    }
+
+    /* King of the Hill HUD Banner */
+    .koth-banner {
+      background: rgba(10, 37, 64, 0.86);
+      backdrop-filter: blur(8px);
+      border: 2px solid #ffd43b;
+      border-radius: 16px;
+      padding: 7px 16px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      min-width: 225px;
+    }
+
+    .koth-label {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #ffd43b;
+      letter-spacing: 0.5px;
+    }
+
+    .koth-bar {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .koth-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #fcc419, #51cf66);
+    }
+
+    .kill-feed {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      width: 100%;
+    }
+
+    .kill-item {
+      background: rgba(10, 37, 64, 0.78);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 5px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+      animation: slideDownFade 0.25s ease-out;
+      white-space: nowrap;
+    }
+
+    @keyframes slideDownFade {
+      from { opacity: 0; transform: translateY(-8px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Mini Leaderboard */
+    .leaderboard {
+      background: rgba(10, 37, 64, 0.72);
+      backdrop-filter: blur(8px);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-radius: 18px;
+      padding: 10px 14px;
+      min-width: 185px;
+      box-shadow: 0 6px 0 rgba(7, 25, 46, 0.5);
+    }
+
+    .lb-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #90e0ef;
+      margin-bottom: 6px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      padding: 3px 6px;
+      border-radius: 8px;
+      margin-bottom: 2px;
+      gap: 10px;
+    }
+
+    .lb-row.is-player {
+      background: rgba(255, 212, 59, 0.25);
+      border: 1px solid rgba(255, 212, 59, 0.6);
+      color: #ffd43b;
+      font-weight: 700;
+    }
+
+    .lb-name {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 115px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lb-score {
+      font-weight: 700;
+      color: #caf0f8;
+    }
+
+    /* Bottom Controls Hint & Sound Toggle */
+    .hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 16px 20px;
+      width: 100%;
+      gap: 14px;
+    }
+
+    .hud-bottom-left {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    #radarCanvas {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: rgba(7, 34, 61, 0.78);
+      border: 3px solid rgba(114, 239, 221, 0.5);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(6px);
+    }
+
+    .active-buff-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .buff-pill {
+      background: linear-gradient(90deg, rgba(16, 96, 164, 0.9), rgba(10, 37, 64, 0.85));
+      border: 2px solid #72efdd;
+      border-radius: 12px;
+      padding: 5px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .buff-progress {
+      width: 58px;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .buff-progress-fill {
+      height: 100%;
+      background: #ffd43b;
+      width: 100%;
+    }
+
+    .hud-bottom-right {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    /* Snowball Cooldown Pill for Color Drop */
+    .snowball-cd-pill {
+      background: rgba(10, 37, 64, 0.88);
+      border: 2px solid #72efdd;
+      border-radius: 16px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      box-shadow: 0 5px 0 rgba(7, 25, 46, 0.6);
+      transition: border-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .snowball-cd-pill.recharging {
+      border-color: #ff922b;
+      color: #ffd43b;
+    }
+
+    .dash-btn {
+      pointer-events: auto;
+      position: relative;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 3px solid #72efdd;
+      background: radial-gradient(circle at 30% 30%, #3bc9db, #1864ab);
+      color: #ffffff;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #0b3966, 0 10px 20px rgba(0, 0, 0, 0.4);
+      transition: transform 0.1s ease, filter 0.15s ease;
+      overflow: hidden;
+    }
+
+    .dash-btn:active:not(.on-cooldown) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #0b3966;
+    }
+
+    .dash-btn.on-cooldown {
+      filter: grayscale(0.75) brightness(0.7);
+      cursor: not-allowed;
+    }
+
+    .dash-cd-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 20, 40, 0.68);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #ffd43b;
+    }
+
+    .combo-banner {
+      position: fixed;
+      top: 22%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.7);
+      font-size: 2.2rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #ffd43b;
+      text-shadow: 0 4px 0 #d9480f, 0 8px 20px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 20;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .combo-banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.05);
+    }
+
+    .control-hint {
+      background: rgba(10, 37, 64, 0.65);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      color: #caf0f8;
+      backdrop-filter: blur(4px);
+    }
+
+    .sound-btn {
+      pointer-events: auto;
+      background: rgba(10, 37, 64, 0.8);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      border-radius: 14px;
+      width: 46px;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(7, 25, 46, 0.6);
+      transition: transform 0.1s ease;
+    }
+
+    .sound-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(7, 25, 46, 0.6);
+    }
+
+    /* Modal Overlays (Start Screen & Game Over) */
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(11, 79, 138, 0.35) 0%, rgba(4, 19, 38, 0.88) 100%);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 16px;
+      pointer-events: auto;
+      transition: opacity 0.3s ease;
+      overflow-y: auto;
+    }
+
+    .overlay-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .card-panel {
+      background: linear-gradient(180deg, rgba(24, 100, 171, 0.96) 0%, rgba(11, 46, 82, 0.98) 100%);
+      border: 3px solid rgba(114, 239, 221, 0.75);
+      border-radius: 30px;
+      padding: 24px 26px;
+      width: 100%;
+      max-width: 485px;
+      box-shadow: 0 16px 0 #061d36, 0 28px 60px rgba(0, 0, 0, 0.65), inset 0 2px 12px rgba(255, 255, 255, 0.22);
+      text-align: center;
+      position: relative;
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.9) translateY(14px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .game-logo {
+      font-size: 2.75rem;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      line-height: 1;
+      margin-bottom: 6px;
+      color: #ffffff;
+      text-shadow: 0 5px 0 #093561, 0 10px 22px rgba(0, 0, 0, 0.45);
+    }
+
+    .game-logo span {
+      color: #ffd43b;
+      text-shadow: 0 5px 0 #b85d00, 0 10px 22px rgba(0, 0, 0, 0.45);
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #bae6fd;
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+
+    .top-currency-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(6, 28, 52, 0.78);
+      border: 1.5px solid rgba(114, 239, 221, 0.35);
+      border-radius: 16px;
+      padding: 8px 16px;
+      margin-bottom: 14px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .coin-badge {
+      color: #ffd43b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .career-stats {
+      color: #90e0ef;
+      font-size: 0.8rem;
+    }
+
+    .section-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #72efdd;
+      font-weight: 800;
+      margin-bottom: 6px;
+      text-align: left;
+      padding-left: 4px;
+    }
+
+    /* Difficulty Mode Pills */
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-bottom: 16px;
+    }
+
+    .mode-btn {
+      background: rgba(6, 28, 52, 0.75);
+      border: 2px solid rgba(114, 239, 221, 0.25);
+      border-radius: 16px;
+      padding: 9px 6px;
+      color: #caf0f8;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .mode-btn:hover {
+      border-color: rgba(114, 239, 221, 0.65);
+      transform: translateY(-1px);
+    }
+
+    .mode-btn .mode-desc {
+      font-size: 0.66rem;
+      font-weight: 600;
+      opacity: 0.82;
+    }
+
+    /* Player Count Selector Pills */
+    .player-count-selector {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .count-btn {
+      background: rgba(6, 28, 52, 0.75);
+      border: 2px solid rgba(114, 239, 221, 0.25);
+      border-radius: 13px;
+      padding: 7px 4px;
+      color: #caf0f8;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+    }
+
+    .count-btn:hover {
+      border-color: rgba(114, 239, 221, 0.65);
+      transform: translateY(-1px);
+    }
+
+    .count-btn .count-sub {
+      font-size: 0.6rem;
+      font-weight: 700;
+      opacity: 0.78;
+      text-transform: uppercase;
+    }
+
+    .count-btn.active {
+      background: linear-gradient(180deg, #15aabf, #0b7285);
+      border-color: #72efdd;
+      color: #ffffff;
+      box-shadow: 0 4px 0 #084c59;
+      transform: translateY(-2px);
+    }
+
+    .mode-btn.active[data-mode="EASY"] {
+      background: linear-gradient(180deg, #40c057, #2b8a3e);
+      border-color: #b2f2bb;
+      color: #ffffff;
+      box-shadow: 0 5px 0 #1b5e20;
+      transform: translateY(-2px);
+    }
+
+    .mode-btn.active[data-mode="MEDIUM"] {
+      background: linear-gradient(180deg, #228be6, #1864ab);
+      border-color: #ffd43b;
+      color: #ffffff;
+      box-shadow: 0 5px 0 #0b3966;
+      transform: translateY(-2px);
+    }
+
+    .mode-btn.active[data-mode="HARD"] {
+      background: linear-gradient(180deg, #fa5252, #c92a2a);
+      border-color: #ffc9c9;
+      color: #ffffff;
+      box-shadow: 0 5px 0 #7f1d1d;
+      transform: translateY(-2px);
+    }
+
+    .mode-icon {
+      font-size: 1.2rem;
+    }
+
+    /* Game Modes Tab Button & Scrollable List */
+    .lobby-nav-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .nav-tab-btn {
+      flex: 1;
+      background: rgba(6, 28, 52, 0.78);
+      border: 2px solid rgba(114, 239, 221, 0.3);
+      border-radius: 14px;
+      padding: 8px 10px;
+      color: #caf0f8;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .nav-tab-btn.active {
+      background: linear-gradient(180deg, #1c7ed6, #1864ab);
+      border-color: #72efdd;
+      color: #ffffff;
+      box-shadow: 0 4px 0 #0b3966;
+    }
+
+    .gamemode-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 14px;
+      text-align: left;
+      max-height: 335px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .gamemode-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .gamemode-list::-webkit-scrollbar-track {
+      background: rgba(6, 28, 52, 0.5);
+      border-radius: 999px;
+    }
+
+    .gamemode-list::-webkit-scrollbar-thumb {
+      background: rgba(114, 239, 221, 0.5);
+      border-radius: 999px;
+    }
+
+    .gamemode-card {
+      background: rgba(6, 28, 52, 0.78);
+      border: 2px solid rgba(114, 239, 221, 0.28);
+      border-radius: 16px;
+      padding: 10px 12px;
+      color: #ffffff;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      transition: all 0.16s ease;
+      text-align: left;
+      flex-shrink: 0;
+    }
+
+    .gamemode-card:hover {
+      border-color: rgba(114, 239, 221, 0.7);
+      transform: translateY(-1px);
+    }
+
+    .gamemode-card.active {
+      background: linear-gradient(90deg, rgba(28, 126, 214, 0.9), rgba(16, 86, 152, 0.95));
+      border-color: #ffd43b;
+      box-shadow: 0 4px 0 #0b3966;
+    }
+
+    .gm-card-icon {
+      font-size: 1.7rem;
+      width: 42px;
+      height: 42px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .gm-card-title {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .gm-card-badge {
+      font-size: 0.62rem;
+      background: #ffd43b;
+      color: #212529;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .gm-card-badge.new {
+      background: #51cf66;
+      color: #07223d;
+    }
+
+    .gm-card-desc {
+      font-size: 0.74rem;
+      color: #bae6fd;
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Customization Dual Row (Skin + Snowball Trail) */
+    .custom-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .custom-box {
+      background: rgba(6, 28, 52, 0.68);
+      border: 2px solid rgba(114, 239, 221, 0.3);
+      border-radius: 18px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .custom-box-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #90e0ef;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .skin-preview-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 98px;
+    }
+
+    .skin-name-label {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-top: 2px;
+    }
+
+    .carousel-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      gap: 4px;
+    }
+
+    .mini-arrow {
+      background: linear-gradient(180deg, #339af0, #1c7ed6);
+      border: 2px solid #a5d8ff;
+      color: white;
+      width: 32px;
+      height: 32px;
+      border-radius: 11px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #1864ab;
+      flex-shrink: 0;
+      transition: transform 0.1s ease;
+    }
+
+    .mini-arrow:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #1864ab;
+    }
+
+    .unlock-btn {
+      margin-top: 6px;
+      background: linear-gradient(180deg, #fcc419, #f59f00);
+      border: 2px solid #fff3bf;
+      color: #212529;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #d9480f;
+    }
+
+    .unlock-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .trail-swatch {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      margin: 12px 0;
+    }
+
+    .input-group {
+      margin-bottom: 14px;
+    }
+
+    .name-input {
+      width: 100%;
+      background: rgba(6, 28, 52, 0.85);
+      border: 2px solid rgba(114, 239, 221, 0.45);
+      border-radius: 16px;
+      padding: 12px 16px;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 800;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .name-input:focus {
+      border-color: #ffd43b;
+      box-shadow: 0 0 0 3px rgba(255, 212, 59, 0.25);
+    }
+
+    .play-btn {
+      width: 100%;
+      background: linear-gradient(180deg, #51cf66 0%, #2f9e44 100%);
+      border: 3px solid #b2f2bb;
+      border-radius: 20px;
+      padding: 14px 20px;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 1.45rem;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #1b5e20, 0 14px 26px rgba(0, 0, 0, 0.45);
+      text-shadow: 0 3px 0 #1b5e20;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .play-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .play-btn:active {
+      transform: translateY(5px);
+      box-shadow: 0 3px 0 #1b5e20, 0 6px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    /* End Screen Styling */
+    .result-badge {
+      display: inline-block;
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .result-badge.win {
+      background: linear-gradient(180deg, #ffd43b, #f59f00);
+      color: #212529;
+      border: 2px solid #fff9db;
+      box-shadow: 0 4px 0 #b85d00;
+    }
+
+    .result-badge.lose {
+      background: linear-gradient(180deg, #ff6b6b, #c92a2a);
+      color: #ffffff;
+      border: 2px solid #ffc9c9;
+      box-shadow: 0 4px 0 #7f1d1d;
+    }
+
+    .result-rank {
+      font-size: 3.6rem;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.05;
+      margin-bottom: 16px;
+      text-shadow: 0 5px 0 #07223d;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .result-stat-card {
+      background: rgba(6, 28, 52, 0.78);
+      border: 2px solid rgba(114, 239, 221, 0.28);
+      border-radius: 16px;
+      padding: 10px 6px;
+    }
+
+    .result-stat-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: #90e0ef;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .result-stat-num {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    @media (max-width: 640px) {
+      .hud-top {
+        padding: 10px 12px;
+      }
+      .stat-pill {
+        padding: 6px 10px;
+        font-size: 0.85rem;
+      }
+      .leaderboard {
+        min-width: 140px;
+        padding: 8px 10px;
+      }
+      .lb-row {
+        font-size: 0.75rem;
+      }
+      #radarCanvas {
+        width: 84px;
+        height: 84px;
+      }
+      .control-hint {
+        display: none;
+      }
+      .game-logo {
+        font-size: 2.15rem;
+      }
+      .card-panel {
+        padding: 16px 14px;
+      }
+      .custom-grid {
+        grid-template-columns: 1fr;
+      }
+      .colordrop-banner {
+        min-width: 185px;
+        padding: 6px 12px;
+      }
+      .colordrop-header {
+        font-size: 0.85rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Main Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Center Combo / Streak Banner -->
+  <div class="combo-banner" id="comboBanner">DOUBLE KILL!</div>
+
+  <!-- In-Game Heads-Up Display -->
+  <div id="uiLayer">
+    <div class="hud-top">
+      <!-- Alive / Timer & Kills Counters -->
+      <div class="stats-box">
+        <div class="stat-pill">
+          <span class="stat-icon" id="primaryStatIcon">🐧</span>
+          <span><span id="primaryStatLabel">Alive</span>: <span class="stat-value" id="aliveCount">15/15</span></span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-icon">❄️</span>
+          <span>KOs: <span class="stat-value" id="killCount">0</span></span>
+        </div>
+        <div class="stat-pill" id="difficultyHudPill">
+          <span class="stat-icon" id="diffHudIcon">⚔️</span>
+          <span class="stat-value" id="diffHudLabel">MEDIUM</span>
+        </div>
+      </div>
+
+      <!-- Center Arena Shrink Alert, Color Drop Banner, KOTH Progress & Kill Feed -->
+      <div class="hud-center-top">
+        <!-- Color Drop Mode Objective Banner -->
+        <div class="colordrop-banner hidden" id="colorDropBanner">
+          <div class="colordrop-header">
+            <span class="colordrop-swatch" id="colorDropSwatch"></span>
+            <span id="colorDropText">SAFE COLOR: GOLD</span>
+          </div>
+          <div class="colordrop-timer-bar">
+            <div class="colordrop-timer-fill" id="colorDropTimerFill"></div>
+          </div>
+        </div>
+
+        <!-- King of the Hill Mode Objective Banner -->
+        <div class="koth-banner hidden" id="kothBanner">
+          <div class="koth-label" id="kothLabel">👑 HILL PROGRESS: 0%</div>
+          <div class="koth-bar">
+            <div class="koth-fill" id="kothFill"></div>
+          </div>
+        </div>
+
+        <div class="shrink-banner" id="shrinkBanner">
+          <span>⚠️</span>
+          <span id="shrinkText">ICE EDGE CRACKING!</span>
+        </div>
+        <div class="kill-feed" id="killFeed"></div>
+      </div>
+
+      <!-- Top 5 Mini Leaderboard -->
+      <div class="leaderboard" id="leaderboardBox">
+        <div class="lb-title">
+          <span>Top Players</span>
+          <span id="lbColHeader">Score</span>
+        </div>
+        <div id="leaderboardList"></div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hud-bottom-left">
+        <canvas id="radarCanvas" width="140" height="140"></canvas>
+        <div class="active-buff-bar" id="activeBuffBar"></div>
+      </div>
+
+      <div class="control-hint" id="controlHint">
+        🖱️ <b>Hold Click / Touch / Space</b> to roll &amp; launch your snowball!
+      </div>
+
+      <div class="hud-bottom-right">
+        <!-- Color Drop Snowball Cooldown Pill -->
+        <div class="snowball-cd-pill hidden" id="snowballCdPill">
+          <span>❄️</span>
+          <span id="snowballCdText">READY</span>
+        </div>
+
+        <button class="dash-btn hidden" id="dashBtn" title="Ice Dash (Shift / Right-Click)">
+          <span>⚡</span>
+          <span>DASH</span>
+          <div class="dash-cd-overlay hidden" id="dashCdOverlay">3.0</div>
+        </button>
+        <button class="sound-btn" id="soundToggleBtn" title="Toggle Sound">🔊</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Screen Modal -->
+  <div class="overlay-screen" id="startScreen">
+    <div class="card-panel">
+      <!-- Persistent Coins & Career Stats -->
+      <div class="top-currency-bar">
+        <div class="coin-badge">🪙 <span id="totalCoinsDisplay">0</span></div>
+        <div class="career-stats">🏆 Wins: <b id="totalWinsDisplay">0</b> • ❄️ KOs: <b id="totalKOsDisplay">0</b></div>
+      </div>
+
+      <div class="game-logo">SNOWBALL<span>.IO</span></div>
+      <div class="subtitle" id="lobbyModeSubtitle">Mode: Classic Royale • Pure Snowball Physics</div>
+
+      <!-- Navigation Tabs: Main Lobby vs Extra Game Modes -->
+      <div class="lobby-nav-row">
+        <button class="nav-tab-btn active" id="tabLobbyBtn">🏠 Main Lobby</button>
+        <button class="nav-tab-btn" id="tabGameModesBtn">🎮 Game Modes</button>
+      </div>
+
+      <!-- TAB 1: MAIN LOBBY VIEW -->
+      <div id="lobbyMainView">
+        <!-- Difficulty Selector -->
+        <div class="section-label">Select Difficulty</div>
+        <div class="mode-selector" id="modeSelector">
+          <button class="mode-btn" data-mode="EASY">
+            <span class="mode-icon">🌱</span>
+            <span>Easy</span>
+            <span class="mode-desc">Clumsy Bots</span>
+          </button>
+          <button class="mode-btn active" data-mode="MEDIUM">
+            <span class="mode-icon">⚔️</span>
+            <span>Medium</span>
+            <span class="mode-desc">Balanced Battle</span>
+          </button>
+          <button class="mode-btn" data-mode="HARD">
+            <span class="mode-icon">🔥</span>
+            <span>Hard</span>
+            <span class="mode-desc">Survivor Pros</span>
+          </button>
+        </div>
+
+        <!-- Player Count & Map Size Selector -->
+        <div class="section-label">Players &amp; Arena Size</div>
+        <div class="player-count-selector" id="playerCountSelector">
+          <button class="count-btn" data-count="5">
+            <span>5</span>
+            <span class="count-sub">Tiny</span>
+          </button>
+          <button class="count-btn" data-count="10">
+            <span>10</span>
+            <span class="count-sub">Small</span>
+          </button>
+          <button class="count-btn active" data-count="15">
+            <span>15</span>
+            <span class="count-sub">Classic</span>
+          </button>
+          <button class="count-btn" data-count="20">
+            <span>20</span>
+            <span class="count-sub">Large</span>
+          </button>
+          <button class="count-btn" data-count="25">
+            <span>25</span>
+            <span class="count-sub">Huge</span>
+          </button>
+        </div>
+
+        <!-- Skin & Snowball Trail Customization -->
+        <div class="custom-grid">
+          <div class="custom-box">
+            <div class="custom-box-title">Fighter Skin</div>
+            <div class="carousel-row">
+              <button class="mini-arrow" id="prevSkinBtn" aria-label="Previous Skin">◀</button>
+              <div class="skin-preview-box">
+                <canvas id="skinPreviewCanvas" width="110" height="110"></canvas>
+                <div class="skin-name-label" id="skinNameLabel">Arctic Explorer</div>
+              </div>
+              <button class="mini-arrow" id="nextSkinBtn" aria-label="Next Skin">▶</button>
+            </div>
+            <div id="skinUnlockWrap"></div>
+          </div>
+
+          <div class="custom-box">
+            <div class="custom-box-title">Snowball Trail</div>
+            <div class="carousel-row">
+              <button class="mini-arrow" id="prevTrailBtn" aria-label="Previous Trail">◀</button>
+              <div class="skin-preview-box">
+                <div class="trail-swatch" id="trailSwatch"></div>
+                <div class="skin-name-label" id="trailNameLabel">Classic Frost</div>
+              </div>
+              <button class="mini-arrow" id="nextTrailBtn" aria-label="Next Trail">▶</button>
+            </div>
+            <div id="trailUnlockWrap"></div>
+          </div>
+        </div>
+
+        <!-- Nickname Input -->
+        <div class="input-group">
+          <input type="text" id="playerNameInput" class="name-input" maxlength="14" placeholder="Enter Your Name" value="Frosty" />
+        </div>
+
+        <!-- Start Button -->
+        <button class="play-btn" id="startPlayBtn">PLAY</button>
+      </div>
+
+      <!-- TAB 2: EXTRA GAME MODES VIEW -->
+      <div id="gameModesView" class="hidden">
+        <div class="section-label">Choose Game Mode</div>
+        <div class="gamemode-list" id="gameModeList">
+          <button class="gamemode-card active" data-gamemode="CLASSIC">
+            <div class="gm-card-icon">❄️</div>
+            <div>
+              <div class="gm-card-title">Classic Royale <span class="gm-card-badge">Standard</span></div>
+              <div class="gm-card-desc">Pure Snowball.io! Roll, aim, and knock rivals off the shrinking iceberg.</div>
+            </div>
+          </button>
+
+          <button class="gamemode-card" data-gamemode="COLORDROP">
+            <div class="gm-card-icon">🎨</div>
+            <div>
+              <div class="gm-card-title">Color Drop <span class="gm-card-badge new">New</span></div>
+              <div class="gm-card-desc">Race onto the target safe color before all other tiles drop into the sea! Features a 4.5s snowball cooldown to keep the focus on survival.</div>
+            </div>
+          </button>
+
+          <button class="gamemode-card" data-gamemode="KOTH">
+            <div class="gm-card-icon">👑</div>
+            <div>
+              <div class="gm-card-title">King of the Hill <span class="gm-card-badge new">New</span></div>
+              <div class="gm-card-desc">Capture and hold the golden crown zone as it shifts across the iceberg. First fighter to 100 Hill Points wins!</div>
+            </div>
+          </button>
+
+          <button class="gamemode-card" data-gamemode="AVALANCHE">
+            <div class="gm-card-icon">☄️</div>
+            <div>
+              <div class="gm-card-title">Avalanche Dodge <span class="gm-card-badge new">New</span></div>
+              <div class="gm-card-desc">Massive sky-boulders crash onto the arena with shockwaves and ice speed craters. Dodge the red impact rings!</div>
+            </div>
+          </button>
+
+          <button class="gamemode-card" data-gamemode="ABILITIES">
+            <div class="gm-card-icon">⚡</div>
+            <div>
+              <div class="gm-card-title">Power-Up Chaos <span class="gm-card-badge">Abilities</span></div>
+              <div class="gm-card-desc">Unlocks Ice Dash (Shift / Right-Click) plus Triple Shot, Turbo Roll, Ice Shield, and Frost Magnet crates!</div>
+            </div>
+          </button>
+
+          <button class="gamemode-card" data-gamemode="BLITZ">
+            <div class="gm-card-icon">🔥</div>
+            <div>
+              <div class="gm-card-title">Sudden Death Blitz</div>
+              <div class="gm-card-desc">Ultra-fast snowball rolling, super knockback, and rapid ice shrinking every 6.5 seconds!</div>
+            </div>
+          </button>
+
+          <button class="gamemode-card" data-gamemode="GIANT">
+            <div class="gm-card-icon">🏔️</div>
+            <div>
+              <div class="gm-card-title">Giant Boulder Mayhem</div>
+              <div class="gm-card-desc">Roll massive avalanche snowballs up to 1.75x normal size with huge knockback impacts!</div>
+            </div>
+          </button>
+        </div>
+
+        <button class="play-btn" id="confirmModeBtn">DONE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Eliminated Screen Modal -->
+  <div class="overlay-screen hidden" id="endScreen">
+    <div class="card-panel">
+      <div class="result-badge lose" id="resultBadge">KNOCKED OUT!</div>
+      <div class="result-rank" id="resultRank">#4</div>
+
+      <div class="result-grid">
+        <div class="result-stat-card">
+          <div class="result-stat-label">Knockouts</div>
+          <div class="result-stat-num" id="finalKills">0</div>
+        </div>
+        <div class="result-stat-card">
+          <div class="result-stat-label" id="finalScoreLabel">Score</div>
+          <div class="result-stat-num" id="finalScore">0</div>
+        </div>
+        <div class="result-stat-card">
+          <div class="result-stat-label">Coins Earned</div>
+          <div class="result-stat-num" style="color:#ffd43b" id="finalCoins">+0 🪙</div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px;">
+        <button class="play-btn" style="background:linear-gradient(180deg, #339af0, #1864ab); border-color:#a5d8ff; box-shadow:0 7px 0 #0b3966; font-size:1.15rem; flex:0.45;" id="backMenuBtn">LOBBY</button>
+        <button class="play-btn" style="flex:0.55;" id="playAgainBtn">PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * SNOWBALL.IO DELUXE — Multi-Mode Arcade Edition
+     * Modes: Classic Royale, Color Drop, King of the Hill, Avalanche Dodge,
+     * Power-Up Chaos, Sudden Death Blitz, Giant Boulder Mayhem.
+     */
+
+    // =========================================================================
+    // 1. WEB AUDIO API SYNTHESIZER (Zero external audio dependencies)
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.lastRollTick = 0;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      playRollStep(ballRatio) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastRollTick < 0.11) return;
+        this.lastRollTick = now;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        const baseFreq = 140 + ballRatio * 90 + Math.random() * 30;
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(65, now + 0.06);
+
+        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      }
+
+      playThrow(powerRatio) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(260 + powerRatio * 220, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.18);
+
+        gain.gain.setValueAtTime(0.14 + powerRatio * 0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      }
+
+      playHit(powerRatio) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(135 + powerRatio * 40, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.22);
+
+        gain.gain.setValueAtTime(0.18 + powerRatio * 0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      }
+
+      playSplash() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        const bufferSize = this.ctx.sampleRate * 0.35;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.12));
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(520, now);
+        filter.frequency.exponentialRampToValueAtTime(180, now + 0.34);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+
+      playIceCrack() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.setValueAtTime(290, now + 0.06);
+        osc.frequency.setValueAtTime(180, now + 0.12);
+
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.23);
+      }
+
+      playVictory() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const start = now + idx * 0.11;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.16, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.36);
+        });
+      }
+
+      playPowerUp() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [587.33, 880].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          const start = now + idx * 0.07;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.14, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.23);
+        });
+      }
+
+      playDash() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.16);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      }
+
+      playColorCue() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [440, 554.37, 659.25].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const start = now + idx * 0.055;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.1, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.16);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.17);
+        });
+      }
+
+      playMeteorImpact() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(110, now);
+        osc.frequency.exponentialRampToValueAtTime(28, now + 0.34);
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // =========================================================================
+    // 2. SKINS, TRAILS, PERSISTENT SAVE DATA & GAME CONFIGURATION
+    // =========================================================================
+    const SKINS = [
+      { id: 'explorer', name: 'Arctic Explorer', body: '#ff6b6b', scarf: '#ffd43b', hat: 'beanie', hatColor: '#e03131', cost: 0 },
+      { id: 'penguin', name: 'Emperor Penguin', body: '#212529', scarf: '#ff922b', hat: 'penguin', hatColor: '#ffd43b', cost: 0 },
+      { id: 'polar', name: 'Polar Bear', body: '#f8f9fa', scarf: '#339af0', hat: 'ears', hatColor: '#dee2e6', cost: 0 },
+      { id: 'santa', name: 'Santa Claus', body: '#e03131', scarf: '#ffffff', hat: 'santa', hatColor: '#c92a2a', cost: 100 },
+      { id: 'viking', name: 'Frost Viking', body: '#495057', scarf: '#51cf66', hat: 'viking', hatColor: '#adb5bd', cost: 150 },
+      { id: 'ninja', name: 'Shadow Ninja', body: '#343a40', scarf: '#f03e3e', hat: 'ninja', hatColor: '#f03e3e', cost: 200 },
+      { id: 'snowman', name: 'Mr. Snowman', body: '#e7f5ff', scarf: '#ff6b6b', hat: 'tophat', hatColor: '#212529', cost: 250 },
+      { id: 'crown', name: 'Ice King', body: '#3b5bdb', scarf: '#fcc419', hat: 'crown', hatColor: '#ffd43b', cost: 350 },
+      { id: 'yeti', name: 'Golden Yeti', body: '#fcc419', scarf: '#e03131', hat: 'horns_gold', hatColor: '#fff3bf', cost: 500 },
+      { id: 'cyber', name: 'Cyber Frost', body: '#0ca678', scarf: '#72efdd', hat: 'visor', hatColor: '#3bc9db', cost: 650 }
+    ];
+
+    const TRAILS = [
+      { id: 'classic', name: 'Classic Frost', colors: ['#ffffff', '#e7f5ff'], swatch: 'radial-gradient(circle, #ffffff, #a5d8ff)', cost: 0 },
+      { id: 'plasma', name: 'Blue Plasma', colors: ['#3bc9db', '#228be6', '#99e9f2'], swatch: 'radial-gradient(circle, #99e9f2, #1864ab)', cost: 120 },
+      { id: 'magma', name: 'Magma Core', colors: ['#ff922b', '#f03e3e', '#ffd43b'], swatch: 'radial-gradient(circle, #ffd43b, #e03131)', cost: 220 },
+      { id: 'aurora', name: 'Rainbow Aurora', colors: ['#ff6b6b', '#ffd43b', '#51cf66', '#339af0', '#cc5de8'], swatch: 'conic-gradient(#ff6b6b, #ffd43b, #51cf66, #339af0, #cc5de8)', cost: 350 },
+      { id: 'gold', name: 'Golden Bling', colors: ['#ffd43b', '#fcc419', '#fff9db'], swatch: 'radial-gradient(circle, #fff9db, #f59f00)', cost: 500 }
+    ];
+
+    const POWERUP_TYPES = [
+      { id: 'TRIPLE', name: 'Triple Shot', icon: '🔱', color: '#339af0', duration: 9.0 },
+      { id: 'TURBO', name: 'Turbo Roll', icon: '⚡', color: '#fcc419', duration: 8.5 },
+      { id: 'SHIELD', name: 'Ice Shield', icon: '🛡️', color: '#51cf66', duration: 12.0 },
+      { id: 'MAGNET', name: 'Frost Magnet', icon: '🧲', color: '#cc5de8', duration: 9.0 }
+    ];
+
+    // Bright, high-contrast Color Drop tile palette
+    const DROP_COLORS = [
+      { id: 'RED', name: 'RUBY RED', fill: '#ff6b6b', top: '#ff8787', side: '#c92a2a' },
+      { id: 'GOLD', name: 'SUN GOLD', fill: '#ffd43b', top: '#ffe066', side: '#e67700' },
+      { id: 'EMERALD', name: 'EMERALD', fill: '#51cf66', top: '#69db7c', side: '#2b8a3e' },
+      { id: 'SKY', name: 'SKY BLUE', fill: '#339af0', top: '#4dabf7', side: '#1864ab' },
+      { id: 'VIOLET', name: 'VIOLET', fill: '#cc5de8', top: '#da77f2', side: '#862e9c' },
+      { id: 'CORAL', name: 'CORAL', fill: '#ff922b', top: '#ffa94d', side: '#d9480f' }
+    ];
+
+    // Persistent profile stored in localStorage
+    const saveData = {
+      coins: 150,
+      wins: 0,
+      totalKOs: 0,
+      unlockedSkins: ['explorer', 'penguin', 'polar'],
+      unlockedTrails: ['classic'],
+      selectedSkin: 'explorer',
+      selectedTrail: 'classic',
+      nickname: 'Frosty'
+    };
+
+    function loadSaveData() {
+      try {
+        const raw = localStorage.getItem('snowball_io_deluxe_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          Object.assign(saveData, parsed);
+        }
+      } catch (e) {
+        // Ignore storage errors in restricted iframes
+      }
+      const sIdx = SKINS.findIndex(s => s.id === saveData.selectedSkin);
+      selectedSkinIndex = sIdx >= 0 ? sIdx : 0;
+      const tIdx = TRAILS.findIndex(t => t.id === saveData.selectedTrail);
+      selectedTrailIndex = tIdx >= 0 ? tIdx : 0;
+      document.getElementById('playerNameInput').value = saveData.nickname || 'Frosty';
+    }
+
+    function persistSaveData() {
+      try {
+        saveData.nickname = document.getElementById('playerNameInput').value.trim() || 'Frosty';
+        localStorage.setItem('snowball_io_deluxe_v1', JSON.stringify(saveData));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    const BOT_NAMES = [
+      'IceCube', 'Blizzard', 'YetiKing', 'Snowflake', 'Glacier',
+      'SubZero', 'Frostbite', 'Avalanche', 'ChillPill', 'Pingu',
+      'ArcticFox', 'Slushy', 'Brrr', 'NorthPole', 'Icicle',
+      'Tundra', 'SnowDrift', 'Kodiak', 'Walrus', 'Winterfell',
+      'Permafrost', 'Polaris', 'SnowCap', 'Cryo', 'FrostNova',
+      'Iceberg', 'Shiver', 'Sleet', 'Hailstorm', 'Borealis'
+    ];
+
+    const CONFIG = {
+      TOTAL_PLAYERS: 15,
+      INITIAL_ARENA_RADIUS: 700,
+      MIN_ARENA_RADIUS: 195,
+      SHRINK_INTERVAL: 13.5,
+      WARNING_DURATION: 4.0,
+      SHRINK_AMOUNT: 82,
+      ISO_SQUASH: 0.78,
+      BASE_SPEED: 205,
+      MAX_SPEED: 1650,
+      MIN_BALL_RADIUS: 10,
+      MAX_BALL_RADIUS: 48,
+      BALL_GROW_RATE: 25,
+      PLAYER_RADIUS: 20,
+      FRICTION: 0.91,
+      DASH_COOLDOWN: 3.2,
+      COLORDROP_SNOWBALL_CD: 4.5, // Long cooldown in Color Drop so throws are tactical
+      KOTH_WIN_SCORE: 100,
+      EDGE_GRACE_TIME: 0.35
+    };
+
+    // Arena scaling presets for 5, 10, 15, 20, and 25 players
+    const PLAYER_COUNT_SCALES = {
+      5:  { radius: 420, shrinkAmount: 52, minRadius: 155, maxCrates: 2, coinBonus: 0.8, hexRings: 4 },
+      10: { radius: 565, shrinkAmount: 68, minRadius: 175, maxCrates: 3, coinBonus: 0.9, hexRings: 5 },
+      15: { radius: 700, shrinkAmount: 82, minRadius: 195, maxCrates: 4, coinBonus: 1.0, hexRings: 6 },
+      20: { radius: 845, shrinkAmount: 98, minRadius: 210, maxCrates: 5, coinBonus: 1.15, hexRings: 7 },
+      25: { radius: 990, shrinkAmount: 114, minRadius: 225, maxCrates: 6, coinBonus: 1.3, hexRings: 8 }
+    };
+
+    const DIFFICULTY_SETTINGS = {
+      EASY: {
+        label: 'EASY',
+        icon: '🌱',
+        botEdgeMargin: 32,
+        botKnockbackTaken: 1.38,
+        botRecoilMult: 1.55,
+        botAimLead: 0.02,
+        botAimJitter: 0.42,
+        botReactionDelay: 0.85,
+        botDashRescueChance: 0.05,
+        botBotAggression: 0.95,
+        coinMultiplier: 0.85
+      },
+      MEDIUM: {
+        label: 'MEDIUM',
+        icon: '⚔️',
+        botEdgeMargin: 82,
+        botKnockbackTaken: 1.0,
+        botRecoilMult: 1.0,
+        botAimLead: 0.24,
+        botAimJitter: 0.16,
+        botReactionDelay: 0.38,
+        botDashRescueChance: 0.45,
+        botBotAggression: 0.72,
+        coinMultiplier: 1.0
+      },
+      HARD: {
+        label: 'HARD',
+        icon: '🔥',
+        botEdgeMargin: 145,
+        botKnockbackTaken: 0.62,
+        botRecoilMult: 0.35,
+        botAimLead: 0.44,
+        botAimJitter: 0.04,
+        botReactionDelay: 0.14,
+        botDashRescueChance: 0.92,
+        botBotAggression: 0.42,
+        coinMultiplier: 1.4
+      }
+    };
+
+    // =========================================================================
+    // 3. GAME STATE & ENTITIES
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const radarCanvas = document.getElementById('radarCanvas');
+    const radarCtx = radarCanvas.getContext('2d');
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+
+    let selectedSkinIndex = 0;
+    let selectedTrailIndex = 0;
+    let selectedDifficulty = 'MEDIUM';
+    let selectedGameMode = 'CLASSIC';
+    let selectedPlayerCount = 15;
+    let initialMatchArenaRadius = CONFIG.INITIAL_ARENA_RADIUS;
+    let currentShrinkAmount = CONFIG.SHRINK_AMOUNT;
+    let currentMinArenaRadius = CONFIG.MIN_ARENA_RADIUS;
+    let gameState = 'MENU';
+    let matchTime = 0;
+    let arenaRadius = CONFIG.INITIAL_ARENA_RADIUS;
+    let targetArenaRadius = CONFIG.INITIAL_ARENA_RADIUS;
+    let shrinkTimer = CONFIG.SHRINK_INTERVAL;
+    let isWarningActive = false;
+    let warningFlashPhase = 0;
+    let hitStopTimer = 0;
+    let powerUpSpawnTimer = 3.5;
+
+    let players = [];
+    let snowballs = [];
+    let powerUps = [];
+    let particles = [];
+    let dashGhosts = [];
+    let fallingIceChunks = [];
+    let floatingTexts = [];
+    let ripples = [];
+    let ambientSnow = [];
+
+    // Color Drop State
+    const colorDropState = {
+      tiles: [],
+      hexRadius: 62,
+      maxRing: 6,
+      round: 1,
+      phase: 'SCRAMBLE', // 'SCRAMBLE' | 'DROP'
+      phaseTimer: 4.6,
+      phaseDuration: 4.6,
+      targetColor: DROP_COLORS[1]
+    };
+
+    // King of the Hill State
+    const kothState = {
+      x: 0,
+      y: 0,
+      radius: 135,
+      nextX: 160,
+      nextY: -120,
+      relocateTimer: 14.0
+    };
+
+    // Avalanche Dodge State
+    const avalancheState = {
+      meteors: [],
+      craters: [],
+      spawnTimer: 1.8
+    };
+
+    const camera = {
+      x: 0,
+      y: 0,
+      zoom: 1,
+      shake: 0
+    };
+
+    const GAME_MODE_META = {
+      CLASSIC: {
+        name: 'Classic Royale',
+        subtitle: 'Mode: Classic Royale • Pure Snowball Physics',
+        abilitiesEnabled: false,
+        growMult: 1.0,
+        shrinkInterval: 13.5,
+        maxBallMult: 1.0,
+        knockbackMult: 1.0,
+        snowballCooldown: 0
+      },
+      COLORDROP: {
+        name: 'Color Drop',
+        subtitle: 'Mode: Color Drop • Stay on Safe Tiles • 4.5s Throw Cooldown',
+        abilitiesEnabled: false,
+        growMult: 1.15,
+        shrinkInterval: 999,
+        maxBallMult: 0.9,
+        knockbackMult: 0.72,
+        snowballCooldown: CONFIG.COLORDROP_SNOWBALL_CD
+      },
+      KOTH: {
+        name: 'King of the Hill',
+        subtitle: 'Mode: King of the Hill • Hold the Crown Zone to 100%',
+        abilitiesEnabled: false,
+        growMult: 1.1,
+        shrinkInterval: 18.0,
+        maxBallMult: 1.0,
+        knockbackMult: 1.05,
+        snowballCooldown: 0
+      },
+      AVALANCHE: {
+        name: 'Avalanche Dodge',
+        subtitle: 'Mode: Avalanche Dodge • Avoid Falling Sky-Boulders!',
+        abilitiesEnabled: false,
+        growMult: 1.15,
+        shrinkInterval: 16.0,
+        maxBallMult: 1.0,
+        knockbackMult: 1.05,
+        snowballCooldown: 0
+      },
+      ABILITIES: {
+        name: 'Power-Up Chaos',
+        subtitle: 'Mode: Power-Up Chaos • Ice Dash & Power Crates',
+        abilitiesEnabled: true,
+        growMult: 1.0,
+        shrinkInterval: 13.5,
+        maxBallMult: 1.0,
+        knockbackMult: 1.0,
+        snowballCooldown: 0
+      },
+      BLITZ: {
+        name: 'Sudden Death Blitz',
+        subtitle: 'Mode: Sudden Death Blitz • Rapid Shrink & Fast Roll',
+        abilitiesEnabled: false,
+        growMult: 1.75,
+        shrinkInterval: 6.5,
+        maxBallMult: 1.15,
+        knockbackMult: 1.3,
+        snowballCooldown: 0
+      },
+      GIANT: {
+        name: 'Giant Boulder Mayhem',
+        subtitle: 'Mode: Giant Boulder Mayhem • Massive Snowballs',
+        abilitiesEnabled: false,
+        growMult: 1.55,
+        shrinkInterval: 13.5,
+        maxBallMult: 1.75,
+        knockbackMult: 1.35,
+        snowballCooldown: 0
+      }
+    };
+
+    // Input state
+    const input = {
+      pointerActive: false,
+      pointerX: 0,
+      pointerY: 0,
+      worldTargetX: 0,
+      worldTargetY: 0,
+      keys: {},
+      spaceHeld: false
+    };
+
+    // =========================================================================
+    // 4. RESPONSIVE CANVAS & SKIN PREVIEW RENDERER
+    // =========================================================================
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function renderSkinPreview() {
+      const pCanvas = document.getElementById('skinPreviewCanvas');
+      const pCtx = pCanvas.getContext('2d');
+      pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+
+      const skin = SKINS[selectedSkinIndex];
+      document.getElementById('skinNameLabel').textContent = skin.name;
+
+      pCtx.save();
+      pCtx.translate(55, 66);
+      pCtx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+      pCtx.beginPath();
+      pCtx.ellipse(0, 14, 28, 13, 0, 0, Math.PI * 2);
+      pCtx.fill();
+
+      drawCharacterSprite(pCtx, 0, 0, 24, Math.PI * 0.35, skin, false, 0, false);
+      pCtx.restore();
+
+      const unlockWrap = document.getElementById('skinUnlockWrap');
+      const isUnlocked = saveData.unlockedSkins.includes(skin.id);
+      if (isUnlocked) {
+        saveData.selectedSkin = skin.id;
+        persistSaveData();
+        unlockWrap.innerHTML = `<span style="font-size:0.72rem; color:#51cf66; font-weight:700;">✔ Equipped</span>`;
+      } else {
+        const canAfford = saveData.coins >= skin.cost;
+        unlockWrap.innerHTML = `<button class="unlock-btn" id="buySkinBtn" ${canAfford ? '' : 'disabled'}>Unlock ${skin.cost} 🪙</button>`;
+        document.getElementById('buySkinBtn').addEventListener('click', () => {
+          if (saveData.coins >= skin.cost) {
+            saveData.coins -= skin.cost;
+            saveData.unlockedSkins.push(skin.id);
+            saveData.selectedSkin = skin.id;
+            sound.playPowerUp();
+            persistSaveData();
+            updateLobbyCurrencyUI();
+            renderSkinPreview();
+          }
+        });
+      }
+    }
+
+    function renderTrailPreview() {
+      const trail = TRAILS[selectedTrailIndex];
+      document.getElementById('trailNameLabel').textContent = trail.name;
+      document.getElementById('trailSwatch').style.background = trail.swatch;
+
+      const unlockWrap = document.getElementById('trailUnlockWrap');
+      const isUnlocked = saveData.unlockedTrails.includes(trail.id);
+      if (isUnlocked) {
+        saveData.selectedTrail = trail.id;
+        persistSaveData();
+        unlockWrap.innerHTML = `<span style="font-size:0.72rem; color:#51cf66; font-weight:700;">✔ Equipped</span>`;
+      } else {
+        const canAfford = saveData.coins >= trail.cost;
+        unlockWrap.innerHTML = `<button class="unlock-btn" id="buyTrailBtn" ${canAfford ? '' : 'disabled'}>Unlock ${trail.cost} 🪙</button>`;
+        document.getElementById('buyTrailBtn').addEventListener('click', () => {
+          if (saveData.coins >= trail.cost) {
+            saveData.coins -= trail.cost;
+            saveData.unlockedTrails.push(trail.id);
+            saveData.selectedTrail = trail.id;
+            sound.playPowerUp();
+            persistSaveData();
+            updateLobbyCurrencyUI();
+            renderTrailPreview();
+          }
+        });
+      }
+    }
+
+    function updateLobbyCurrencyUI() {
+      document.getElementById('totalCoinsDisplay').textContent = saveData.coins;
+      document.getElementById('totalWinsDisplay').textContent = saveData.wins;
+      document.getElementById('totalKOsDisplay').textContent = saveData.totalKOs;
+    }
+
+    // =========================================================================
+    // 5. CHARACTER & SNOWBALL 3D-SHADED DRAWING HELPERS
+    // =========================================================================
+    function drawShadedSphere(context, x, y, radius, baseColor = '#ffffff', shadowColor = '#a5d8ff') {
+      context.fillStyle = 'rgba(10, 37, 64, 0.24)';
+      context.beginPath();
+      context.ellipse(x + 2, y + radius * 0.72, radius * 0.92, radius * 0.52, 0, 0, Math.PI * 2);
+      context.fill();
+
+      const grad = context.createRadialGradient(
+        x - radius * 0.32,
+        y - radius * 0.35,
+        radius * 0.12,
+        x,
+        y,
+        radius
+      );
+      grad.addColorStop(0, baseColor);
+      grad.addColorStop(0.68, '#e7f5ff');
+      grad.addColorStop(1, shadowColor);
+
+      context.fillStyle = grad;
+      context.beginPath();
+      context.arc(x, y, radius, 0, Math.PI * 2);
+      context.fill();
+
+      context.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      context.beginPath();
+      context.ellipse(x - radius * 0.32, y - radius * 0.34, radius * 0.26, radius * 0.16, -Math.PI / 4, 0, Math.PI * 2);
+      context.fill();
+    }
+
+    function drawCharacterSprite(context, x, y, r, angle, skin, isRolling, walkCycle, isLeader = false, hasShield = false, squash = 0) {
+      const bob = Math.abs(Math.sin(walkCycle)) * 3.5;
+
+      context.fillStyle = 'rgba(10, 37, 64, 0.28)';
+      context.beginPath();
+      context.ellipse(x + 3, y + r * 0.55, r * 0.98, r * 0.62, 0, 0, Math.PI * 2);
+      context.fill();
+
+      const footOffset = Math.sin(walkCycle) * 5;
+      const perpX = -Math.sin(angle);
+      const perpY = Math.cos(angle);
+      context.fillStyle = skin.id === 'penguin' ? '#ff922b' : '#212529';
+      context.beginPath();
+      context.arc(x + perpX * (r * 0.45) + Math.cos(angle) * footOffset, y + r * 0.45 + perpY * 3, r * 0.24, 0, Math.PI * 2);
+      context.arc(x - perpX * (r * 0.45) - Math.cos(angle) * footOffset, y + r * 0.45 - perpY * 3, r * 0.24, 0, Math.PI * 2);
+      context.fill();
+
+      const bodyY = y - bob;
+      const rx = r * (0.92 + squash * 0.2);
+      const ry = r * (0.92 - squash * 0.18);
+
+      const bodyGrad = context.createRadialGradient(x - r * 0.3, bodyY - r * 0.4, r * 0.15, x, bodyY, r * 1.15);
+      bodyGrad.addColorStop(0, lightenHex(skin.body, 28));
+      bodyGrad.addColorStop(0.75, skin.body);
+      bodyGrad.addColorStop(1, darkenHex(skin.body, 32));
+
+      context.fillStyle = bodyGrad;
+      context.beginPath();
+      context.ellipse(x, bodyY - r * 0.15, rx, ry, 0, 0, Math.PI * 2);
+      context.fill();
+
+      if (skin.id === 'penguin') {
+        context.fillStyle = '#ffffff';
+        context.beginPath();
+        context.ellipse(
+          x + Math.cos(angle) * (r * 0.35),
+          bodyY - r * 0.05 + Math.sin(angle) * (r * 0.2),
+          r * 0.52,
+          r * 0.58,
+          0,
+          0,
+          Math.PI * 2
+        );
+        context.fill();
+      }
+
+      context.strokeStyle = skin.scarf;
+      context.lineWidth = r * 0.32;
+      context.lineCap = 'round';
+      context.beginPath();
+      context.arc(x, bodyY - r * 0.25, r * 0.72, 0.15 * Math.PI, 0.85 * Math.PI);
+      context.stroke();
+
+      const tailX = x - Math.cos(angle) * (r * 0.85);
+      const tailY = bodyY - r * 0.25 - Math.sin(angle) * (r * 0.55) + Math.sin(walkCycle * 1.5) * 2.5;
+      context.beginPath();
+      context.moveTo(x - Math.cos(angle) * (r * 0.55), bodyY - r * 0.25);
+      context.lineTo(tailX - Math.cos(angle) * (r * 0.45), tailY);
+      context.stroke();
+
+      const lookX = Math.cos(angle) * (r * 0.42);
+      const lookY = Math.sin(angle) * (r * 0.32);
+      const eyeSpread = r * 0.28;
+
+      const eye1X = x + lookX + perpX * eyeSpread;
+      const eye1Y = bodyY - r * 0.32 + lookY + perpY * eyeSpread * 0.6;
+      const eye2X = x + lookX - perpX * eyeSpread;
+      const eye2Y = bodyY - r * 0.32 + lookY - perpY * eyeSpread * 0.6;
+
+      context.fillStyle = '#ffffff';
+      context.beginPath();
+      context.arc(eye1X, eye1Y, r * 0.21, 0, Math.PI * 2);
+      context.arc(eye2X, eye2Y, r * 0.21, 0, Math.PI * 2);
+      context.fill();
+
+      context.fillStyle = '#111111';
+      context.beginPath();
+      context.arc(eye1X + Math.cos(angle) * 1.8, eye1Y + Math.sin(angle) * 1.5, r * 0.11, 0, Math.PI * 2);
+      context.arc(eye2X + Math.cos(angle) * 1.8, eye2Y + Math.sin(angle) * 1.5, r * 0.11, 0, Math.PI * 2);
+      context.fill();
+
+      if (skin.id === 'penguin' || skin.id === 'snowman') {
+        context.fillStyle = '#ff922b';
+        context.beginPath();
+        context.moveTo(x + lookX * 1.2 + perpX * 4, bodyY - r * 0.2 + lookY);
+        context.lineTo(x + lookX * 2.0, bodyY - r * 0.16 + lookY * 1.3);
+        context.lineTo(x + lookX * 1.2 - perpX * 4, bodyY - r * 0.2 + lookY);
+        context.closePath();
+        context.fill();
+      }
+
+      const headTopY = bodyY - r * 0.85;
+      drawCharacterHat(context, x, headTopY, r, skin);
+
+      if (isLeader) {
+        drawLeaderCrown(context, x, headTopY - r * 0.72, r * 0.55);
+      }
+
+      if (hasShield) {
+        context.save();
+        context.strokeStyle = 'rgba(114, 239, 221, 0.85)';
+        context.fillStyle = 'rgba(114, 239, 221, 0.16)';
+        context.lineWidth = 2.5;
+        context.beginPath();
+        context.arc(x, bodyY - r * 0.2, r * 1.38, 0, Math.PI * 2);
+        context.fill();
+        context.stroke();
+        context.restore();
+      }
+    }
+
+    function drawLeaderCrown(context, x, y, size) {
+      context.save();
+      context.fillStyle = '#ffd43b';
+      context.strokeStyle = '#e67700';
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.moveTo(x - size, y + size * 0.5);
+      context.lineTo(x - size * 1.1, y - size * 0.45);
+      context.lineTo(x - size * 0.4, y + size * 0.05);
+      context.lineTo(x, y - size * 0.65);
+      context.lineTo(x + size * 0.4, y + size * 0.05);
+      context.lineTo(x + size * 1.1, y - size * 0.45);
+      context.lineTo(x + size, y + size * 0.5);
+      context.closePath();
+      context.fill();
+      context.stroke();
+      context.restore();
+    }
+
+    function drawCharacterHat(context, x, topY, r, skin) {
+      context.save();
+      switch (skin.hat) {
+        case 'beanie':
+          context.fillStyle = skin.hatColor;
+          context.beginPath();
+          context.arc(x, topY + r * 0.15, r * 0.68, Math.PI, 0);
+          context.fill();
+          context.fillStyle = '#ffffff';
+          context.beginPath();
+          context.arc(x, topY - r * 0.55, r * 0.24, 0, Math.PI * 2);
+          context.fill();
+          break;
+
+        case 'santa':
+          context.fillStyle = '#e03131';
+          context.beginPath();
+          context.moveTo(x - r * 0.65, topY + r * 0.15);
+          context.quadraticCurveTo(x, topY - r * 0.85, x + r * 0.75, topY - r * 0.25);
+          context.lineTo(x + r * 0.55, topY + r * 0.15);
+          context.closePath();
+          context.fill();
+          context.fillStyle = '#ffffff';
+          context.fillRect(x - r * 0.68, topY + r * 0.02, r * 1.36, r * 0.22);
+          context.beginPath();
+          context.arc(x + r * 0.78, topY - r * 0.22, r * 0.22, 0, Math.PI * 2);
+          context.fill();
+          break;
+
+        case 'crown':
+          context.fillStyle = '#ffd43b';
+          context.strokeStyle = '#f08c00';
+          context.lineWidth = 1.5;
+          context.beginPath();
+          context.moveTo(x - r * 0.55, topY + r * 0.15);
+          context.lineTo(x - r * 0.62, topY - r * 0.42);
+          context.lineTo(x - r * 0.25, topY - r * 0.12);
+          context.lineTo(x, topY - r * 0.52);
+          context.lineTo(x + r * 0.25, topY - r * 0.12);
+          context.lineTo(x + r * 0.62, topY - r * 0.42);
+          context.lineTo(x + r * 0.55, topY + r * 0.15);
+          context.closePath();
+          context.fill();
+          context.stroke();
+          break;
+
+        case 'viking':
+          context.fillStyle = '#868e96';
+          context.beginPath();
+          context.arc(x, topY + r * 0.15, r * 0.66, Math.PI, 0);
+          context.fill();
+          context.fillStyle = '#fff9db';
+          context.beginPath();
+          context.moveTo(x - r * 0.6, topY);
+          context.quadraticCurveTo(x - r * 1.15, topY - r * 0.2, x - r * 0.95, topY - r * 0.65);
+          context.quadraticCurveTo(x - r * 0.75, topY - r * 0.2, x - r * 0.5, topY - r * 0.15);
+          context.fill();
+
+          context.beginPath();
+          context.moveTo(x + r * 0.6, topY);
+          context.quadraticCurveTo(x + r * 1.15, topY - r * 0.2, x + r * 0.95, topY - r * 0.65);
+          context.quadraticCurveTo(x + r * 0.75, topY - r * 0.2, x + r * 0.5, topY - r * 0.15);
+          context.fill();
+          break;
+
+        case 'ears':
+          context.fillStyle = '#f8f9fa';
+          context.beginPath();
+          context.arc(x - r * 0.55, topY + r * 0.05, r * 0.28, 0, Math.PI * 2);
+          context.arc(x + r * 0.55, topY + r * 0.05, r * 0.28, 0, Math.PI * 2);
+          context.fill();
+          break;
+
+        case 'tophat':
+          context.fillStyle = '#212529';
+          context.fillRect(x - r * 0.75, topY + r * 0.02, r * 1.5, r * 0.18);
+          context.fillRect(x - r * 0.45, topY - r * 0.65, r * 0.9, r * 0.7);
+          context.fillStyle = '#e03131';
+          context.fillRect(x - r * 0.45, topY - r * 0.15, r * 0.9, r * 0.14);
+          break;
+
+        case 'ninja':
+          context.fillStyle = '#f03e3e';
+          context.fillRect(x - r * 0.78, topY + r * 0.12, r * 1.56, r * 0.22);
+          break;
+
+        case 'horns_gold':
+          context.fillStyle = '#fff3bf';
+          context.beginPath();
+          context.moveTo(x - r * 0.55, topY + r * 0.1);
+          context.quadraticCurveTo(x - r * 1.1, topY - r * 0.3, x - r * 0.85, topY - r * 0.7);
+          context.lineTo(x - r * 0.42, topY - r * 0.1);
+          context.fill();
+          context.beginPath();
+          context.moveTo(x + r * 0.55, topY + r * 0.1);
+          context.quadraticCurveTo(x + r * 1.1, topY - r * 0.3, x + r * 0.85, topY - r * 0.7);
+          context.lineTo(x + r * 0.42, topY - r * 0.1);
+          context.fill();
+          break;
+
+        case 'visor':
+          context.fillStyle = '#72efdd';
+          context.fillRect(x - r * 0.72, topY + r * 0.15, r * 1.44, r * 0.26);
+          break;
+      }
+      context.restore();
+    }
+
+    function lightenHex(hex, percent) {
+      const num = parseInt(hex.replace('#', ''), 16);
+      const amt = Math.round(2.55 * percent);
+      const R = Math.min(255, (num >> 16) + amt);
+      const G = Math.min(255, ((num >> 8) & 0x00ff) + amt);
+      const B = Math.min(255, (num & 0x0000ff) + amt);
+      return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+    }
+
+    function darkenHex(hex, percent) {
+      const num = parseInt(hex.replace('#', ''), 16);
+      const amt = Math.round(2.55 * percent);
+      const R = Math.max(0, (num >> 16) - amt);
+      const G = Math.max(0, ((num >> 8) & 0x00ff) - amt);
+      const B = Math.max(0, (num & 0x0000ff) - amt);
+      return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+    }
+
+    // =========================================================================
+    // 6. SPECIAL GAMEMODE HELPERS (COLOR DROP, KOTH, AVALANCHE)
+    // =========================================================================
+    function initColorDropGrid() {
+      const scaleCfg = PLAYER_COUNT_SCALES[selectedPlayerCount] || PLAYER_COUNT_SCALES[15];
+      const maxRing = scaleCfg.hexRings;
+      const hexR = 62;
+      const tiles = [];
+
+      // Axial hex coordinates (q, r) up to maxRing
+      for (let q = -maxRing; q <= maxRing; q++) {
+        const r1 = Math.max(-maxRing, -q - maxRing);
+        const r2 = Math.min(maxRing, -q + maxRing);
+        for (let r = r1; r <= r2; r++) {
+          const ring = Math.max(Math.abs(q), Math.abs(r), Math.abs(-q - r));
+          const x = hexR * Math.sqrt(3) * (q + r / 2);
+          const y = hexR * 1.5 * r;
+          // Distribute colors evenly with slight spatial variety so safe islands form
+          const colorIdx = Math.abs(q * 2 + r * 3 + Math.floor(Math.random() * 2)) % DROP_COLORS.length;
+          tiles.push({
+            q,
+            r,
+            ring,
+            x,
+            y,
+            color: DROP_COLORS[colorIdx],
+            state: 'SOLID', // 'SOLID' | 'SHAKING' | 'DROPPED'
+            dropOffset: 0,
+            removedPermanently: false
+          });
+        }
+      }
+
+      colorDropState.tiles = tiles;
+      colorDropState.hexRadius = hexR;
+      colorDropState.maxRing = maxRing;
+      colorDropState.round = 1;
+      startNewColorDropRound();
+    }
+
+    function startNewColorDropRound() {
+      // Every 3 rounds, permanently trim the outermost hex ring to escalate endgame tension
+      if (colorDropState.round > 1 && (colorDropState.round - 1) % 3 === 0 && colorDropState.maxRing > 2) {
+        for (const t of colorDropState.tiles) {
+          if (t.ring >= colorDropState.maxRing && !t.removedPermanently) {
+            t.removedPermanently = true;
+            t.state = 'DROPPED';
+          }
+        }
+        colorDropState.maxRing -= 1;
+        arenaRadius = colorDropState.maxRing * colorDropState.hexRadius * 1.65;
+        targetArenaRadius = arenaRadius;
+        sound.playIceCrack();
+      }
+
+      // Restore remaining active tiles and pick a target color guaranteed to exist
+      const activeTiles = colorDropState.tiles.filter(t => !t.removedPermanently);
+      for (const t of activeTiles) {
+        t.state = 'SOLID';
+        t.dropOffset = 0;
+        // Re-shuffle tile colors every round so players must keep moving
+        t.color = DROP_COLORS[Math.floor(Math.random() * DROP_COLORS.length)];
+      }
+
+      // Give every alive player a brief edge grace buffer on round transition so nobody dies from a tile swap
+      for (const p of players) {
+        if (p.alive) {
+          p.edgeGraceTimer = Math.max(p.edgeGraceTimer || 0, 0.25);
+        }
+      }
+
+      const presentColors = [...new Set(activeTiles.map(t => t.color))];
+      const chosen = presentColors[Math.floor(Math.random() * presentColors.length)] || DROP_COLORS[0];
+      colorDropState.targetColor = chosen;
+      colorDropState.phase = 'SCRAMBLE';
+
+      // Round timer tightens smoothly from 4.6s down to 2.7s
+      const dur = Math.max(2.7, 4.7 - (colorDropState.round - 1) * 0.22);
+      colorDropState.phaseDuration = dur;
+      colorDropState.phaseTimer = dur;
+
+      if (gameState === 'PLAYING') {
+        sound.playColorCue();
+      }
+    }
+
+    function getTileAtWorldPos(wx, wy, expandFactor = 1.08) {
+      const hexR = colorDropState.hexRadius * expandFactor;
+      let bestTile = null;
+      let bestDist = hexR;
+      for (const t of colorDropState.tiles) {
+        if (t.removedPermanently) continue;
+        const d = Math.hypot(wx - t.x, wy - t.y);
+        if (d < bestDist) {
+          bestDist = d;
+          bestTile = t;
+        }
+      }
+      return bestTile;
+    }
+
+    function isSinglePointOnSafeHex(wx, wy) {
+      const tile = getTileAtWorldPos(wx, wy, 1.08);
+      return tile !== null && tile.state !== 'DROPPED';
+    }
+
+    function isPositionOnSafeHex(wx, wy, footRadius = 11) {
+      // Check center + 4 surrounding foot sample points with expanded hex radius (1.08x)
+      // so walking across hex seams or clipping outer corners never causes sudden false drops
+      if (isSinglePointOnSafeHex(wx, wy)) return true;
+      if (isSinglePointOnSafeHex(wx + footRadius, wy)) return true;
+      if (isSinglePointOnSafeHex(wx - footRadius, wy)) return true;
+      if (isSinglePointOnSafeHex(wx, wy + footRadius)) return true;
+      if (isSinglePointOnSafeHex(wx, wy - footRadius)) return true;
+      return false;
+    }
+
+    function isPositionOverSafeFloor(wx, wy, playerRadius = CONFIG.PLAYER_RADIUS) {
+      if (selectedGameMode !== 'COLORDROP') {
+        return Math.hypot(wx, wy) <= arenaRadius + playerRadius * 0.65;
+      }
+      return isPositionOnSafeHex(wx, wy, playerRadius * 0.55);
+    }
+
+    function initKothZone() {
+      kothState.x = 0;
+      kothState.y = 0;
+      kothState.radius = Math.max(115, arenaRadius * 0.22);
+      pickNextKothLocation();
+      kothState.relocateTimer = 14.0;
+    }
+
+    function pickNextKothLocation() {
+      const maxOffset = Math.max(60, targetArenaRadius * 0.52);
+      const ang = Math.random() * Math.PI * 2;
+      const dist = maxOffset * (0.45 + Math.random() * 0.55);
+      kothState.nextX = Math.cos(ang) * dist;
+      kothState.nextY = Math.sin(ang) * dist;
+    }
+
+    function initAvalancheState() {
+      avalancheState.meteors = [];
+      avalancheState.craters = [];
+      avalancheState.spawnTimer = 1.6;
+    }
+
+    function spawnAvalancheMeteor() {
+      // Target near a random alive fighter or random arena spot
+      const alive = players.filter(p => p.alive);
+      let tx = 0, ty = 0;
+      if (alive.length > 0 && Math.random() < 0.72) {
+        const pick = alive[Math.floor(Math.random() * alive.length)];
+        tx = pick.x + (Math.random() - 0.5) * 95;
+        ty = pick.y + (Math.random() - 0.5) * 95;
+      } else {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = Math.random() * (arenaRadius * 0.8);
+        tx = Math.cos(ang) * dist;
+        ty = Math.sin(ang) * dist;
+      }
+      const clampDist = Math.hypot(tx, ty);
+      if (clampDist > arenaRadius - 40) {
+        const a = Math.atan2(ty, tx);
+        tx = Math.cos(a) * (arenaRadius - 40);
+        ty = Math.sin(a) * (arenaRadius - 40);
+      }
+
+      avalancheState.meteors.push({
+        x: tx,
+        y: ty,
+        radius: 78 + Math.random() * 24,
+        timer: 2.0,
+        maxTimer: 2.0
+      });
+    }
+
+    // =========================================================================
+    // 7. ENTITY CREATION & MATCH INITIALIZATION
+    // =========================================================================
+    function createFighter(id, name, skin, trail, isPlayer, x, y) {
+      return {
+        id,
+        name,
+        skin,
+        trail,
+        isPlayer,
+        x,
+        y,
+        vx: 0,
+        vy: 0,
+        angle: Math.random() * Math.PI * 2,
+        radius: CONFIG.PLAYER_RADIUS,
+        scaleBonus: 1.0,
+        isRolling: false,
+        ballRadius: 0,
+        snowballCooldown: 0,
+        kills: 0,
+        score: 100,
+        hillScore: 0,
+        maxBallReached: 0,
+        alive: true,
+        eliminatedTime: 0,
+        lastHitBy: null,
+        lastHitTimer: 0,
+        walkCycle: Math.random() * 10,
+        stunTimer: 0,
+        edgeGraceTimer: 0,
+        isSlipping: false,
+        squash: 0,
+        dashCooldown: 0,
+        comboCount: 0,
+        comboTimer: 0,
+        buffs: {},
+        aiClass: ['ROLLER', 'EVADER', 'BRAWLER'][id % 3],
+        aiState: 'ROAM',
+        aiTimer: 0.25 + Math.random() * 0.6,
+        aiTargetAngle: Math.random() * Math.PI * 2,
+        aiDesiredBallSize: 32
+      };
+    }
+
+    function initAmbientSnow() {
+      ambientSnow = [];
+      for (let i = 0; i < 65; i++) {
+        ambientSnow.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: 1.5 + Math.random() * 2.5,
+          speedY: 25 + Math.random() * 45,
+          drift: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function spawnPowerUpCrate() {
+      const scaleCfg = PLAYER_COUNT_SCALES[selectedPlayerCount] || PLAYER_COUNT_SCALES[15];
+      if (powerUps.length >= scaleCfg.maxCrates) return;
+      const type = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
+      const ang = Math.random() * Math.PI * 2;
+      const dist = Math.random() * (arenaRadius * 0.72);
+      powerUps.push({
+        type,
+        x: Math.cos(ang) * dist,
+        y: Math.sin(ang) * dist,
+        bobPhase: Math.random() * Math.PI * 2,
+        life: 18.0
+      });
+    }
+
+    function setupMatch(isDemoBackground = false) {
+      const modeCfg = GAME_MODE_META[selectedGameMode];
+      const scaleCfg = PLAYER_COUNT_SCALES[selectedPlayerCount] || PLAYER_COUNT_SCALES[15];
+      initialMatchArenaRadius = scaleCfg.radius;
+      currentShrinkAmount = scaleCfg.shrinkAmount;
+      currentMinArenaRadius = scaleCfg.minRadius;
+
+      arenaRadius = initialMatchArenaRadius;
+      targetArenaRadius = initialMatchArenaRadius;
+      shrinkTimer = modeCfg.shrinkInterval;
+      isWarningActive = false;
+      matchTime = 0;
+      powerUpSpawnTimer = 3.5;
+
+      players = [];
+      snowballs = [];
+      powerUps = [];
+      particles = [];
+      dashGhosts = [];
+      fallingIceChunks = [];
+      floatingTexts = [];
+      ripples = [];
+
+      // Mode-specific world setup & HUD banners
+      const cdBanner = document.getElementById('colorDropBanner');
+      const kothBanner = document.getElementById('kothBanner');
+      const sbCdPill = document.getElementById('snowballCdPill');
+      const lbColHeader = document.getElementById('lbColHeader');
+
+      cdBanner.classList.add('hidden');
+      kothBanner.classList.add('hidden');
+      sbCdPill.classList.add('hidden');
+      lbColHeader.textContent = 'Score';
+
+      if (selectedGameMode === 'COLORDROP') {
+        initColorDropGrid();
+        arenaRadius = colorDropState.maxRing * colorDropState.hexRadius * 1.65;
+        targetArenaRadius = arenaRadius;
+        initialMatchArenaRadius = arenaRadius;
+        cdBanner.classList.remove('hidden');
+        sbCdPill.classList.remove('hidden');
+      } else if (selectedGameMode === 'KOTH') {
+        initKothZone();
+        kothBanner.classList.remove('hidden');
+        lbColHeader.textContent = 'Hill %';
+      } else if (selectedGameMode === 'AVALANCHE') {
+        initAvalancheState();
+      }
+
+      if (modeCfg.abilitiesEnabled) {
+        const initialCrates = Math.max(1, Math.round(scaleCfg.maxCrates / 2));
+        for (let c = 0; c < initialCrates; c++) {
+          spawnPowerUpCrate();
+        }
+        document.getElementById('dashBtn').classList.remove('hidden');
+        document.getElementById('controlHint').innerHTML = '🖱️ <b>Hold Click / Touch / Space</b> to roll &amp; launch • ⚡ <b>Right-Click / Shift / E</b> to Ice Dash';
+      } else {
+        document.getElementById('dashBtn').classList.add('hidden');
+        if (selectedGameMode === 'COLORDROP') {
+          document.getElementById('controlHint').innerHTML = '🎨 <b>Stand on the Target Color!</b> Snowball throw has a <b>4.5s</b> cooldown.';
+        } else if (selectedGameMode === 'KOTH') {
+          document.getElementById('controlHint').innerHTML = '👑 <b>Stand inside the Golden Ring</b> to earn Hill Points! First to 100% wins.';
+        } else if (selectedGameMode === 'AVALANCHE') {
+          document.getElementById('controlHint').innerHTML = '☄️ <b>Dodge Red Meteor Shadows!</b> Use blue speed craters to outmaneuver rivals.';
+        } else {
+          document.getElementById('controlHint').innerHTML = '🖱️ <b>Hold Click / Touch / Space</b> to roll &amp; launch your snowball!';
+        }
+      }
+
+      document.getElementById('killFeed').innerHTML = '';
+      document.getElementById('shrinkBanner').classList.remove('active');
+
+      const diffMeta = DIFFICULTY_SETTINGS[selectedDifficulty];
+      document.getElementById('diffHudIcon').textContent = diffMeta.icon;
+      document.getElementById('diffHudLabel').textContent = `${diffMeta.label} • ${modeCfg.name.split(' ')[0].toUpperCase()}`;
+
+      // Spawn fighters
+      const totalCount = selectedPlayerCount;
+      const shuffledNames = [...BOT_NAMES].sort(() => Math.random() - 0.5);
+      const validHexTiles = selectedGameMode === 'COLORDROP'
+        ? colorDropState.tiles.filter(t => !t.removedPermanently)
+        : [];
+
+      for (let i = 0; i < totalCount; i++) {
+        const isHuman = i === 0;
+        let sx = 0, sy = 0;
+
+        if (selectedGameMode === 'COLORDROP' && validHexTiles.length > 0) {
+          const tile = validHexTiles[(i * 7) % validHexTiles.length];
+          sx = tile.x;
+          sy = tile.y;
+        } else {
+          const spawnAngle = (i / totalCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.16;
+          const spawnDist = arenaRadius * (0.48 + Math.random() * 0.25);
+          sx = Math.cos(spawnAngle) * spawnDist;
+          sy = Math.sin(spawnAngle) * spawnDist;
+        }
+
+        const rawName = document.getElementById('playerNameInput').value.trim();
+        const name = isHuman ? (rawName || 'Frosty') : shuffledNames[i % shuffledNames.length];
+        const skin = isHuman ? SKINS[selectedSkinIndex] : SKINS[(i + 2) % SKINS.length];
+        const trail = isHuman ? TRAILS[selectedTrailIndex] : TRAILS[i % TRAILS.length];
+
+        players.push(createFighter(i, name, skin, trail, isHuman, sx, sy));
+      }
+
+      if (!isDemoBackground) {
+        gameState = 'PLAYING';
+        document.getElementById('startScreen').classList.add('hidden');
+        document.getElementById('endScreen').classList.add('hidden');
+        persistSaveData();
+      }
+
+      updateHUD();
+    }
+
+    // =========================================================================
+    // 8. INPUT HANDLING (MOUSE, TOUCH, KEYBOARD & DASH)
+    // =========================================================================
+    function updateWorldTargetFromScreen(screenX, screenY) {
+      const worldX = (screenX - width / 2) / camera.zoom + camera.x;
+      const worldY = (screenY - height / 2) / (camera.zoom * CONFIG.ISO_SQUASH) + camera.y;
+      input.worldTargetX = worldX;
+      input.worldTargetY = worldY;
+    }
+
+    function startRollingSnowball(fighter) {
+      if (!fighter || !fighter.alive || fighter.stunTimer > 0) return;
+      if (fighter.snowballCooldown > 0) {
+        if (fighter.isPlayer && gameState === 'PLAYING') {
+          addFloatingText(fighter.x, fighter.y - 34, `⏳ ${fighter.snowballCooldown.toFixed(1)}s`, '#ff922b');
+        }
+        return;
+      }
+      if (!fighter.isRolling) {
+        fighter.isRolling = true;
+        fighter.ballRadius = CONFIG.MIN_BALL_RADIUS;
+      }
+    }
+
+    function launchSnowball(fighter) {
+      if (!fighter || !fighter.alive || !fighter.isRolling) return;
+      const modeCfg = GAME_MODE_META[selectedGameMode];
+      const maxBallR = CONFIG.MAX_BALL_RADIUS * modeCfg.maxBallMult;
+      const radius = Math.max(CONFIG.MIN_BALL_RADIUS, fighter.ballRadius);
+      const powerRatio = Math.min(1, Math.max(0, (radius - CONFIG.MIN_BALL_RADIUS) / Math.max(1, maxBallR - CONFIG.MIN_BALL_RADIUS)));
+
+      const spawnDist = fighter.radius * fighter.scaleBonus + radius + 6;
+      const baseAngle = fighter.angle;
+      const spreadAngles = fighter.buffs.TRIPLE ? [-0.22, 0, 0.22] : [0];
+      const speed = 540 + powerRatio * 340;
+
+      for (const offset of spreadAngles) {
+        const ang = baseAngle + offset;
+        const sx = fighter.x + Math.cos(ang) * spawnDist;
+        const sy = fighter.y + Math.sin(ang) * spawnDist;
+        snowballs.push({
+          ownerId: fighter.id,
+          x: sx,
+          y: sy,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          radius: radius * (fighter.buffs.TRIPLE && offset !== 0 ? 0.85 : 1),
+          powerRatio,
+          life: 1.45,
+          trail: fighter.trail
+        });
+      }
+
+      // Apply mode-specific snowball cooldown (e.g. 4.5s in Color Drop)
+      if (modeCfg.snowballCooldown > 0) {
+        fighter.snowballCooldown = modeCfg.snowballCooldown;
+      }
+
+      // Recoil impulse
+      const diff = DIFFICULTY_SETTINGS[selectedDifficulty];
+      const recoilMult = fighter.isPlayer ? 1.0 : diff.botRecoilMult;
+      const recoil = (65 + powerRatio * 145) * recoilMult;
+      fighter.vx -= Math.cos(baseAngle) * recoil;
+      fighter.vy -= Math.sin(baseAngle) * recoil;
+      fighter.squash = 0.35;
+
+      fighter.isRolling = false;
+      fighter.ballRadius = 0;
+
+      if (fighter.isPlayer) {
+        sound.playThrow(powerRatio);
+      }
+    }
+
+    function triggerIceDash(fighter) {
+      const modeCfg = GAME_MODE_META[selectedGameMode];
+      if (!modeCfg.abilitiesEnabled) return;
+      if (!fighter || !fighter.alive || fighter.dashCooldown > 0 || fighter.stunTimer > 0) return;
+
+      fighter.dashCooldown = CONFIG.DASH_COOLDOWN;
+      const dashImpulse = 580;
+      fighter.vx += Math.cos(fighter.angle) * dashImpulse;
+      fighter.vy += Math.sin(fighter.angle) * dashImpulse;
+      fighter.squash = 0.45;
+
+      for (let i = 0; i < 4; i++) {
+        dashGhosts.push({
+          x: fighter.x - Math.cos(fighter.angle) * (i * 12),
+          y: fighter.y - Math.sin(fighter.angle) * (i * 12),
+          radius: fighter.radius * fighter.scaleBonus,
+          alpha: 0.55 - i * 0.1
+        });
+      }
+      spawnSnowBurst(fighter.x, fighter.y, 12, '#72efdd', 1.0);
+      if (fighter.isPlayer) sound.playDash();
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (gameState !== 'PLAYING') return;
+      sound.init();
+      const human = players.find(p => p.isPlayer && p.alive);
+      if (!human) return;
+
+      if (e.button === 2) {
+        triggerIceDash(human);
+        return;
+      }
+
+      input.pointerActive = true;
+      input.pointerX = e.clientX;
+      input.pointerY = e.clientY;
+      updateWorldTargetFromScreen(e.clientX, e.clientY);
+      const dx = input.worldTargetX - human.x;
+      const dy = input.worldTargetY - human.y;
+      if (Math.hypot(dx, dy) > 4) {
+        human.angle = Math.atan2(dy, dx);
+      }
+      startRollingSnowball(human);
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!input.pointerActive) return;
+      input.pointerX = e.clientX;
+      input.pointerY = e.clientY;
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (e.button === 2) return;
+      if (input.pointerActive) {
+        input.pointerActive = false;
+        const human = players.find(p => p.isPlayer && p.alive);
+        if (human && gameState === 'PLAYING') {
+          launchSnowball(human);
+        }
+      }
+    });
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    window.addEventListener('keydown', (e) => {
+      input.keys[e.code] = true;
+      if (gameState !== 'PLAYING') return;
+      const human = players.find(p => p.isPlayer && p.alive);
+      if (!human) return;
+
+      if (e.code === 'Space' && !input.spaceHeld) {
+        e.preventDefault();
+        sound.init();
+        input.spaceHeld = true;
+        startRollingSnowball(human);
+      } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') {
+        sound.init();
+        triggerIceDash(human);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      input.keys[e.code] = false;
+      if (e.code === 'Space') {
+        input.spaceHeld = false;
+        const human = players.find(p => p.isPlayer && p.alive);
+        if (human && gameState === 'PLAYING') {
+          launchSnowball(human);
+        }
+      }
+    });
+
+    // =========================================================================
+    // 9. VISUAL EFFECTS, PARTICLES & FEED HELPERS
+    // =========================================================================
+    function spawnSnowBurst(x, y, count = 10, color = '#ffffff', scale = 1.0) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (40 + Math.random() * 140) * scale;
+        const life = 0.3 + Math.random() * 0.35;
+        particles.push({
+          x,
+          y,
+          z: 6 + Math.random() * 10,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          vz: (80 + Math.random() * 130) * scale,
+          radius: (2.5 + Math.random() * 3.5) * Math.max(0.6, scale),
+          color,
+          life,
+          maxLife: life
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color = '#ffffff') {
+      floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        life: 0.95
+      });
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function pushKillFeed(killerName, victimName, highlight = false) {
+      const feed = document.getElementById('killFeed');
+      if (!feed) return;
+      const item = document.createElement('div');
+      item.className = 'kill-item';
+      if (highlight) {
+        item.style.borderColor = '#ffd43b';
+      }
+      if (killerName) {
+        item.innerHTML = `<span style="color:#ffd43b">${escapeHTML(killerName)}</span> ❄️ knocked out <span style="color:#ff8787">${escapeHTML(victimName)}</span>`;
+      } else {
+        item.innerHTML = `<span style="color:#ff8787">${escapeHTML(victimName)}</span> 🌊 fell into the ocean!`;
+      }
+      feed.prepend(item);
+      while (feed.children.length > 4) {
+        feed.removeChild(feed.lastChild);
+      }
+      setTimeout(() => {
+        if (item.parentNode) item.remove();
+      }, 4200);
+    }
+
+    let comboBannerTimeout = null;
+    function showComboBanner(comboCount) {
+      const banner = document.getElementById('comboBanner');
+      if (!banner) return;
+      const labels = {
+        2: 'DOUBLE KILL!',
+        3: 'TRIPLE KILL!',
+        4: 'MEGA KILL!',
+        5: 'UNSTOPPABLE!'
+      };
+      banner.textContent = labels[comboCount] || `${comboCount}x RAMPAGE!`;
+      banner.classList.add('show');
+      if (comboBannerTimeout) clearTimeout(comboBannerTimeout);
+      comboBannerTimeout = setTimeout(() => {
+        banner.classList.remove('show');
+      }, 1500);
+    }
+
+    // =========================================================================
+    // 10. AI BOT INTELLIGENCE (Mode-Aware Survival & Goal Prioritization)
+    // =========================================================================
+    function getDesiredBallSizeForBot(bot, maxBallR) {
+      const baseScale = selectedDifficulty === 'EASY' ? 0.65 : (selectedDifficulty === 'HARD' ? 0.96 : 0.85);
+      if (bot.aiClass === 'ROLLER') {
+        return maxBallR * Math.min(0.98, (0.85 + Math.random() * 0.13) * (selectedDifficulty === 'EASY' ? 0.78 : 1.0));
+      } else if (bot.aiClass === 'BRAWLER') {
+        return maxBallR * (0.65 + Math.random() * 0.2) * baseScale;
+      } else {
+        return maxBallR * (0.45 + Math.random() * 0.23) * baseScale;
+      }
+    }
+
+    function findBestClusterTarget(bot, safeLimit) {
+      let bestPoint = null;
+      let bestClusterScore = -Infinity;
+
+      for (const candidate of players) {
+        if (candidate.id === bot.id || !candidate.alive) continue;
+        if (Math.hypot(candidate.x, candidate.y) > safeLimit + 35) continue;
+
+        let nearbyCount = 0;
+        let sumX = candidate.x;
+        let sumY = candidate.y;
+        for (const neighbor of players) {
+          if (neighbor.id === bot.id || !neighbor.alive) continue;
+          if (Math.hypot(neighbor.x - candidate.x, neighbor.y - candidate.y) < 175) {
+            nearbyCount += 1;
+            sumX += neighbor.x;
+            sumY += neighbor.y;
+          }
+        }
+
+        const distToBot = Math.hypot(candidate.x - bot.x, candidate.y - bot.y);
+        const clusterScore = nearbyCount * 140 - distToBot * 0.35 + (candidate.isPlayer && selectedDifficulty === 'HARD' ? 95 : 0);
+        if (clusterScore > bestClusterScore) {
+          bestClusterScore = clusterScore;
+          bestPoint = { x: sumX / nearbyCount, y: sumY / nearbyCount, count: nearbyCount };
+        }
+      }
+      return bestPoint;
+    }
+
+    // Dedicated Color Drop Survival AI: prioritizes reaching & holding safe tiles
+    function updateColorDropBotAI(bot, dt, maxBallR) {
+      const diff = DIFFICULTY_SETTINGS[selectedDifficulty];
+      const targetColorId = colorDropState.targetColor.id;
+      const safeTiles = colorDropState.tiles.filter(
+        t => !t.removedPermanently && t.state !== 'DROPPED' && t.color.id === targetColorId
+      );
+
+      const currentTile = getTileAtWorldPos(bot.x, bot.y);
+      const isOnSafeTile = currentTile && currentTile.state !== 'DROPPED' && currentTile.color.id === targetColorId;
+
+      // Find best safe tile (weighted by proximity + closeness to center of arena + low crowding)
+      let bestTile = null;
+      let bestScore = Infinity;
+      for (const t of safeTiles) {
+        const distToBot = Math.hypot(t.x - bot.x, t.y - bot.y);
+        const centerBias = Math.hypot(t.x, t.y) * (selectedDifficulty === 'HARD' ? 0.35 : 0.15);
+        // Count how many other fighters are already standing on this tile
+        let crowd = 0;
+        for (const other of players) {
+          if (other.id !== bot.id && other.alive && Math.hypot(other.x - t.x, other.y - t.y) < 42) {
+            crowd += 1;
+          }
+        }
+        const crowdPenalty = crowd * (selectedDifficulty === 'EASY' ? 5 : 42);
+        const score = distToBot + centerBias + crowdPenalty;
+        if (score < bestScore) {
+          bestScore = score;
+          bestTile = t;
+        }
+      }
+
+      if (!isOnSafeTile && bestTile) {
+        // Drop any heavy snowball immediately so bot sprints at full speed to the safe tile!
+        if (bot.isRolling && (selectedDifficulty !== 'EASY' || colorDropState.phaseTimer < 2.2)) {
+          bot.isRolling = false;
+          bot.ballRadius = 0;
+        }
+        // Easy bots react slightly slower when a new color is announced
+        const reactionThreshold = selectedDifficulty === 'EASY' ? colorDropState.phaseDuration - 0.85 : colorDropState.phaseDuration - 0.15;
+        if (colorDropState.phaseTimer <= reactionThreshold || colorDropState.phase === 'DROP') {
+          bot.aiTargetAngle = Math.atan2(bestTile.y - bot.y, bestTile.x - bot.x);
+        }
+      } else if (isOnSafeTile) {
+        // Safely on target tile: stay centered on the tile so bumps don't push bot off!
+        const distFromTileCenter = Math.hypot(currentTile.x - bot.x, currentTile.y - bot.y);
+        if (distFromTileCenter > 16) {
+          bot.aiTargetAngle = Math.atan2(currentTile.y - bot.y, currentTile.x - bot.x);
+        } else {
+          // Gently circle inside the safe tile while aiming strategic shots
+          bot.aiTargetAngle += dt * 2.2;
+        }
+
+        // Tactical snowball usage: conserve the 4.5s cooldown for enemies near or contesting safe tiles
+        if (bot.snowballCooldown <= 0 && bot.stunTimer <= 0) {
+          let threat = null;
+          let threatDist = 340;
+          for (const other of players) {
+            if (other.id === bot.id || !other.alive) continue;
+            const d = Math.hypot(other.x - bot.x, other.y - bot.y);
+            if (d < threatDist) {
+              threatDist = d;
+              threat = other;
+            }
+          }
+
+          if (threat && (colorDropState.phase === 'DROP' || colorDropState.phaseTimer < 2.4 || threatDist < 175)) {
+            if (!bot.isRolling) {
+              startRollingSnowball(bot);
+              bot.aiDesiredBallSize = maxBallR * (selectedDifficulty === 'HARD' ? 0.65 : 0.5);
+            }
+            const leadX = threat.x + threat.vx * diff.botAimLead;
+            const leadY = threat.y + threat.vy * diff.botAimLead;
+            bot.aiTargetAngle = Math.atan2(leadY - bot.y, leadX - bot.x) + (Math.random() - 0.5) * diff.botAimJitter;
+
+            if (bot.isRolling && bot.ballRadius >= bot.aiDesiredBallSize) {
+              launchSnowball(bot);
+            }
+          }
+        }
+      }
+
+      const turnRate = selectedDifficulty === 'HARD' ? 11.5 : (selectedDifficulty === 'EASY' ? 5.2 : 8.2);
+      let angleDiff = bot.aiTargetAngle - bot.angle;
+      while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+      while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+      bot.angle += angleDiff * Math.min(1, dt * turnRate);
+    }
+
+    function updateBotAI(bot, dt) {
+      const diff = DIFFICULTY_SETTINGS[selectedDifficulty];
+      const modeCfg = GAME_MODE_META[selectedGameMode];
+      const maxBallR = CONFIG.MAX_BALL_RADIUS * modeCfg.maxBallMult;
+
+      // Delegate to specialized Color Drop survival brain when in Color Drop mode
+      if (selectedGameMode === 'COLORDROP') {
+        updateColorDropBotAI(bot, dt, maxBallR);
+        return;
+      }
+
+      const distFromCenter = Math.hypot(bot.x, bot.y);
+      const nextSafeRadius = isWarningActive
+        ? Math.max(currentMinArenaRadius, targetArenaRadius - currentShrinkAmount)
+        : targetArenaRadius;
+      const safeLimit = Math.max(65, nextSafeRadius - diff.botEdgeMargin);
+
+      // Keep rolling whenever not stunned so bots actively build big snowballs!
+      if (!bot.isRolling && bot.stunTimer <= 0 && bot.snowballCooldown <= 0 && distFromCenter < safeLimit + 15) {
+        startRollingSnowball(bot);
+        bot.aiDesiredBallSize = getDesiredBallSizeForBot(bot, maxBallR);
+      }
+
+      // Priority 1: Edge Survival & Recovery
+      if (distFromCenter > safeLimit) {
+        const toCenterAngle = Math.atan2(-bot.y, -bot.x);
+        bot.aiTargetAngle = toCenterAngle;
+
+        if (selectedDifficulty === 'HARD' && distFromCenter > arenaRadius - 55 && bot.isRolling) {
+          bot.isRolling = false;
+          bot.ballRadius = 0;
+        }
+
+        if (modeCfg.abilitiesEnabled && distFromCenter > arenaRadius - 48 && bot.dashCooldown <= 0 && Math.random() < diff.botDashRescueChance) {
+          bot.angle = toCenterAngle;
+          triggerIceDash(bot);
+        }
+      } else {
+        // Priority 2 (Avalanche Mode): Immediately sprint out of red meteor target zones!
+        let dangerMeteor = null;
+        if (selectedGameMode === 'AVALANCHE') {
+          let closestMeteorDist = Infinity;
+          for (const m of avalancheState.meteors) {
+            const d = Math.hypot(bot.x - m.x, bot.y - m.y);
+            if (d < m.radius + 55 && d < closestMeteorDist) {
+              closestMeteorDist = d;
+              dangerMeteor = m;
+            }
+          }
+        }
+
+        if (dangerMeteor) {
+          if (bot.isRolling) {
+            bot.isRolling = false;
+            bot.ballRadius = 0;
+          }
+          const awayFromMeteor = Math.atan2(bot.y - dangerMeteor.y, bot.x - dangerMeteor.x);
+          const toCenter = Math.atan2(-bot.y, -bot.x);
+          bot.aiTargetAngle = Math.atan2(
+            Math.sin(awayFromMeteor) * 1.65 + Math.sin(toCenter) * 0.55,
+            Math.cos(awayFromMeteor) * 1.65 + Math.cos(toCenter) * 0.55
+          );
+          bot.aiTimer = 0.08;
+        } else {
+          bot.aiTimer -= dt;
+        }
+
+        if (!dangerMeteor && bot.aiTimer <= 0) {
+          if (selectedGameMode === 'KOTH') {
+            // Priority 2 (King of the Hill): Navigate into the golden Capture Zone and defend it!
+            const distToHill = Math.hypot(kothState.x - bot.x, kothState.y - bot.y);
+            if (distToHill > kothState.radius * 0.68) {
+              bot.aiTargetAngle = Math.atan2(kothState.y - bot.y, kothState.x - bot.x);
+              bot.aiTimer = diff.botReactionDelay;
+            } else {
+              // Inside hill: patrol & fire at rivals inside or approaching the hill
+              let hillEnemy = null;
+              let bestHillDist = 380;
+              for (const other of players) {
+                if (other.id === bot.id || !other.alive) continue;
+                const d = Math.hypot(other.x - bot.x, other.y - bot.y);
+                if (d < bestHillDist) {
+                  bestHillDist = d;
+                  hillEnemy = other;
+                }
+              }
+              if (hillEnemy) {
+                const leadX = hillEnemy.x + hillEnemy.vx * diff.botAimLead;
+                const leadY = hillEnemy.y + hillEnemy.vy * diff.botAimLead;
+                bot.aiTargetAngle = Math.atan2(leadY - bot.y, leadX - bot.x) + (Math.random() - 0.5) * diff.botAimJitter;
+              } else {
+                bot.aiTargetAngle = Math.atan2(kothState.y - bot.y, kothState.x - bot.x) + 1.2;
+              }
+              bot.aiTimer = diff.botReactionDelay;
+            }
+          } else {
+            // Standard Modes: Incoming snowball dodge, crates, & class combat
+            const dodgeRadius = bot.aiClass === 'EVADER' ? 245 : (selectedDifficulty !== 'EASY' ? 175 : 0);
+            let incomingBall = null;
+            if (dodgeRadius > 0) {
+              for (const sb of snowballs) {
+                if (sb.ownerId === bot.id) continue;
+                const d = Math.hypot(sb.x - bot.x, sb.y - bot.y);
+                if (d < dodgeRadius) {
+                  const toBot = Math.atan2(bot.y - sb.y, bot.x - sb.x);
+                  const ballDir = Math.atan2(sb.vy, sb.vx);
+                  let delta = toBot - ballDir;
+                  while (delta > Math.PI) delta -= Math.PI * 2;
+                  while (delta < -Math.PI) delta += Math.PI * 2;
+                  if (Math.abs(delta) < 0.52) {
+                    incomingBall = sb;
+                    break;
+                  }
+                }
+              }
+            }
+
+            if (incomingBall) {
+              const ballDir = Math.atan2(incomingBall.vy, incomingBall.vx);
+              const opt1 = ballDir + Math.PI / 2;
+              const opt2 = ballDir - Math.PI / 2;
+              const d1 = Math.hypot(bot.x + Math.cos(opt1) * 50, bot.y + Math.sin(opt1) * 50);
+              const d2 = Math.hypot(bot.x + Math.cos(opt2) * 50, bot.y + Math.sin(opt2) * 50);
+              bot.aiTargetAngle = d1 < d2 ? opt1 : opt2;
+              if (modeCfg.abilitiesEnabled && (bot.aiClass === 'EVADER' || selectedDifficulty === 'HARD') && bot.dashCooldown <= 0 && Math.random() < 0.55) {
+                bot.angle = bot.aiTargetAngle;
+                triggerIceDash(bot);
+              }
+              bot.aiTimer = diff.botReactionDelay * (bot.aiClass === 'EVADER' ? 0.75 : 1.0);
+            } else {
+              let nearestCrate = null;
+              let crateDist = 280;
+              if (modeCfg.abilitiesEnabled) {
+                for (const pu of powerUps) {
+                  if (Math.hypot(pu.x, pu.y) > safeLimit) continue;
+                  const d = Math.hypot(pu.x - bot.x, pu.y - bot.y);
+                  if (d < crateDist) {
+                    crateDist = d;
+                    nearestCrate = pu;
+                  }
+                }
+              }
+
+              let nearest = null;
+              let bestScore = Infinity;
+              for (const other of players) {
+                if (other.id === bot.id || !other.alive) continue;
+                const d = Math.hypot(other.x - bot.x, other.y - bot.y);
+                let weight = d;
+                if (selectedDifficulty === 'HARD' && other.isPlayer) {
+                  weight *= 0.68;
+                }
+                if (weight < bestScore) {
+                  bestScore = weight;
+                  nearest = other;
+                }
+              }
+
+              if (nearestCrate && (!nearest || crateDist < bestScore * 0.72)) {
+                bot.aiTargetAngle = Math.atan2(nearestCrate.y - bot.y, nearestCrate.x - bot.x);
+                bot.aiTimer = diff.botReactionDelay;
+              } else if (bot.aiClass === 'ROLLER') {
+                const chargeProgress = bot.ballRadius / Math.max(1, bot.aiDesiredBallSize);
+                if (chargeProgress < 0.85) {
+                  const toCenter = Math.atan2(-bot.y, -bot.x);
+                  const orbitDir = (bot.id % 2 === 0 ? 1 : -1) * 1.18;
+                  bot.aiTargetAngle = toCenter + orbitDir;
+                  bot.aiTimer = diff.botReactionDelay + 0.15;
+                } else {
+                  const cluster = findBestClusterTarget(bot, safeLimit) || nearest;
+                  if (cluster) {
+                    const jitter = (Math.random() - 0.5) * diff.botAimJitter;
+                    bot.aiTargetAngle = Math.atan2(cluster.y - bot.y, cluster.x - bot.x) + jitter;
+                  }
+                  bot.aiTimer = diff.botReactionDelay * 0.8;
+                }
+              } else if (bot.aiClass === 'EVADER') {
+                if (nearest) {
+                  const angleToEnemy = Math.atan2(nearest.y - bot.y, nearest.x - bot.x);
+                  if (bestScore < 230) {
+                    const awayAngle = angleToEnemy + Math.PI;
+                    const toCenter = Math.atan2(-bot.y, -bot.x);
+                    bot.aiTargetAngle = Math.atan2(
+                      Math.sin(awayAngle) + Math.sin(toCenter) * 0.85,
+                      Math.cos(awayAngle) + Math.cos(toCenter) * 0.85
+                    );
+                  } else if (bot.ballRadius >= bot.aiDesiredBallSize * 0.88) {
+                    const leadX = nearest.x + nearest.vx * diff.botAimLead;
+                    const leadY = nearest.y + nearest.vy * diff.botAimLead;
+                    bot.aiTargetAngle = Math.atan2(leadY - bot.y, leadX - bot.x) + (Math.random() - 0.5) * diff.botAimJitter;
+                  } else {
+                    bot.aiTargetAngle = angleToEnemy + (bot.id % 2 === 0 ? 1.25 : -1.25);
+                  }
+                  bot.aiTimer = diff.botReactionDelay * 0.85;
+                }
+              } else {
+                if (nearest && bestScore < 540) {
+                  const leadX = nearest.x + nearest.vx * diff.botAimLead;
+                  const leadY = nearest.y + nearest.vy * diff.botAimLead;
+                  const jitter = (Math.random() - 0.5) * diff.botAimJitter;
+                  bot.aiTargetAngle = Math.atan2(leadY - bot.y, leadX - bot.x) + jitter;
+                  bot.aiTimer = diff.botReactionDelay + Math.random() * 0.14;
+                } else {
+                  const centerPull = selectedDifficulty === 'EASY' ? 0.65 : 1.35;
+                  bot.aiTargetAngle = Math.atan2(-bot.y, -bot.x) + (Math.random() - 0.5) * (2.2 / centerPull);
+                  bot.aiTimer = diff.botReactionDelay + Math.random() * 0.45;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      const classTurnBonus = bot.aiClass === 'EVADER' ? 1.2 : 1.0;
+      const turnRate = (selectedDifficulty === 'HARD' ? 9.5 : (selectedDifficulty === 'EASY' ? 4.5 : 6.8)) * classTurnBonus;
+      let angleDiff = bot.aiTargetAngle - bot.angle;
+      while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+      while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+      bot.angle += angleDiff * Math.min(1, dt * turnRate);
+
+      if (bot.isRolling && bot.ballRadius >= bot.aiDesiredBallSize) {
+        const aimTolerance = selectedDifficulty === 'HARD' ? 0.22 : 0.38;
+        if (Math.abs(angleDiff) < aimTolerance || bot.ballRadius >= maxBallR - 1.5) {
+          launchSnowball(bot);
+          bot.aiDesiredBallSize = getDesiredBallSizeForBot(bot, maxBallR);
+          bot.aiTimer = diff.botReactionDelay + Math.random() * 0.2;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 11. MAIN SIMULATION UPDATE LOOP
+    // =========================================================================
+    function updateSimulation(dt) {
+      if (hitStopTimer > 0) {
+        hitStopTimer -= dt;
+        return;
+      }
+
+      for (const flake of ambientSnow) {
+        flake.y += flake.speedY * dt;
+        flake.x += Math.sin(flake.drift + matchTime * 1.5) * 18 * dt;
+        if (flake.y > height) {
+          flake.y = -10;
+          flake.x = Math.random() * width;
+        }
+      }
+
+      if (gameState !== 'PLAYING' && gameState !== 'MENU') return;
+
+      const modeCfg = GAME_MODE_META[selectedGameMode];
+      matchTime += dt;
+
+      // Mode-Specific World Updates
+      if (selectedGameMode === 'COLORDROP') {
+        colorDropState.phaseTimer -= dt;
+        if (colorDropState.phase === 'SCRAMBLE') {
+          // Shake unsafe tiles during the final 1.4 seconds of scramble phase
+          if (colorDropState.phaseTimer <= 1.4) {
+            for (const t of colorDropState.tiles) {
+              if (!t.removedPermanently && t.color.id !== colorDropState.targetColor.id) {
+                t.state = 'SHAKING';
+              }
+            }
+          }
+          if (colorDropState.phaseTimer <= 0) {
+            colorDropState.phase = 'DROP';
+            colorDropState.phaseDuration = 2.6;
+            colorDropState.phaseTimer = 2.6;
+            for (const t of colorDropState.tiles) {
+              if (!t.removedPermanently && t.color.id !== colorDropState.targetColor.id) {
+                t.state = 'DROPPED';
+                fallingIceChunks.push({
+                  x: t.x,
+                  y: t.y,
+                  size: colorDropState.hexRadius * 1.35,
+                  fallY: 0,
+                  vy: 45 + Math.random() * 40,
+                  alpha: 1.0,
+                  colorTop: t.color.top,
+                  colorSide: t.color.side
+                });
+              }
+            }
+            camera.shake = Math.max(camera.shake, 7);
+            if (gameState === 'PLAYING') sound.playIceCrack();
+          }
+        } else if (colorDropState.phase === 'DROP') {
+          if (colorDropState.phaseTimer <= 0) {
+            colorDropState.round += 1;
+            startNewColorDropRound();
+          }
+        }
+      } else if (selectedGameMode === 'KOTH') {
+        kothState.relocateTimer -= dt;
+        if (kothState.relocateTimer <= 0) {
+          kothState.x = kothState.nextX;
+          kothState.y = kothState.nextY;
+          kothState.radius = Math.max(105, Math.min(135, arenaRadius * 0.24));
+          pickNextKothLocation();
+          kothState.relocateTimer = 14.0;
+          spawnSnowBurst(kothState.x, kothState.y, 18, '#ffd43b', 1.3);
+          if (gameState === 'PLAYING') sound.playPowerUp();
+        }
+      } else if (selectedGameMode === 'AVALANCHE') {
+        avalancheState.spawnTimer -= dt;
+        if (avalancheState.spawnTimer <= 0) {
+          spawnAvalancheMeteor();
+          avalancheState.spawnTimer = Math.max(0.85, 1.85 - matchTime * 0.015);
+        }
+
+        for (let i = avalancheState.meteors.length - 1; i >= 0; i--) {
+          const m = avalancheState.meteors[i];
+          m.timer -= dt;
+          if (m.timer <= 0) {
+            // Meteor impact! Massive shockwave launches nearby players far outward and leaves a speed crater
+            spawnSnowBurst(m.x, m.y, 32, '#ffffff', 1.75);
+            spawnSnowBurst(m.x, m.y, 20, '#ff6b6b', 1.45);
+            ripples.push({ x: m.x, y: m.y, r: m.radius * 0.45, alpha: 1.0 });
+            ripples.push({ x: m.x, y: m.y, r: m.radius * 0.9, alpha: 0.8 });
+            camera.shake = Math.max(camera.shake, 16);
+            if (gameState === 'PLAYING') sound.playMeteorImpact();
+
+            const blastRadius = m.radius + 45;
+            for (const p of players) {
+              if (!p.alive) continue;
+              const dx = p.x - m.x;
+              const dy = p.y - m.y;
+              const d = Math.hypot(dx, dy);
+              if (d < blastRadius + p.radius) {
+                // Direct hits launch away from the meteor (or toward the nearest edge if dead-center)
+                const ang = d > 4 ? Math.atan2(dy, dx) : (Math.hypot(p.x, p.y) > 4 ? Math.atan2(p.y, p.x) : Math.random() * Math.PI * 2);
+                const falloff = Math.max(0.45, 1 - d / (blastRadius + p.radius + 35));
+                const force = 920 + falloff * 640; // 1200 to 1560 impulse — sends fighters flying!
+                p.vx += Math.cos(ang) * force;
+                p.vy += Math.sin(ang) * force;
+                p.stunTimer = 0.52;
+                p.squash = 0.7;
+                if (p.isRolling) {
+                  p.isRolling = false;
+                  p.ballRadius = 0;
+                }
+                addFloatingText(p.x, p.y - 32, '☄️ MEGA BLAST!', '#ff4d4d');
+              }
+            }
+
+            avalancheState.craters.push({
+              x: m.x,
+              y: m.y,
+              radius: m.radius * 0.72,
+              life: 11.0
+            });
+            avalancheState.meteors.splice(i, 1);
+          }
+        }
+
+        for (let i = avalancheState.craters.length - 1; i >= 0; i--) {
+          avalancheState.craters[i].life -= dt;
+          if (avalancheState.craters[i].life <= 0) {
+            avalancheState.craters.splice(i, 1);
+          }
+        }
+      }
+
+      // Spawn periodic power-up crates only in Power-Up Chaos mode
+      if (modeCfg.abilitiesEnabled) {
+        powerUpSpawnTimer -= dt;
+        if (powerUpSpawnTimer <= 0) {
+          spawnPowerUpCrate();
+          powerUpSpawnTimer = 6.5;
+        }
+      }
+
+      for (let i = powerUps.length - 1; i >= 0; i--) {
+        const pu = powerUps[i];
+        pu.bobPhase += dt * 4.5;
+        pu.life -= dt;
+        if (pu.life <= 0 || Math.hypot(pu.x, pu.y) > arenaRadius - 25) {
+          powerUps.splice(i, 1);
+        }
+      }
+
+      // Arena shrinking cycle (disabled in Color Drop, which uses hex ring shrinking)
+      if (selectedGameMode !== 'COLORDROP' && targetArenaRadius > currentMinArenaRadius) {
+        shrinkTimer -= dt;
+        if (shrinkTimer <= CONFIG.WARNING_DURATION && shrinkTimer > 0) {
+          if (!isWarningActive) {
+            isWarningActive = true;
+            document.getElementById('shrinkBanner').classList.add('active');
+            sound.playIceCrack();
+          }
+          warningFlashPhase += dt * 9;
+        } else if (shrinkTimer <= 0) {
+          const oldRadius = arenaRadius;
+          targetArenaRadius = Math.max(currentMinArenaRadius, targetArenaRadius - currentShrinkAmount);
+          spawnFallingIceRing(oldRadius, targetArenaRadius);
+          arenaRadius = targetArenaRadius;
+          isWarningActive = false;
+          document.getElementById('shrinkBanner').classList.remove('active');
+          shrinkTimer = modeCfg.shrinkInterval;
+          camera.shake = Math.max(camera.shake, 10);
+          sound.playIceCrack();
+        }
+      }
+
+      // Update all alive fighters
+      for (const p of players) {
+        if (!p.alive) continue;
+
+        if (p.stunTimer > 0) p.stunTimer -= dt;
+        if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt);
+        if (p.snowballCooldown > 0) p.snowballCooldown = Math.max(0, p.snowballCooldown - dt);
+        if (p.squash > 0) p.squash = Math.max(0, p.squash - dt * 2.8);
+        if (p.comboTimer > 0) {
+          p.comboTimer -= dt;
+          if (p.comboTimer <= 0) p.comboCount = 0;
+        }
+        if (p.lastHitTimer > 0) {
+          p.lastHitTimer -= dt;
+          if (p.lastHitTimer <= 0) p.lastHitBy = null;
+        }
+
+        for (const buffKey of Object.keys(p.buffs)) {
+          p.buffs[buffKey] -= dt;
+          if (p.buffs[buffKey] <= 0) {
+            delete p.buffs[buffKey];
+          }
+        }
+
+        // King of the Hill Capture Zone scoring
+        if (selectedGameMode === 'KOTH' && gameState === 'PLAYING') {
+          const dHill = Math.hypot(p.x - kothState.x, p.y - kothState.y);
+          if (dHill <= kothState.radius) {
+            p.hillScore = Math.min(CONFIG.KOTH_WIN_SCORE, p.hillScore + dt * 7.5);
+            p.score += dt * 40;
+            if (p.hillScore >= CONFIG.KOTH_WIN_SCORE) {
+              // First fighter to 100 Hill Points wins the match!
+              const aliveSorted = [...players].filter(pl => pl.alive).sort((a, b) => b.hillScore - a.hillScore);
+              const human = players.find(pl => pl.isPlayer);
+              const humanRank = aliveSorted.findIndex(pl => pl.isPlayer) + 1 || aliveSorted.length + 1;
+              if (p.isPlayer) {
+                sound.playVictory();
+                triggerGameOver(true, 1, p);
+              } else if (human) {
+                triggerGameOver(false, humanRank, human);
+              }
+              return;
+            }
+          }
+        }
+
+        let moveForward = false;
+
+        if (p.isPlayer && gameState === 'PLAYING') {
+          let kx = 0, ky = 0;
+          if (input.keys['KeyW'] || input.keys['ArrowUp']) ky -= 1;
+          if (input.keys['KeyS'] || input.keys['ArrowDown']) ky += 1;
+          if (input.keys['KeyA'] || input.keys['ArrowLeft']) kx -= 1;
+          if (input.keys['KeyD'] || input.keys['ArrowRight']) kx += 1;
+
+          if (kx !== 0 || ky !== 0) {
+            p.angle = Math.atan2(ky, kx);
+            moveForward = true;
+          } else if (input.pointerActive) {
+            updateWorldTargetFromScreen(input.pointerX, input.pointerY);
+            const dx = input.worldTargetX - p.x;
+            const dy = input.worldTargetY - p.y;
+            if (Math.hypot(dx, dy) > 8) {
+              p.angle = Math.atan2(dy, dx);
+            }
+            moveForward = true;
+          } else if (p.isRolling) {
+            moveForward = true;
+          }
+        } else {
+          updateBotAI(p, dt);
+          moveForward = true;
+        }
+
+        // Apply movement & snowball rolling growth
+        const maxBallR = CONFIG.MAX_BALL_RADIUS * modeCfg.maxBallMult;
+        if (moveForward && p.stunTimer <= 0) {
+          const ballPenalty = p.isRolling ? (p.ballRadius / maxBallR) * 0.22 : 0;
+          let speed = CONFIG.BASE_SPEED * (1 - ballPenalty) * (1 + (p.scaleBonus - 1) * 0.25);
+
+          // Avalanche speed boost when gliding across icy craters
+          if (selectedGameMode === 'AVALANCHE') {
+            for (const c of avalancheState.craters) {
+              if (Math.hypot(p.x - c.x, p.y - c.y) < c.radius) {
+                speed *= 1.32;
+                break;
+              }
+            }
+          }
+
+          p.vx += Math.cos(p.angle) * speed * dt * 8.5;
+          p.vy += Math.sin(p.angle) * speed * dt * 8.5;
+          p.walkCycle += dt * 13;
+
+          if (p.isRolling) {
+            let growMult = modeCfg.growMult;
+            if (p.buffs.TURBO) growMult *= 1.85;
+            if (p.buffs.MAGNET) growMult *= 1.45;
+
+            p.ballRadius = Math.min(maxBallR, p.ballRadius + CONFIG.BALL_GROW_RATE * growMult * dt);
+            p.maxBallReached = Math.max(p.maxBallReached, p.ballRadius);
+            p.score += dt * 15;
+
+            if (p.isPlayer) {
+              sound.playRollStep(p.ballRadius / maxBallR);
+            }
+
+            if (Math.random() < 0.42) {
+              const bx = p.x + Math.cos(p.angle) * (p.radius + p.ballRadius * 0.6);
+              const by = p.y + Math.sin(p.angle) * (p.radius + p.ballRadius * 0.6);
+              const tColors = p.trail.colors;
+              const col = tColors[Math.floor(Math.random() * tColors.length)];
+              spawnSnowBurst(bx, by, 1, col, 0.35);
+            }
+          }
+        }
+
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= Math.pow(CONFIG.FRICTION, dt * 60);
+        p.vy *= Math.pow(CONFIG.FRICTION, dt * 60);
+
+        // Clamp maximum velocity so no collision or shockwave can launch a fighter off-map in 1 frame
+        const curSpeed = Math.hypot(p.vx, p.vy);
+        if (!Number.isFinite(curSpeed) || curSpeed > CONFIG.MAX_SPEED) {
+          if (!Number.isFinite(curSpeed) || curSpeed === 0) {
+            p.vx = 0;
+            p.vy = 0;
+          } else {
+            const scale = CONFIG.MAX_SPEED / curSpeed;
+            p.vx *= scale;
+            p.vy *= scale;
+          }
+        }
+        if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
+          p.x = 0;
+          p.y = 0;
+        }
+
+        const pickupRange = p.buffs.MAGNET ? 135 : p.radius * p.scaleBonus + 24;
+        for (let i = powerUps.length - 1; i >= 0; i--) {
+          const pu = powerUps[i];
+          const dx = p.x - pu.x;
+          const dy = p.y - pu.y;
+          const dist = Math.hypot(dx, dy);
+          if (p.buffs.MAGNET && dist < pickupRange && dist > 10) {
+            pu.x += (dx / dist) * 260 * dt;
+            pu.y += (dy / dist) * 260 * dt;
+          }
+          if (dist < p.radius * p.scaleBonus + 22) {
+            p.buffs[pu.type.id] = pu.type.duration;
+            p.score += 75;
+            spawnSnowBurst(pu.x, pu.y, 14, pu.type.color, 1.0);
+            addFloatingText(p.x, p.y - 34, `${pu.type.icon} ${pu.type.name.toUpperCase()}!`, pu.type.color);
+            if (p.isPlayer) sound.playPowerUp();
+            powerUps.splice(i, 1);
+          }
+        }
+
+        // Check if fighter is over safe floor; use a 0.35s Edge Teeter grace buffer before falling
+        const safeOnFloor = isPositionOverSafeFloor(p.x, p.y, p.radius * p.scaleBonus);
+        if (safeOnFloor) {
+          p.isSlipping = false;
+          p.edgeGraceTimer = 0;
+        } else {
+          p.isSlipping = true;
+          p.edgeGraceTimer += dt;
+          // Gentle inward recovery pull if player is actively steering back onto the floor during grace window
+          if (p.edgeGraceTimer >= CONFIG.EDGE_GRACE_TIME) {
+            eliminateFighter(p);
+          }
+        }
+      }
+
+      // Character-to-Character & Rolling Snowball Collisions
+      for (let i = 0; i < players.length; i++) {
+        const a = players[i];
+        if (!a.alive) continue;
+
+        for (let j = i + 1; j < players.length; j++) {
+          const b = players[j];
+          if (!b.alive) continue;
+
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = a.radius * a.scaleBonus + b.radius * b.scaleBonus;
+
+          if (dist < minDist) {
+            // Safe unit normal even if dist === 0 to prevent NaN or phantom teleport spikes
+            const nx = dist > 0.001 ? dx / dist : Math.cos((a.id + b.id) * 1.7);
+            const ny = dist > 0.001 ? dy / dist : Math.sin((a.id + b.id) * 1.7);
+            const overlap = Math.min(minDist * 0.5, minDist - dist);
+
+            const massA = 1 + (a.isRolling ? a.ballRadius * 0.06 : 0);
+            const massB = 1 + (b.isRolling ? b.ballRadius * 0.06 : 0);
+            const totalMass = massA + massB;
+
+            a.x -= nx * overlap * (massB / totalMass);
+            a.y -= ny * overlap * (massB / totalMass);
+            b.x += nx * overlap * (massA / totalMass);
+            b.y += ny * overlap * (massA / totalMass);
+
+            const bumpForce = 185;
+            a.vx -= nx * bumpForce * (massB / totalMass);
+            a.vy -= ny * bumpForce * (massB / totalMass);
+            b.vx += nx * bumpForce * (massA / totalMass);
+            b.vy += ny * bumpForce * (massA / totalMass);
+          }
+
+          checkRollingBallRam(a, b);
+          checkRollingBallRam(b, a);
+        }
+      }
+
+      // Update Launched Snowball Projectiles
+      for (let i = snowballs.length - 1; i >= 0; i--) {
+        const sb = snowballs[i];
+        sb.x += sb.vx * dt;
+        sb.y += sb.vy * dt;
+        sb.life -= dt;
+
+        if (Math.random() < 0.55) {
+          const tColors = sb.trail ? sb.trail.colors : ['#ffffff'];
+          const col = tColors[Math.floor(Math.random() * tColors.length)];
+          spawnSnowBurst(sb.x, sb.y, 1, col, 0.28);
+        }
+
+        let destroyed = false;
+
+        for (const target of players) {
+          if (!target.alive || target.id === sb.ownerId) continue;
+
+          const d = Math.hypot(target.x - sb.x, target.y - sb.y);
+          if (d < target.radius * target.scaleBonus + sb.radius) {
+            if (target.buffs.SHIELD) {
+              delete target.buffs.SHIELD;
+              spawnSnowBurst(target.x, target.y, 18, '#51cf66', 1.2);
+              addFloatingText(target.x, target.y - 32, '🛡️ SHIELD BLOCK!', '#51cf66');
+              if (target.isPlayer) sound.playPowerUp();
+              destroyed = true;
+              break;
+            }
+
+            const diff = DIFFICULTY_SETTINGS[selectedDifficulty];
+            const hitAngle = Math.atan2(sb.vy, sb.vx);
+            const ownerObj = players.find(pl => pl.id === sb.ownerId);
+            let knockbackMult = GAME_MODE_META[selectedGameMode].knockbackMult;
+            if (!target.isPlayer) {
+              knockbackMult *= diff.botKnockbackTaken;
+              if (ownerObj && !ownerObj.isPlayer) {
+                knockbackMult *= diff.botBotAggression;
+              }
+            } else if (selectedDifficulty === 'HARD') {
+              knockbackMult *= 1.15;
+            }
+
+            const knockback = (380 + sb.powerRatio * 700) * knockbackMult;
+
+            target.vx += Math.cos(hitAngle) * knockback;
+            target.vy += Math.sin(hitAngle) * knockback;
+            target.stunTimer = 0.22 + sb.powerRatio * 0.22;
+            target.squash = 0.5;
+            target.lastHitBy = sb.ownerId;
+            target.lastHitTimer = 4.5;
+
+            if (target.isRolling && sb.radius >= target.ballRadius * 0.8) {
+              spawnSnowBurst(target.x, target.y, 8, '#e7f5ff', 0.8);
+              target.isRolling = false;
+              target.ballRadius = 0;
+            }
+
+            spawnSnowBurst(sb.x, sb.y, 16 + Math.floor(sb.powerRatio * 14), '#ffffff', 1.25);
+            addFloatingText(target.x, target.y - 24, sb.powerRatio > 0.65 ? 'MEGA HIT!' : 'WHACK!', '#ffffff');
+
+            if (target.isPlayer || sb.ownerId === 0) {
+              sound.playHit(sb.powerRatio);
+              camera.shake = Math.max(camera.shake, 5 + sb.powerRatio * 10);
+              if (sb.powerRatio > 0.72) {
+                hitStopTimer = 0.032;
+              }
+            }
+
+            destroyed = true;
+            break;
+          }
+        }
+
+        if (destroyed || sb.life <= 0) {
+          if (!destroyed) spawnSnowBurst(sb.x, sb.y, 6, '#e7f5ff', 0.5);
+          snowballs.splice(i, 1);
+        }
+      }
+
+      for (let i = dashGhosts.length - 1; i >= 0; i--) {
+        dashGhosts[i].alpha -= dt * 2.1;
+        if (dashGhosts[i].alpha <= 0) dashGhosts.splice(i, 1);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.z += pt.vz * dt;
+        pt.vz -= 340 * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = fallingIceChunks.length - 1; i >= 0; i--) {
+        const chunk = fallingIceChunks[i];
+        chunk.fallY += chunk.vy * dt;
+        chunk.vy += 260 * dt;
+        chunk.alpha -= dt * 0.85;
+        if (chunk.alpha <= 0) fallingIceChunks.splice(i, 1);
+      }
+
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += 75 * dt;
+        rp.alpha -= dt * 0.7;
+        if (rp.alpha <= 0) ripples.splice(i, 1);
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 36 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+
+      const human = players.find(p => p.isPlayer);
+      if (human && human.alive) {
+        camera.x += (human.x - camera.x) * Math.min(1, dt * 7);
+        camera.y += (human.y - camera.y) * Math.min(1, dt * 7);
+      } else {
+        const leader = players.find(p => p.alive);
+        if (leader) {
+          camera.x += (leader.x - camera.x) * Math.min(1, dt * 4);
+          camera.y += (leader.y - camera.y) * Math.min(1, dt * 4);
+        }
+      }
+
+      const minDim = Math.min(width, height);
+      const ballZoomOut = (human && human.alive && human.isRolling) ? (human.ballRadius / CONFIG.MAX_BALL_RADIUS) * 0.1 : 0;
+      const desiredZoom = Math.max(0.58, Math.min(1.12, (minDim / 880) - ballZoomOut));
+      camera.zoom += (desiredZoom - camera.zoom) * Math.min(1, dt * 4);
+
+      if (camera.shake > 0) {
+        camera.shake = Math.max(0, camera.shake - dt * 28);
+      }
+
+      updateHUD();
+      renderRadar();
+    }
+
+    function checkRollingBallRam(attacker, defender) {
+      if (!attacker.isRolling || attacker.ballRadius < 14) return;
+      const bx = attacker.x + Math.cos(attacker.angle) * (attacker.radius + attacker.ballRadius * 0.75);
+      const by = attacker.y + Math.sin(attacker.angle) * (attacker.radius + attacker.ballRadius * 0.75);
+      const d = Math.hypot(defender.x - bx, defender.y - by);
+      if (d < attacker.ballRadius + defender.radius * defender.scaleBonus) {
+        const diff = DIFFICULTY_SETTINGS[selectedDifficulty];
+        const pushAngle = Math.atan2(defender.y - by, defender.x - bx);
+        let power = 210 + (attacker.ballRadius / CONFIG.MAX_BALL_RADIUS) * 260;
+        if (!defender.isPlayer) {
+          power *= diff.botKnockbackTaken;
+          if (!attacker.isPlayer) power *= diff.botBotAggression;
+        }
+        defender.vx += Math.cos(pushAngle) * power;
+        defender.vy += Math.sin(pushAngle) * power;
+        defender.lastHitBy = attacker.id;
+        defender.lastHitTimer = 4.0;
+        spawnSnowBurst(bx, by, 6, '#ffffff', 0.7);
+      }
+    }
+
+    function spawnFallingIceRing(outerR, innerR) {
+      const segments = 24;
+      for (let i = 0; i < segments; i++) {
+        const a1 = (i / segments) * Math.PI * 2;
+        const a2 = ((i + 1) / segments) * Math.PI * 2;
+        const midA = (a1 + a2) / 2;
+        const midR = (outerR + innerR) / 2;
+        fallingIceChunks.push({
+          x: Math.cos(midA) * midR,
+          y: Math.sin(midA) * midR,
+          size: (outerR - innerR) * 0.95,
+          fallY: 0,
+          vy: 30 + Math.random() * 50,
+          alpha: 1.0,
+          colorTop: '#caf0f8',
+          colorSide: '#48cae4'
+        });
+      }
+    }
+
+    function eliminateFighter(victim) {
+      victim.alive = false;
+      victim.eliminatedTime = matchTime;
+      victim.isRolling = false;
+
+      ripples.push({ x: victim.x, y: victim.y, r: 12, alpha: 0.95 });
+      ripples.push({ x: victim.x, y: victim.y, r: 28, alpha: 0.75 });
+      spawnSnowBurst(victim.x, victim.y, 20, '#90e0ef', 1.2);
+
+      let killer = null;
+      if (victim.lastHitBy !== null) {
+        killer = players.find(p => p.id === victim.lastHitBy);
+      }
+
+      if (killer && killer.alive) {
+        killer.kills += 1;
+        killer.comboCount += 1;
+        killer.comboTimer = 5.5;
+        const comboBonus = killer.comboCount > 1 ? killer.comboCount * 100 : 0;
+        killer.score += 250 + comboBonus;
+        killer.scaleBonus = Math.min(1.42, killer.scaleBonus + 0.05);
+        addFloatingText(killer.x, killer.y - 36, killer.comboCount > 1 ? `${killer.comboCount}x COMBO!` : '+1 KO!', '#ffd43b');
+
+        if (killer.isPlayer && killer.comboCount >= 2 && gameState === 'PLAYING') {
+          showComboBanner(killer.comboCount);
+        }
+      }
+
+      if (gameState === 'PLAYING') {
+        sound.playSplash();
+        pushKillFeed(killer ? killer.name : null, victim.name, victim.isPlayer || (killer && killer.isPlayer));
+      }
+
+      if (gameState === 'PLAYING') {
+        const alivePlayers = players.filter(p => p.alive);
+        if (victim.isPlayer) {
+          const rank = alivePlayers.length + 1;
+          triggerGameOver(false, rank, victim);
+        } else if (alivePlayers.length === 1 && alivePlayers[0].isPlayer) {
+          sound.playVictory();
+          triggerGameOver(true, 1, alivePlayers[0]);
+        }
+      } else if (gameState === 'MENU') {
+        const aliveCount = players.filter(p => p.alive).length;
+        if (aliveCount <= 2) {
+          setupMatch(true);
+        }
+      }
+    }
+
+    function triggerGameOver(isWin, rank, playerObj) {
+      gameState = 'GAMEOVER';
+      input.pointerActive = false;
+      input.spaceHeld = false;
+
+      const diffMult = DIFFICULTY_SETTINGS[selectedDifficulty].coinMultiplier;
+      const lobbyScaleBonus = (PLAYER_COUNT_SCALES[selectedPlayerCount] || PLAYER_COUNT_SCALES[15]).coinBonus;
+      const totalCount = players.length;
+      const baseCoins = playerObj.kills * 25 + (isWin ? 100 : Math.max(10, (totalCount + 1 - rank) * 8));
+      const coinsEarned = Math.round(baseCoins * diffMult * lobbyScaleBonus);
+      saveData.coins += coinsEarned;
+      saveData.totalKOs += playerObj.kills;
+      if (isWin) saveData.wins += 1;
+      persistSaveData();
+      updateLobbyCurrencyUI();
+
+      const badge = document.getElementById('resultBadge');
+      badge.textContent = isWin ? `👑 VICTORY (${DIFFICULTY_SETTINGS[selectedDifficulty].label})!` : 'KNOCKED OUT!';
+      badge.className = 'result-badge ' + (isWin ? 'win' : 'lose');
+
+      document.getElementById('resultRank').textContent = `#${rank}`;
+      document.getElementById('finalKills').textContent = playerObj.kills;
+      if (selectedGameMode === 'KOTH') {
+        document.getElementById('finalScoreLabel').textContent = 'Hill %';
+        document.getElementById('finalScore').textContent = `${Math.floor(playerObj.hillScore)}%`;
+      } else {
+        document.getElementById('finalScoreLabel').textContent = 'Score';
+        document.getElementById('finalScore').textContent = Math.floor(playerObj.score);
+      }
+      document.getElementById('finalCoins').textContent = `+${coinsEarned} 🪙`;
+
+      setTimeout(() => {
+        document.getElementById('endScreen').classList.remove('hidden');
+      }, 650);
+    }
+
+    // =========================================================================
+    // 12. HUD, RADAR & LEADERBOARD UPDATES
+    // =========================================================================
+    function updateHUD() {
+      const alivePlayers = players.filter(p => p.alive);
+      document.getElementById('primaryStatIcon').textContent = '🐧';
+      document.getElementById('primaryStatLabel').textContent = 'Alive';
+      document.getElementById('aliveCount').textContent = `${alivePlayers.length}/${players.length}`;
+
+      const human = players.find(p => p.isPlayer);
+      document.getElementById('killCount').textContent = human ? human.kills : 0;
+
+      // Color Drop Banner & Snowball Cooldown Pill
+      if (selectedGameMode === 'COLORDROP') {
+        const banner = document.getElementById('colorDropBanner');
+        const swatch = document.getElementById('colorDropSwatch');
+        const text = document.getElementById('colorDropText');
+        const fill = document.getElementById('colorDropTimerFill');
+
+        swatch.style.background = colorDropState.targetColor.fill;
+        banner.style.borderColor = colorDropState.targetColor.fill;
+
+        if (colorDropState.phase === 'SCRAMBLE') {
+          text.textContent = `SAFE: ${colorDropState.targetColor.name} (${colorDropState.phaseTimer.toFixed(1)}s)`;
+          fill.style.background = colorDropState.targetColor.fill;
+        } else {
+          text.textContent = `DROP PHASE! NEXT ROUND IN ${colorDropState.phaseTimer.toFixed(1)}s`;
+          fill.style.background = '#ff4d4d';
+        }
+        const pct = Math.max(0, Math.min(100, (colorDropState.phaseTimer / colorDropState.phaseDuration) * 100));
+        fill.style.width = `${pct}%`;
+
+        const sbPill = document.getElementById('snowballCdPill');
+        const sbText = document.getElementById('snowballCdText');
+        if (human && human.snowballCooldown > 0) {
+          sbPill.classList.add('recharging');
+          sbText.textContent = `SNOWBALL: ${human.snowballCooldown.toFixed(1)}s`;
+        } else {
+          sbPill.classList.remove('recharging');
+          sbText.textContent = 'SNOWBALL READY';
+        }
+      }
+
+      // King of the Hill Banner
+      if (selectedGameMode === 'KOTH' && human) {
+        const pct = Math.min(100, Math.floor(human.hillScore));
+        document.getElementById('kothLabel').textContent = `👑 HILL PROGRESS: ${pct}% (Shifts in ${Math.ceil(kothState.relocateTimer)}s)`;
+        document.getElementById('kothFill').style.width = `${pct}%`;
+      }
+
+      // Dash Button Cooldown UI
+      const dashBtn = document.getElementById('dashBtn');
+      const dashOverlay = document.getElementById('dashCdOverlay');
+      if (human && human.dashCooldown > 0) {
+        dashBtn.classList.add('on-cooldown');
+        dashOverlay.classList.remove('hidden');
+        dashOverlay.textContent = human.dashCooldown.toFixed(1);
+      } else {
+        dashBtn.classList.remove('on-cooldown');
+        dashOverlay.classList.add('hidden');
+      }
+
+      // Active Power-Up Bars
+      const buffBar = document.getElementById('activeBuffBar');
+      if (human && human.alive) {
+        const entries = Object.entries(human.buffs);
+        buffBar.innerHTML = entries.map(([key, rem]) => {
+          const meta = POWERUP_TYPES.find(t => t.id === key);
+          if (!meta) return '';
+          const pct = Math.max(0, Math.min(100, (rem / meta.duration) * 100));
+          return `
+            <div class="buff-pill" style="border-color:${meta.color}">
+              <span>${meta.icon} ${meta.name}</span>
+              <div class="buff-progress">
+                <div class="buff-progress-fill" style="width:${pct}%; background:${meta.color}"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        buffBar.innerHTML = '';
+      }
+
+      // Leaderboard sorting
+      const sorted = [...players].sort((a, b) => {
+        if (selectedGameMode === 'KOTH') {
+          if (Math.floor(b.hillScore) !== Math.floor(a.hillScore)) return b.hillScore - a.hillScore;
+        }
+        if (a.alive !== b.alive) return b.alive - a.alive;
+        if (b.kills !== a.kills) return b.kills - a.kills;
+        return b.score - a.score;
+      });
+
+      const lbList = document.getElementById('leaderboardList');
+      lbList.innerHTML = sorted.slice(0, 5).map((p, idx) => {
+        const crown = idx === 0 ? '👑 ' : `${idx + 1}. `;
+        const deadTag = !p.alive ? ' 💀' : '';
+        const rightStat = selectedGameMode === 'KOTH' ? `${Math.floor(p.hillScore)}%` : `${p.kills} KO`;
+        return `
+          <div class="lb-row ${p.isPlayer ? 'is-player' : ''}">
+            <div class="lb-name">${crown}${escapeHTML(p.name)}${deadTag}</div>
+            <div class="lb-score">${rightStat}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRadar() {
+      const rw = radarCanvas.width;
+      const rh = radarCanvas.height;
+      const cx = rw / 2;
+      const cy = rh / 2;
+      const maxR = cx - 8;
+
+      radarCtx.clearRect(0, 0, rw, rh);
+
+      radarCtx.fillStyle = 'rgba(7, 34, 61, 0.85)';
+      radarCtx.beginPath();
+      radarCtx.arc(cx, cy, maxR, 0, Math.PI * 2);
+      radarCtx.fill();
+
+      const iceScale = (arenaRadius / initialMatchArenaRadius) * maxR;
+      radarCtx.fillStyle = 'rgba(144, 224, 239, 0.25)';
+      radarCtx.strokeStyle = isWarningActive ? '#ff4d4d' : '#72efdd';
+      radarCtx.lineWidth = 2;
+      radarCtx.beginPath();
+      radarCtx.arc(cx, cy, Math.min(maxR, iceScale), 0, Math.PI * 2);
+      radarCtx.fill();
+      radarCtx.stroke();
+
+      // KOTH Zone on Radar
+      if (selectedGameMode === 'KOTH') {
+        const kx = cx + (kothState.x / initialMatchArenaRadius) * maxR;
+        const ky = cy + (kothState.y / initialMatchArenaRadius) * maxR;
+        radarCtx.fillStyle = 'rgba(255, 212, 59, 0.55)';
+        radarCtx.beginPath();
+        radarCtx.arc(kx, ky, (kothState.radius / initialMatchArenaRadius) * maxR, 0, Math.PI * 2);
+        radarCtx.fill();
+      }
+
+      for (const pu of powerUps) {
+        const px = cx + (pu.x / initialMatchArenaRadius) * maxR;
+        const py = cy + (pu.y / initialMatchArenaRadius) * maxR;
+        radarCtx.fillStyle = pu.type.color;
+        radarCtx.beginPath();
+        radarCtx.arc(px, py, 3.2, 0, Math.PI * 2);
+        radarCtx.fill();
+      }
+
+      for (const p of players) {
+        if (!p.alive) continue;
+        const px = cx + (p.x / initialMatchArenaRadius) * maxR;
+        const py = cy + (p.y / initialMatchArenaRadius) * maxR;
+        radarCtx.fillStyle = p.isPlayer ? '#ffd43b' : '#ff6b6b';
+        radarCtx.beginPath();
+        radarCtx.arc(px, py, p.isPlayer ? 4.5 : 3.2, 0, Math.PI * 2);
+        radarCtx.fill();
+      }
+    }
+
+    // =========================================================================
+    // 13. ISOMETRIC 3D SCENE RENDERER
+    // =========================================================================
+    function drawHexTile(context, x, y, r, colorObj, isShaking, isSafeTarget) {
+      const shakeX = isShaking ? (Math.random() - 0.5) * 6 : 0;
+      const shakeY = isShaking ? (Math.random() - 0.5) * 6 : 0;
+      const px = x + shakeX;
+      const py = y + shakeY;
+      const depth = 24;
+
+      // 3D beveled hex side extrusion
+      context.fillStyle = colorObj.side;
+      context.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI / 3) * i + Math.PI / 6;
+        const vx = px + Math.cos(ang) * (r - 1.5);
+        const vy = py + depth + Math.sin(ang) * (r - 1.5);
+        if (i === 0) context.moveTo(vx, vy);
+        else context.lineTo(vx, vy);
+      }
+      context.closePath();
+      context.fill();
+
+      // Top hex face
+      context.fillStyle = isShaking ? '#ffffff' : colorObj.fill;
+      context.strokeStyle = isSafeTarget ? '#ffffff' : 'rgba(255, 255, 255, 0.35)';
+      context.lineWidth = isSafeTarget ? 3.5 : 1.5;
+      context.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI / 3) * i + Math.PI / 6;
+        const vx = px + Math.cos(ang) * (r - 1.5);
+        const vy = py + Math.sin(ang) * (r - 1.5);
+        if (i === 0) context.moveTo(vx, vy);
+        else context.lineTo(vx, vy);
+      }
+      context.closePath();
+      context.fill();
+      context.stroke();
+    }
+
+    function renderScene() {
+      // 1. Deep Arctic Ocean Background Gradient
+      const oceanGrad = ctx.createLinearGradient(0, 0, 0, height);
+      oceanGrad.addColorStop(0, '#0a4a82');
+      oceanGrad.addColorStop(0.5, '#0e6ba8');
+      oceanGrad.addColorStop(1, '#073561');
+      ctx.fillStyle = oceanGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Subtle animated ocean wave highlights
+      ctx.strokeStyle = 'rgba(144, 224, 239, 0.14)';
+      ctx.lineWidth = 3;
+      const waveSpacing = 90;
+      const waveShift = (matchTime * 22) % waveSpacing;
+      for (let wy = -waveSpacing + waveShift; wy < height + waveSpacing; wy += waveSpacing) {
+        ctx.beginPath();
+        for (let wx = 0; wx <= width; wx += 60) {
+          const offset = Math.sin(wx * 0.015 + matchTime * 2 + wy * 0.05) * 6;
+          if (wx === 0) ctx.moveTo(wx, wy + offset);
+          else ctx.lineTo(wx, wy + offset);
+        }
+        ctx.stroke();
+      }
+
+      // Apply Camera Transform
+      ctx.save();
+      const shakeX = camera.shake > 0 ? (Math.random() - 0.5) * camera.shake : 0;
+      const shakeY = camera.shake > 0 ? (Math.random() - 0.5) * camera.shake : 0;
+
+      ctx.translate(width / 2 + shakeX, height / 2 + shakeY);
+      ctx.scale(camera.zoom, camera.zoom * CONFIG.ISO_SQUASH);
+      ctx.translate(-camera.x, -camera.y);
+
+      // 2. Water Ripples around Arena
+      for (const rp of ripples) {
+        ctx.strokeStyle = `rgba(202, 240, 248, ${rp.alpha})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // 3. Falling Ice / Color Chunks sinking into water
+      for (const chunk of fallingIceChunks) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, chunk.alpha);
+        ctx.fillStyle = chunk.colorSide || '#48cae4';
+        ctx.beginPath();
+        ctx.arc(chunk.x, chunk.y + chunk.fallY, chunk.size * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = chunk.colorTop || '#caf0f8';
+        ctx.beginPath();
+        ctx.arc(chunk.x, chunk.y + chunk.fallY - 8, chunk.size * 0.52, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 4. Arena Platform (Hexagonal Color Grid for Color Drop OR Circular Iceberg)
+      if (selectedGameMode === 'COLORDROP') {
+        const sortedTiles = [...colorDropState.tiles]
+          .filter(t => !t.removedPermanently && t.state !== 'DROPPED')
+          .sort((a, b) => a.y - b.y);
+
+        for (const t of sortedTiles) {
+          const isSafeTarget = t.color.id === colorDropState.targetColor.id;
+          drawHexTile(ctx, t.x, t.y, colorDropState.hexRadius, t.color, t.state === 'SHAKING', isSafeTarget);
+        }
+      } else {
+        const cliffThickness = 44;
+
+        ctx.fillStyle = 'rgba(4, 24, 46, 0.45)';
+        ctx.beginPath();
+        ctx.arc(0, cliffThickness + 14, arenaRadius + 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        const cliffGrad = ctx.createLinearGradient(-arenaRadius, 0, arenaRadius, 0);
+        cliffGrad.addColorStop(0, '#3bc9db');
+        cliffGrad.addColorStop(0.5, '#74c0fc');
+        cliffGrad.addColorStop(1, '#228be6');
+        ctx.fillStyle = cliffGrad;
+        ctx.beginPath();
+        ctx.arc(0, cliffThickness, arenaRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        const deckGrad = ctx.createRadialGradient(-arenaRadius * 0.2, -arenaRadius * 0.2, 40, 0, 0, arenaRadius);
+        deckGrad.addColorStop(0, '#ffffff');
+        deckGrad.addColorStop(0.75, '#e7f5ff');
+        deckGrad.addColorStop(1, '#c5f6fa');
+        ctx.fillStyle = deckGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, arenaRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(116, 192, 252, 0.35)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, arenaRadius * 0.65, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, arenaRadius * 0.32, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // 4b. Mode-Specific Floor Overlays (KOTH Zone, Avalanche Craters & Meteor Shadows)
+      if (selectedGameMode === 'KOTH') {
+        // Next zone preview ring
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 212, 59, 0.32)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 10]);
+        ctx.beginPath();
+        ctx.arc(kothState.nextX, kothState.nextY, kothState.radius * 0.85, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Active golden Capture Zone
+        const pulse = 1 + Math.sin(matchTime * 4) * 0.04;
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 212, 59, 0.24)';
+        ctx.strokeStyle = '#fcc419';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(kothState.x, kothState.y, kothState.radius * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      } else if (selectedGameMode === 'AVALANCHE') {
+        // Ice speed boost craters
+        for (const c of avalancheState.craters) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(0.65, c.life * 0.2);
+          ctx.fillStyle = '#74c0fc';
+          ctx.strokeStyle = '#339af0';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, c.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Incoming meteor danger rings & falling boulders
+        for (const m of avalancheState.meteors) {
+          const progress = 1 - m.timer / m.maxTimer;
+          ctx.save();
+          ctx.fillStyle = `rgba(255, 77, 77, ${0.18 + progress * 0.28})`;
+          ctx.strokeStyle = '#ff2a2a';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Shrinking inner impact ring
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.radius * (1 - progress), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 5. Danger Shrinking Ring Warning Overlay
+      if (selectedGameMode !== 'COLORDROP' && isWarningActive && targetArenaRadius > currentMinArenaRadius) {
+        const nextRadius = Math.max(currentMinArenaRadius, targetArenaRadius - currentShrinkAmount);
+        const pulseAlpha = 0.25 + Math.abs(Math.sin(warningFlashPhase)) * 0.38;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, arenaRadius, 0, Math.PI * 2);
+        ctx.arc(0, 0, nextRadius, 0, Math.PI * 2, true);
+        ctx.fillStyle = `rgba(255, 59, 59, ${pulseAlpha})`;
+        ctx.fill();
+
+        ctx.strokeStyle = '#ff2a2a';
+        ctx.lineWidth = 5;
+        ctx.setLineDash([16, 12]);
+        ctx.beginPath();
+        ctx.arc(0, 0, nextRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 6. Player Aiming Trajectory Guide
+      const human = players.find(p => p.isPlayer && p.alive);
+      if (human && human.isRolling && gameState === 'PLAYING') {
+        const powerRatio = (human.ballRadius - CONFIG.MIN_BALL_RADIUS) / (CONFIG.MAX_BALL_RADIUS - CONFIG.MIN_BALL_RADIUS);
+        const guideLen = 95 + powerRatio * 185;
+        const spreadAngles = human.buffs.TRIPLE ? [-0.22, 0, 0.22] : [0];
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 212, 59, 0.72)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([10, 10]);
+        for (const off of spreadAngles) {
+          const ang = human.angle + off;
+          ctx.beginPath();
+          ctx.moveTo(human.x, human.y);
+          ctx.lineTo(human.x + Math.cos(ang) * guideLen, human.y + Math.sin(ang) * guideLen);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 7. Depth-Sorted Rendering
+      const currentLeader = [...players].filter(p => p.alive).sort((a, b) => b.kills - a.kills || b.score - a.score)[0];
+      const renderables = [];
+
+      for (const gh of dashGhosts) {
+        ctx.save();
+        ctx.translate(gh.x, gh.y);
+        ctx.scale(1, 1 / CONFIG.ISO_SQUASH);
+        ctx.fillStyle = `rgba(114, 239, 221, ${gh.alpha})`;
+        ctx.beginPath();
+        ctx.arc(0, -gh.radius * 0.2, gh.radius * 0.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (const pu of powerUps) {
+        renderables.push({ type: 'powerup', y: pu.y, data: pu });
+      }
+
+      for (const p of players) {
+        if (!p.alive) continue;
+        renderables.push({ type: 'fighter', y: p.y, data: p });
+
+        if (p.isRolling && p.ballRadius > 0) {
+          const dist = p.radius * p.scaleBonus + p.ballRadius * 0.85;
+          const bx = p.x + Math.cos(p.angle) * dist;
+          const by = p.y + Math.sin(p.angle) * dist;
+          renderables.push({ type: 'ball', y: by, x: bx, r: p.ballRadius, trail: p.trail });
+        }
+      }
+
+      for (const sb of snowballs) {
+        renderables.push({ type: 'ball', y: sb.y, x: sb.x, r: sb.radius, trail: sb.trail });
+      }
+
+      renderables.sort((a, b) => a.y - b.y);
+
+      for (const item of renderables) {
+        ctx.save();
+        const itemX = item.type === 'ball' ? item.x : item.data.x;
+        ctx.translate(itemX, item.y);
+        ctx.scale(1, 1 / CONFIG.ISO_SQUASH);
+
+        if (item.type === 'powerup') {
+          const pu = item.data;
+          const floatY = -18 + Math.sin(pu.bobPhase) * 6;
+          ctx.fillStyle = 'rgba(10, 37, 64, 0.26)';
+          ctx.beginPath();
+          ctx.ellipse(0, 8, 18, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = pu.type.color;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, floatY, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = '18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(pu.type.icon, 0, floatY + 1);
+        } else if (item.type === 'ball') {
+          const baseCol = item.trail && item.trail.id !== 'classic' ? item.trail.colors[0] : '#ffffff';
+          drawShadedSphere(ctx, 0, -item.r * 0.45, item.r, baseCol);
+        } else {
+          const p = item.data;
+          const r = p.radius * p.scaleBonus;
+          const isLeader = currentLeader && currentLeader.id === p.id && p.kills > 0;
+          drawCharacterSprite(ctx, 0, 0, r, p.angle, p.skin, p.isRolling, p.walkCycle, isLeader, !!p.buffs.SHIELD, p.squash);
+
+          // Snowball cooldown arc around player feet in Color Drop mode
+          if (selectedGameMode === 'COLORDROP' && p.snowballCooldown > 0) {
+            const ratio = 1 - p.snowballCooldown / CONFIG.COLORDROP_SNOWBALL_CD;
+            ctx.strokeStyle = '#ff922b';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(0, 4, r * 1.25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+            ctx.stroke();
+          }
+
+          // Edge-slip / teeter warning ring & exclamation alert during 0.35s grace buffer
+          if (p.isSlipping) {
+            const slipRatio = Math.min(1, p.edgeGraceTimer / CONFIG.EDGE_GRACE_TIME);
+            ctx.save();
+            ctx.strokeStyle = '#ff3b3b';
+            ctx.lineWidth = 4;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.arc(0, 4, r * (1.35 + slipRatio * 0.25), 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.font = '900 18px "Fredoka", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ff3b3b';
+            ctx.fillText('⚠️!', 0, -r * 2.65);
+            ctx.restore();
+          }
+
+          ctx.font = '700 13px "Fredoka", sans-serif';
+          ctx.textAlign = 'center';
+          const tagY = -r * (isLeader ? 2.55 : 2.15);
+
+          const textW = ctx.measureText(p.name).width;
+          ctx.fillStyle = p.isPlayer ? 'rgba(255, 212, 59, 0.92)' : 'rgba(10, 37, 64, 0.68)';
+          ctx.beginPath();
+          ctx.roundRect(-textW / 2 - 7, tagY - 11, textW + 14, 17, 8);
+          ctx.fill();
+
+          ctx.fillStyle = p.isPlayer ? '#07223d' : '#ffffff';
+          ctx.fillText(p.name, 0, tagY + 2);
+        }
+        ctx.restore();
+      }
+
+      // Render falling Avalanche sky-boulders high in the air
+      if (selectedGameMode === 'AVALANCHE') {
+        for (const m of avalancheState.meteors) {
+          const heightZ = (m.timer / m.maxTimer) * 520;
+          ctx.save();
+          ctx.translate(m.x, m.y - heightZ);
+          ctx.scale(1, 1 / CONFIG.ISO_SQUASH);
+          drawShadedSphere(ctx, 0, 0, m.radius * 0.65, '#ff8787', '#c92a2a');
+          ctx.restore();
+        }
+      }
+
+      // 8. Snow Burst Particles
+      for (const pt of particles) {
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.scale(1, 1 / CONFIG.ISO_SQUASH);
+        ctx.fillStyle = pt.color;
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.beginPath();
+        ctx.arc(0, -pt.z, pt.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 9. Floating Combat Popups
+      for (const ft of floatingTexts) {
+        ctx.save();
+        ctx.translate(ft.x, ft.y);
+        ctx.scale(1, 1 / CONFIG.ISO_SQUASH);
+        ctx.font = '800 17px "Fredoka", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+        ctx.fillStyle = '#07223d';
+        ctx.fillText(ft.text, 2, 2);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, 0, 0);
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      // 10. Screen-Space Ambient Falling Snowflakes
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      for (const flake of ambientSnow) {
+        ctx.beginPath();
+        ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // =========================================================================
+    // 14. UI BUTTON HANDLERS & MAIN ANIMATION LOOP
+    // =========================================================================
+    document.getElementById('prevSkinBtn').addEventListener('click', () => {
+      selectedSkinIndex = (selectedSkinIndex - 1 + SKINS.length) % SKINS.length;
+      renderSkinPreview();
+    });
+
+    document.getElementById('nextSkinBtn').addEventListener('click', () => {
+      selectedSkinIndex = (selectedSkinIndex + 1) % SKINS.length;
+      renderSkinPreview();
+    });
+
+    document.getElementById('prevTrailBtn').addEventListener('click', () => {
+      selectedTrailIndex = (selectedTrailIndex - 1 + TRAILS.length) % TRAILS.length;
+      renderTrailPreview();
+    });
+
+    document.getElementById('nextTrailBtn').addEventListener('click', () => {
+      selectedTrailIndex = (selectedTrailIndex + 1) % TRAILS.length;
+      renderTrailPreview();
+    });
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedDifficulty = btn.dataset.mode;
+      });
+    });
+
+    document.querySelectorAll('.count-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.count-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedPlayerCount = parseInt(btn.dataset.count, 10) || 15;
+        if (gameState === 'MENU') {
+          setupMatch(true);
+        }
+      });
+    });
+
+    function showLobbyTab() {
+      document.getElementById('tabLobbyBtn').classList.add('active');
+      document.getElementById('tabGameModesBtn').classList.remove('active');
+      document.getElementById('lobbyMainView').classList.remove('hidden');
+      document.getElementById('gameModesView').classList.add('hidden');
+    }
+
+    function showGameModesTab() {
+      document.getElementById('tabGameModesBtn').classList.add('active');
+      document.getElementById('tabLobbyBtn').classList.remove('active');
+      document.getElementById('gameModesView').classList.remove('hidden');
+      document.getElementById('lobbyMainView').classList.add('hidden');
+    }
+
+    document.getElementById('tabLobbyBtn').addEventListener('click', showLobbyTab);
+    document.getElementById('tabGameModesBtn').addEventListener('click', showGameModesTab);
+    document.getElementById('confirmModeBtn').addEventListener('click', showLobbyTab);
+
+    document.querySelectorAll('.gamemode-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.gamemode-card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        selectedGameMode = card.dataset.gamemode;
+        document.getElementById('lobbyModeSubtitle').textContent = GAME_MODE_META[selectedGameMode].subtitle;
+        if (gameState === 'MENU') {
+          setupMatch(true);
+        }
+      });
+    });
+
+    document.getElementById('dashBtn').addEventListener('click', () => {
+      if (gameState !== 'PLAYING') return;
+      sound.init();
+      const human = players.find(p => p.isPlayer && p.alive);
+      if (human) triggerIceDash(human);
+    });
+
+    document.getElementById('startPlayBtn').addEventListener('click', () => {
+      sound.init();
+      if (!saveData.unlockedSkins.includes(SKINS[selectedSkinIndex].id)) {
+        selectedSkinIndex = SKINS.findIndex(s => s.id === saveData.selectedSkin);
+        renderSkinPreview();
+      }
+      if (!saveData.unlockedTrails.includes(TRAILS[selectedTrailIndex].id)) {
+        selectedTrailIndex = TRAILS.findIndex(t => t.id === saveData.selectedTrail);
+        renderTrailPreview();
+      }
+      setupMatch(false);
+    });
+
+    document.getElementById('playAgainBtn').addEventListener('click', () => {
+      sound.init();
+      setupMatch(false);
+    });
+
+    document.getElementById('backMenuBtn').addEventListener('click', () => {
+      document.getElementById('endScreen').classList.add('hidden');
+      document.getElementById('startScreen').classList.remove('hidden');
+      gameState = 'MENU';
+      setupMatch(true);
+    });
+
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      sound.init();
+      const muted = sound.toggleMute();
+      document.getElementById('soundToggleBtn').textContent = muted ? '🔇' : '🔊';
+    });
+
+    let lastTimestamp = performance.now();
+
+    function gameLoop(timestamp) {
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      updateSimulation(dt);
+      renderScene();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    function initApp() {
+      if (window.__snowballInitialized) return;
+      window.__snowballInitialized = true;
+      loadSaveData();
+      updateLobbyCurrencyUI();
+      initAmbientSnow();
+      renderSkinPreview();
+      renderTrailPreview();
+      setupMatch(true);
+      requestAnimationFrame(gameLoop);
+    }
+
+    if (document.readyState === 'complete') {
+      initApp();
+    } else {
+      window.addEventListener('load', initApp);
+    }
+  </script>
+</body>
+</html>

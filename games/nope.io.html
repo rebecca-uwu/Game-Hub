@@ -1,0 +1,2578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mope.io - Eat & Evolve!</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #3da35d;
+            font-family: 'Fredoka', sans-serif;
+            color: #ffffff;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            cursor: crosshair;
+        }
+
+        /* Start Menu Overlay */
+        #startMenu {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(46, 125, 50, 0.72) 0%, rgba(20, 60, 25, 0.88) 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            backdrop-filter: blur(3px);
+            transition: opacity 0.3s ease;
+        }
+
+        .logo-container {
+            text-align: center;
+            margin-bottom: 24px;
+            animation: floatLogo 3s ease-in-out infinite;
+        }
+
+        @keyframes floatLogo {
+            0%, 100% { transform: translateY(0px) rotate(-1deg); }
+            50% { transform: translateY(-8px) rotate(1deg); }
+        }
+
+        .logo-title {
+            font-size: clamp(3.5rem, 8vw, 5.5rem);
+            font-weight: 700;
+            color: #ffffff;
+            text-shadow: 0 6px 0 #1b5e20, 0 10px 20px rgba(0, 0, 0, 0.45);
+            letter-spacing: 2px;
+        }
+
+        .logo-title span {
+            color: #ffeb3b;
+        }
+
+        .logo-subtitle {
+            font-size: 1.15rem;
+            color: #c8e6c9;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            margin-top: -6px;
+        }
+
+        .menu-card {
+            background: rgba(25, 75, 32, 0.92);
+            border: 4px solid #66bb6a;
+            border-radius: 24px;
+            padding: 28px 34px;
+            width: min(92vw, 420px);
+            box-shadow: 0 14px 35px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255,255,255,0.2);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.95rem;
+            color: #a5d6a7;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        #nicknameInput {
+            width: 100%;
+            padding: 14px 18px;
+            border-radius: 14px;
+            border: 3px solid #43a047;
+            background: #ffffff;
+            color: #1b5e20;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 600;
+            outline: none;
+            text-align: center;
+            transition: border-color 0.2s, transform 0.1s;
+        }
+
+        #nicknameInput:focus {
+            border-color: #ffeb3b;
+            transform: scale(1.02);
+        }
+
+        #playBtn {
+            width: 100%;
+            padding: 15px;
+            border-radius: 16px;
+            border: none;
+            background: linear-gradient(180deg, #ffca28 0%, #ff8f00 100%);
+            color: #3e2723;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #e65100, 0 10px 20px rgba(0, 0, 0, 0.35);
+            transition: transform 0.1s, box-shadow 0.1s, filter 0.15s;
+        }
+
+        #playBtn:hover {
+            filter: brightness(1.07);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 #e65100, 0 12px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        #playBtn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #e65100;
+        }
+
+        .controls-box {
+            background: rgba(15, 48, 20, 0.65);
+            border-radius: 14px;
+            padding: 14px 16px;
+            font-size: 0.88rem;
+            color: #e8f5e9;
+            line-height: 1.55;
+            border: 2px solid rgba(129, 199, 132, 0.3);
+        }
+
+        .controls-box h3 {
+            color: #ffeb3b;
+            font-size: 1rem;
+            margin-bottom: 6px;
+            text-align: center;
+        }
+
+        .key-badge {
+            display: inline-block;
+            background: #2e7d32;
+            border: 1px solid #81c784;
+            border-radius: 6px;
+            padding: 1px 7px;
+            font-weight: 700;
+            color: #fff;
+            font-size: 0.8rem;
+        }
+
+        /* Death / Respawn Overlay */
+        #deathMessage {
+            display: none;
+            background: rgba(183, 28, 28, 0.9);
+            border: 2px solid #ef9a9a;
+            border-radius: 12px;
+            padding: 10px 14px;
+            text-align: center;
+            font-size: 0.95rem;
+            color: #ffebee;
+        }
+
+        /* HUD Elements */
+        #hudLayer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 20;
+            display: none;
+        }
+
+        /* Leaderboard */
+        #leaderboard {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            width: 225px;
+            background: rgba(15, 38, 18, 0.62);
+            border: 2px solid rgba(255, 255, 255, 0.22);
+            border-radius: 14px;
+            padding: 10px 14px;
+            backdrop-filter: blur(2px);
+        }
+
+        #leaderboard h2 {
+            text-align: center;
+            font-size: 1.05rem;
+            color: #ffeb3b;
+            margin-bottom: 6px;
+            letter-spacing: 0.5px;
+            text-shadow: 0 2px 2px rgba(0,0,0,0.6);
+        }
+
+        .lb-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            padding: 2px 4px;
+            border-radius: 5px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+        }
+
+        .lb-row.is-player {
+            background: rgba(255, 235, 59, 0.25);
+            color: #fff59d;
+            font-weight: 700;
+        }
+
+        .lb-name {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 140px;
+        }
+
+        /* Top Left Status & Ability Prompt */
+        #topLeftInfo {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .stat-pill {
+            background: rgba(15, 38, 18, 0.65);
+            border: 2px solid rgba(255, 255, 255, 0.22);
+            border-radius: 12px;
+            padding: 7px 14px;
+            font-size: 0.92rem;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #soundToggleBtn {
+            pointer-events: auto;
+            cursor: pointer;
+            background: rgba(15, 38, 18, 0.75);
+            border: 2px solid rgba(255, 255, 255, 0.28);
+            color: #fff;
+            border-radius: 12px;
+            padding: 7px 12px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.88rem;
+            font-weight: 600;
+            transition: background 0.15s;
+        }
+
+        #soundToggleBtn:hover {
+            background: rgba(46, 125, 50, 0.85);
+        }
+
+        /* Bottom XP Bar */
+        #xpContainer {
+            position: absolute;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(68vw, 560px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        #abilityHint {
+            background: rgba(0, 0, 0, 0.55);
+            padding: 3px 12px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            color: #e8f5e9;
+            text-shadow: 0 1px 2px #000;
+        }
+
+        .xp-bar-outer {
+            width: 100%;
+            height: 26px;
+            background: rgba(10, 28, 12, 0.78);
+            border: 3px solid rgba(255, 255, 255, 0.35);
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+        }
+
+        #xpBarFill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #ffca28, #ff9800);
+            border-radius: 12px;
+            transition: width 0.2s ease-out;
+        }
+
+        #xpBarText {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #ffffff;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+        }
+
+        /* Evolution Selection Modal (Top Center Banner) */
+        #upgradeModal {
+            position: absolute;
+            top: 68px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(20, 62, 26, 0.92);
+            border: 3px solid #ffeb3b;
+            border-radius: 20px;
+            padding: 14px 22px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            pointer-events: auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            from { transform: translateX(-50%) scale(0.75); opacity: 0; }
+            to { transform: translateX(-50%) scale(1); opacity: 1; }
+        }
+
+        #upgradeModal h3 {
+            color: #ffeb3b;
+            font-size: 1.15rem;
+            text-shadow: 0 2px 3px rgba(0,0,0,0.6);
+        }
+
+        #upgradeCardBtn {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: linear-gradient(180deg, #43a047 0%, #2e7d32 100%);
+            border: 3px solid #a5d6a7;
+            border-radius: 16px;
+            padding: 10px 20px;
+            cursor: pointer;
+            color: #fff;
+            font-family: 'Fredoka', sans-serif;
+            transition: transform 0.12s, border-color 0.12s;
+        }
+
+        #upgradeCardBtn:hover {
+            transform: scale(1.05);
+            border-color: #ffeb3b;
+        }
+
+        #upgradePreviewCanvas {
+            width: 56px;
+            height: 56px;
+            background: rgba(0,0,0,0.25);
+            border-radius: 50%;
+        }
+
+        .upgrade-info {
+            text-align: left;
+        }
+
+        .upgrade-info .u-name {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #ffeb3b;
+        }
+
+        .upgrade-info .u-desc {
+            font-size: 0.85rem;
+            color: #e8f5e9;
+        }
+
+        /* Mobile Touch Controls */
+        #mobileControls {
+            position: absolute;
+            bottom: 58px;
+            left: 16px;
+            display: none;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .touch-btn {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            background: rgba(15, 45, 20, 0.72);
+            border: 3px solid rgba(255,255,255,0.45);
+            color: #fff;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.78rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+        }
+
+        .touch-btn:active {
+            transform: scale(0.92);
+            background: rgba(255, 202, 40, 0.7);
+        }
+
+        @media (max-width: 768px) {
+            #leaderboard {
+                width: 165px;
+                padding: 7px 10px;
+            }
+            #mobileControls {
+                display: flex;
+            }
+            #xpContainer {
+                width: 54vw;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Fullscreen Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD Layer -->
+    <div id="hudLayer">
+        <div id="topLeftInfo">
+            <div class="stat-pill">
+                <span id="hudAnimalBadge">Tier 1: Mouse</span>
+                <span>•</span>
+                <span id="hudBiomeBadge">Land Biome</span>
+            </div>
+            <div>
+                <button id="soundToggleBtn">🔊 Sound: ON</button>
+            </div>
+        </div>
+
+        <!-- Evolution Choice Banner -->
+        <div id="upgradeModal">
+            <h3>🎉 EVOLUTION READY! (Click or Press 1)</h3>
+            <button id="upgradeCardBtn">
+                <canvas id="upgradePreviewCanvas" width="80" height="80"></canvas>
+                <div class="upgrade-info">
+                    <div class="u-name" id="upgradeName">Rabbit</div>
+                    <div class="u-desc" id="upgradeDesc">Eats berries & carrots. Faster hopping!</div>
+                </div>
+            </button>
+        </div>
+
+        <!-- Top Right Leaderboard -->
+        <div id="leaderboard">
+            <h2>🏆 LEADERBOARD</h2>
+            <div id="leaderboardList"></div>
+        </div>
+
+        <!-- Mobile Quick Action Buttons -->
+        <div id="mobileControls">
+            <button class="touch-btn" id="btnTouchBoost">BOOST</button>
+            <button class="touch-btn" id="btnTouchAbility">SKILL<br>(W)</button>
+            <button class="touch-btn" id="btnTouchSpit">WATER<br>(S)</button>
+        </div>
+
+        <!-- Bottom XP Bar -->
+        <div id="xpContainer">
+            <div id="abilityHint">Left-Click / Space: Boost • Right-Click / W: Special Ability • S: Spit Water</div>
+            <div class="xp-bar-outer">
+                <div id="xpBarFill"></div>
+                <div id="xpBarText">0 / 50 XP (Next: Rabbit)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Start / Respawn Menu Overlay -->
+    <div id="startMenu">
+        <div class="logo-container">
+            <div class="logo-title">mope<span>.io</span></div>
+            <div class="logo-subtitle">Eat food & players to evolve through 15 tiers!</div>
+        </div>
+
+        <div class="menu-card">
+            <div id="deathMessage"></div>
+
+            <div class="input-group">
+                <label for="nicknameInput">ENTER YOUR NICKNAME</label>
+                <input type="text" id="nicknameInput" maxlength="16" placeholder="mope.io player" value="ApexHunter">
+            </div>
+
+            <button id="playBtn">PLAY</button>
+
+            <div class="controls-box">
+                <h3>HOW TO PLAY</h3>
+                <div>• <span class="key-badge">Mouse</span> Steer your animal toward cursor</div>
+                <div>• <span class="key-badge">Left Click</span> / <span class="key-badge">Space</span> Dash Boost (uses water)</div>
+                <div>• <span class="key-badge">Right Click</span> / <span class="key-badge">W</span> Animal Special Ability</div>
+                <div>• <span class="key-badge">S</span> Spit Water (waters mushrooms & bushes for XP)</div>
+                <div>• <span style="color:#81c784;font-weight:700;">Green Outline</span> = Edible • <span style="color:#ef5350;font-weight:700;">Red</span> = Predator (Bite their green tail!)</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    /**
+     * ============================================================================
+     * MOPE.IO 1:1 FAITHFUL RECREATION
+     * Single-File HTML5 Canvas Engine with 15 Tiers, Custom Vector Sprites,
+     * Tail-Bite Combat, Biome Physics, AI Ecosystem, Minimap, & WebAudio SFX.
+     * ============================================================================
+     */
+
+    // ============================================================================
+    // 1. WEB AUDIO SYNTHESIZER (Zero external URLs, pure procedural Mope SFX)
+    // ============================================================================
+    class SoundFX {
+        constructor() {
+            this.enabled = true;
+            this.ctx = null;
+        }
+
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        }
+
+        playEat(isPlayerKill = false) {
+            if (!this.enabled || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = isPlayerKill ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(isPlayerKill ? 320 : 480, now);
+            osc.frequency.exponentialRampToValueAtTime(isPlayerKill ? 780 : 720, now + 0.09);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.11);
+        }
+
+        playWater() {
+            if (!this.enabled || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(560, now);
+            osc.frequency.exponentialRampToValueAtTime(860, now + 0.07);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.08);
+        }
+
+        playBoost() {
+            if (!this.enabled || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(190, now);
+            osc.frequency.exponentialRampToValueAtTime(95, now + 0.14);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.15);
+        }
+
+        playHurt() {
+            if (!this.enabled || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(180, now);
+            osc.frequency.exponentialRampToValueAtTime(75, now + 0.18);
+            gain.gain.setValueAtTime(0.16, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        }
+
+        playRoar() {
+            if (!this.enabled || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(135, now);
+            osc.frequency.linearRampToValueAtTime(65, now + 0.45);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.5);
+        }
+
+        playFireball() {
+            if (!this.enabled || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(420, now);
+            osc.frequency.exponentialRampToValueAtTime(110, now + 0.25);
+            gain.gain.setValueAtTime(0.16, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.27);
+        }
+
+        playEvolve() {
+            if (!this.enabled || !this.ctx) return;
+            const notes = [392, 493.88, 587.33, 783.99];
+            notes.forEach((freq, i) => {
+                const now = this.ctx.currentTime + i * 0.08;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.23);
+            });
+        }
+    }
+
+    const sfx = new SoundFX();
+
+    // ============================================================================
+    // 2. COMPLETE 15-TIER LAND ANIMAL EVOLUTION CHAIN DEFINITIONS
+    // ============================================================================
+    const ANIMAL_TIERS = [
+        {
+            tier: 1, name: "Mouse", xpReq: 0, radius: 22, speed: 235,
+            color: "#9e9e9e", earColor: "#f48fb1",
+            abilityName: "Speed Burst", abilityCooldown: 3.0,
+            desc: "Eats berries. Small & nimble; hides in small holes.",
+            mudSpeed: 0.55, waterSpeed: 0.75, climbHills: false, flyHills: false, hideBushes: false
+        },
+        {
+            tier: 2, name: "Rabbit", xpReq: 50, radius: 25, speed: 245,
+            color: "#d7ccc8", earColor: "#f8bbd0",
+            abilityName: "Rabbit Hop", abilityCooldown: 3.2,
+            desc: "Eats berries & carrots. Hops forward rapidly!",
+            mudSpeed: 0.55, waterSpeed: 0.75, climbHills: false, flyHills: false, hideBushes: false
+        },
+        {
+            tier: 3, name: "Pig", xpReq: 150, radius: 29, speed: 235,
+            color: "#f48fb1", earColor: "#ec407a",
+            abilityName: "Mud Dash", abilityCooldown: 3.5,
+            desc: "Fast in mud! Eats mushrooms & carrots.",
+            mudSpeed: 1.25, waterSpeed: 0.85, climbHills: false, flyHills: false, hideBushes: false
+        },
+        {
+            tier: 4, name: "Mole", xpReq: 350, radius: 31, speed: 230,
+            color: "#5d4037", earColor: "#d7ccc8",
+            abilityName: "Dig Underground", abilityCooldown: 5.0,
+            desc: "Press W to burrow underground anywhere for 3.5s!",
+            mudSpeed: 1.1, waterSpeed: 0.75, climbHills: false, flyHills: false, hideBushes: false
+        },
+        {
+            tier: 5, name: "Deer", xpReq: 700, radius: 35, speed: 255,
+            color: "#a1887f", earColor: "#d7ccc8",
+            abilityName: "Graceful Leap", abilityCooldown: 3.5,
+            desc: "Fast runner! Eats lilypads, mushrooms & berries.",
+            mudSpeed: 0.65, waterSpeed: 0.9, climbHills: false, flyHills: false, hideBushes: false
+        },
+        {
+            tier: 6, name: "Fox", xpReq: 1400, radius: 37, speed: 250,
+            color: "#ef6c00", earColor: "#3e2723",
+            abilityName: "Berry Bush Hide & Pounce", abilityCooldown: 4.0,
+            desc: "Can hide inside red berry bushes! Press W to pounce.",
+            mudSpeed: 0.65, waterSpeed: 0.85, climbHills: false, flyHills: false, hideBushes: true
+        },
+        {
+            tier: 7, name: "Zebra", xpReq: 2800, radius: 41, speed: 255,
+            color: "#f5f5f5", earColor: "#212121",
+            abilityName: "Donkey Kick", abilityCooldown: 4.2,
+            desc: "Eats mushroom bushes! Press W to stun predators behind you.",
+            mudSpeed: 0.65, waterSpeed: 0.85, climbHills: false, flyHills: false, hideBushes: false
+        },
+        {
+            tier: 8, name: "Cheetah", xpReq: 5500, radius: 44, speed: 275,
+            color: "#fbc02d", earColor: "#3e2723",
+            abilityName: "Supersonic Sprint", abilityCooldown: 4.0,
+            desc: "Fastest land sprinter! Press W for massive speed burst.",
+            mudSpeed: 0.65, waterSpeed: 0.85, climbHills: false, flyHills: false, hideBushes: false
+        },
+        {
+            tier: 9, name: "Lion", xpReq: 11000, radius: 48, speed: 245,
+            color: "#ffa000", earColor: "#bf360c",
+            abilityName: "Mighty Roar", abilityCooldown: 5.0,
+            desc: "Press W to ROAR! Stuns and knocks back nearby animals.",
+            mudSpeed: 0.65, waterSpeed: 0.85, climbHills: false, flyHills: false, hideBushes: false
+        },
+        {
+            tier: 10, name: "Bear", xpReq: 22000, radius: 52, speed: 240,
+            color: "#6d4c41", earColor: "#4e342e",
+            abilityName: "Claw Slash", abilityCooldown: 4.5,
+            desc: "Climbs over hills! Press W for devastating claw slash.",
+            mudSpeed: 0.75, waterSpeed: 0.95, climbHills: true, flyHills: false, hideBushes: false
+        },
+        {
+            tier: 11, name: "Crocodile", xpReq: 45000, radius: 56, speed: 238,
+            color: "#388e3c", earColor: "#1b5e20",
+            abilityName: "Ambush Lunge", abilityCooldown: 4.5,
+            desc: "Fast in water & mud! Lunges forward to clamp prey.",
+            mudSpeed: 1.25, waterSpeed: 1.3, climbHills: false, flyHills: false, hideBushes: false
+        },
+        {
+            tier: 12, name: "Rhino", xpReq: 90000, radius: 60, speed: 235,
+            color: "#78909c", earColor: "#455a64",
+            abilityName: "Horn Charge", abilityCooldown: 5.0,
+            desc: "Press W to charge at high speed and gore enemies!",
+            mudSpeed: 0.75, waterSpeed: 0.85, climbHills: false, flyHills: false, hideBushes: false
+        },
+        {
+            tier: 13, name: "Hippo", xpReq: 180000, radius: 65, speed: 235,
+            color: "#7e57c2", earColor: "#512da8",
+            abilityName: "Earthquake Groan", abilityCooldown: 5.5,
+            desc: "Press W for massive shockwave groan! Fast in water & mud.",
+            mudSpeed: 1.25, waterSpeed: 1.3, climbHills: false, flyHills: false, hideBushes: false
+        },
+        {
+            tier: 14, name: "Dragon", xpReq: 400000, radius: 72, speed: 255,
+            color: "#26a69a", earColor: "#00695c",
+            abilityName: "Fireball Breath", abilityCooldown: 2.8,
+            desc: "Flies over all hills & trees! Press W to shoot Fireballs.",
+            mudSpeed: 1.0, waterSpeed: 1.0, climbHills: true, flyHills: true, hideBushes: false
+        },
+        {
+            tier: 15, name: "Black Dragon", xpReq: 1000000, radius: 82, speed: 265,
+            color: "#263238", earColor: "#ff3d00",
+            abilityName: "Triple Hellfire", abilityCooldown: 2.5,
+            desc: "APEX PREDATOR! Flies everywhere & shoots 3 fireballs!",
+            mudSpeed: 1.0, waterSpeed: 1.0, climbHills: true, flyHills: true, hideBushes: false
+        }
+    ];
+
+    // ============================================================================
+    // 3. WORLD CONFIGURATION & BIOME TERRAIN
+    // ============================================================================
+    const WORLD_SIZE = 5400;
+    const GRID_STEP = 60;
+
+    const FOOD_TYPES = {
+        berry: { radius: 8, xp: 4, water: 2, minTier: 1, maxTier: 8, color: "#e53935", outline: "#b71c1c" },
+        waterDrop: { radius: 7, xp: 1, water: 16, minTier: 1, maxTier: 15, color: "#29b6f6", outline: "#0288d1" },
+        plankton: { radius: 7, xp: 6, water: 4, minTier: 1, maxTier: 10, color: "#ffca28", outline: "#f57f17" },
+        carrot: { radius: 12, xp: 18, water: 4, minTier: 2, maxTier: 11, color: "#fb8c00", outline: "#e65100" },
+        mushroom: { radius: 15, xp: 35, water: 5, minTier: 3, maxTier: 13, color: "#d7ccc8", outline: "#8d6e63" },
+        lilypad: { radius: 22, xp: 65, water: 10, minTier: 5, maxTier: 15, color: "#66bb6a", outline: "#2e7d32" },
+        mushroomBush: { radius: 30, xp: 180, water: 15, minTier: 7, maxTier: 15, color: "#ef5350", outline: "#8e24aa", hp: 3 },
+        meat: { radius: 16, xp: 120, water: 8, minTier: 1, maxTier: 15, color: "#d32f2f", outline: "#ffcdd2" }
+    };
+
+    const BOT_NAMES = [
+        "La Flame", "Koala", "Niko", "Nation", "iStealth", "Fortish", "MopeKing",
+        "TailBiter", "DragonSlayer", "ZebraKick", "SneakyFox", "MudPiggy",
+        "ApexDino", "TinyMouse", "HippoBoss", "CheetahRun", "CrocSnap",
+        "BearClaw", "RhinoCharge", "BerryLover", "WaterMelon", "Shadow",
+        "ProGamer", "Phoenix", "Tornado", "Cobra", "Bison", "Falcon"
+    ];
+
+    // ============================================================================
+    // 4. GAME STATE & ENTITIES
+    // ============================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+
+    function resizeCanvas() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    const state = {
+        running: false,
+        player: null,
+        animals: [],
+        foods: [],
+        lakes: [],
+        mudPatches: [],
+        hills: [],
+        berryBushes: [],
+        hidingHoles: [],
+        projectiles: [],
+        effects: [],
+        floatingTexts: [],
+        mouseX: width / 2,
+        mouseY: height / 2,
+        mouseDown: false,
+        keys: {},
+        camera: { x: WORLD_SIZE / 2, y: WORLD_SIZE / 2, zoom: 1.0 },
+        lastTime: 0,
+        lbTimer: 0
+    };
+
+    // ============================================================================
+    // 5. MAP GENERATION (Lakes, Mud, Hills, Berry Bushes, Hiding Holes)
+    // ============================================================================
+    function randRange(min, max) {
+        return Math.random() * (max - min) + min;
+    }
+
+    function dist(x1, y1, x2, y2) {
+        return Math.hypot(x2 - x1, y2 - y1);
+    }
+
+    function initWorld() {
+        state.lakes = [];
+        state.mudPatches = [];
+        state.hills = [];
+        state.berryBushes = [];
+        state.hidingHoles = [];
+        state.foods = [];
+        state.projectiles = [];
+        state.effects = [];
+        state.floatingTexts = [];
+
+        // 1. Lakes / Water Ponds (9 big lakes)
+        const lakeCoords = [
+            { x: 1100, y: 1100, r: 340 },
+            { x: 2700, y: 950, r: 310 },
+            { x: 4300, y: 1150, r: 350 },
+            { x: 1050, y: 2700, r: 320 },
+            { x: 2700, y: 2700, r: 390 }, // Central Lake
+            { x: 4350, y: 2750, r: 330 },
+            { x: 1150, y: 4300, r: 340 },
+            { x: 2750, y: 4350, r: 310 },
+            { x: 4300, y: 4250, r: 350 }
+        ];
+        lakeCoords.forEach(l => {
+            state.lakes.push({ x: l.x, y: l.y, radius: l.r });
+        });
+
+        // 2. Mud Patches (14 brown mud pools)
+        for (let i = 0; i < 14; i++) {
+            let x, y, r = randRange(150, 240), valid = false;
+            for (let tries = 0; tries < 30 && !valid; tries++) {
+                x = randRange(350, WORLD_SIZE - 350);
+                y = randRange(350, WORLD_SIZE - 350);
+                valid = !state.lakes.some(l => dist(x, y, l.x, l.y) < l.radius + r + 80);
+            }
+            if (valid) state.mudPatches.push({ x, y, radius: r });
+        }
+
+        // 3. Hills & Rocks (34 solid obstacles)
+        for (let i = 0; i < 34; i++) {
+            let x, y, r = randRange(65, 115), valid = false;
+            const isRock = Math.random() < 0.35;
+            for (let tries = 0; tries < 30 && !valid; tries++) {
+                x = randRange(250, WORLD_SIZE - 250);
+                y = randRange(250, WORLD_SIZE - 250);
+                valid = !state.lakes.some(l => dist(x, y, l.x, l.y) < l.radius + r + 40) &&
+                        !state.hills.some(h => dist(x, y, h.x, h.y) < h.radius + r + 70);
+            }
+            if (valid) state.hills.push({ x, y, radius: r, isRock });
+        }
+
+        // 4. Berry Bushes (28 bushes that spawn red berries & hide Foxes)
+        for (let i = 0; i < 28; i++) {
+            let x, y, r = 56, valid = false;
+            for (let tries = 0; tries < 30 && !valid; tries++) {
+                x = randRange(220, WORLD_SIZE - 220);
+                y = randRange(220, WORLD_SIZE - 220);
+                valid = !state.lakes.some(l => dist(x, y, l.x, l.y) < l.radius + r + 30) &&
+                        !state.hills.some(h => dist(x, y, h.x, h.y) < h.radius + r + 30);
+            }
+            if (valid) state.berryBushes.push({ x, y, radius: r, spawnTimer: randRange(0, 2) });
+        }
+
+        // 5. Hiding Holes (Small holes for Tier 1-7, Large holes for Tier 8-14)
+        for (let i = 0; i < 32; i++) {
+            let x, y, isLarge = i % 3 === 0, r = isLarge ? 44 : 26, valid = false;
+            for (let tries = 0; tries < 30 && !valid; tries++) {
+                x = randRange(220, WORLD_SIZE - 220);
+                y = randRange(220, WORLD_SIZE - 220);
+                valid = !state.lakes.some(l => dist(x, y, l.x, l.y) < l.radius + r + 30) &&
+                        !state.hills.some(h => dist(x, y, h.x, h.y) < h.radius + r + 30);
+            }
+            if (valid) state.hidingHoles.push({ x, y, radius: r, isLarge });
+        }
+
+        // 6. Populate Initial Foods
+        for (let i = 0; i < 360; i++) spawnRandomFood();
+    }
+
+    function spawnFood(type, x, y, vx = 0, vy = 0) {
+        const def = FOOD_TYPES[type];
+        if (!def) return;
+        state.foods.push({
+            type,
+            x,
+            y,
+            vx,
+            vy,
+            radius: def.radius,
+            xp: def.xp,
+            water: def.water,
+            minTier: def.minTier,
+            maxTier: def.maxTier,
+            color: def.color,
+            outline: def.outline,
+            hp: def.hp || 1,
+            pulse: Math.random() * Math.PI * 2
+        });
+    }
+
+    function spawnRandomFood() {
+        const roll = Math.random();
+        if (roll < 0.28) {
+            // Spawn inside or near a lake (waterDrop, plankton, lilypad)
+            const lake = state.lakes[Math.floor(Math.random() * state.lakes.length)];
+            const ang = Math.random() * Math.PI * 2;
+            const d = Math.random() * (lake.radius - 25);
+            const fx = lake.x + Math.cos(ang) * d;
+            const fy = lake.y + Math.sin(ang) * d;
+            const sub = Math.random();
+            if (sub < 0.45) spawnFood('waterDrop', fx, fy);
+            else if (sub < 0.82) spawnFood('plankton', fx, fy);
+            else spawnFood('lilypad', fx, fy);
+        } else {
+            // Land food
+            let x = randRange(120, WORLD_SIZE - 120);
+            let y = randRange(120, WORLD_SIZE - 120);
+            // Avoid inside hills
+            if (state.hills.some(h => dist(x, y, h.x, h.y) < h.radius + 15)) return;
+
+            if (roll < 0.56) spawnFood('berry', x, y);
+            else if (roll < 0.76) spawnFood('carrot', x, y);
+            else if (roll < 0.92) spawnFood('mushroom', x, y);
+            else spawnFood('mushroomBush', x, y);
+        }
+    }
+
+    // ============================================================================
+    // 6. ANIMAL ENTITY FACTORY & EVOLUTION LOGIC
+    // ============================================================================
+    function createAnimal(name, isPlayer = false, tierIndex = 0) {
+        const def = ANIMAL_TIERS[tierIndex];
+        let x, y, valid = false;
+        for (let tries = 0; tries < 40 && !valid; tries++) {
+            x = randRange(300, WORLD_SIZE - 300);
+            y = randRange(300, WORLD_SIZE - 300);
+            valid = !state.hills.some(h => dist(x, y, h.x, h.y) < h.radius + def.radius + 30);
+        }
+
+        return {
+            id: Math.random().toString(36).slice(2),
+            name,
+            isPlayer,
+            tierIndex,
+            tier: def.tier,
+            xp: def.xpReq,
+            x,
+            y,
+            vx: 0,
+            vy: 0,
+            angle: Math.random() * Math.PI * 2,
+            radius: def.radius,
+            hp: 100,
+            maxHp: 100,
+            water: 100,
+            maxWater: 100,
+            boostCooldown: 0,
+            abilityCooldown: 0,
+            abilityActiveTimer: 0,
+            stunTimer: 0,
+            hurtTimer: 0,
+            inWater: false,
+            inMud: false,
+            onHill: false,
+            hiding: false,
+            digging: false,
+            diving: false,
+            pendingUpgrade: null,
+            // AI fields
+            aiTarget: null,
+            aiDecisionTimer: 0,
+            aiWanderAngle: Math.random() * Math.PI * 2
+        };
+    }
+
+    function applyTierStats(animal, tierIndex) {
+        const def = ANIMAL_TIERS[tierIndex];
+        animal.tierIndex = tierIndex;
+        animal.tier = def.tier;
+        animal.radius = def.radius;
+        animal.hp = 100;
+        animal.maxHp = 100;
+        animal.water = 100;
+        animal.digging = false;
+        animal.hiding = false;
+        animal.diving = false;
+        animal.pendingUpgrade = null;
+    }
+
+    function addXP(animal, amount, worldX = animal.x, worldY = animal.y) {
+        animal.xp += amount;
+        if (animal.isPlayer && amount >= 1) {
+            spawnFloatingText(`+${Math.round(amount)} XP`, worldX, worldY - animal.radius - 10, '#ffeb3b');
+        }
+
+        // Check if ready to evolve to next tier
+        const nextIdx = animal.tierIndex + 1;
+        if (nextIdx < ANIMAL_TIERS.length) {
+            const nextDef = ANIMAL_TIERS[nextIdx];
+            if (animal.xp >= nextDef.xpReq) {
+                if (animal.isPlayer) {
+                    if (!animal.pendingUpgrade) {
+                        animal.pendingUpgrade = nextIdx;
+                        showUpgradeModal(nextIdx);
+                    }
+                } else {
+                    // AI evolves immediately
+                    applyTierStats(animal, nextIdx);
+                }
+            }
+        }
+    }
+
+    function spawnFloatingText(text, x, y, color = '#ffffff') {
+        state.floatingTexts.push({
+            text,
+            x,
+            y,
+            color,
+            alpha: 1.0,
+            vy: -42
+        });
+    }
+
+    function spawnEffect(type, x, y, radius, color, duration = 0.45, angle = 0) {
+        state.effects.push({
+            type,
+            x,
+            y,
+            radius,
+            color,
+            duration,
+            timer: duration,
+            angle
+        });
+    }
+
+    // ============================================================================
+    // 7. SPECIAL ABILITIES, BOOSTING, & WATER SPITTING
+    // ============================================================================
+    function triggerBoost(animal) {
+        if (animal.boostCooldown > 0 || animal.stunTimer > 0 || animal.water < 6) return;
+        const def = ANIMAL_TIERS[animal.tierIndex];
+        animal.boostCooldown = 1.15;
+        animal.water = Math.max(0, animal.water - 5);
+        animal.digging = false;
+        animal.hiding = false;
+
+        const force = def.speed * 1.95;
+        animal.vx += Math.cos(animal.angle) * force;
+        animal.vy += Math.sin(animal.angle) * force;
+
+        if (animal.isPlayer) sfx.playBoost();
+        spawnEffect('ring', animal.x, animal.y, animal.radius * 1.2, 'rgba(255,255,255,0.45)', 0.25);
+    }
+
+    function triggerSpitWater(animal) {
+        if (animal.water < 12 || animal.stunTimer > 0) return;
+        animal.water -= 8;
+        const speed = 520;
+        const spawnDist = animal.radius + 14;
+        state.projectiles.push({
+            type: 'water',
+            ownerId: animal.id,
+            x: animal.x + Math.cos(animal.angle) * spawnDist,
+            y: animal.y + Math.sin(animal.angle) * spawnDist,
+            vx: Math.cos(animal.angle) * speed,
+            vy: Math.sin(animal.angle) * speed,
+            radius: 9,
+            life: 0.75
+        });
+        if (animal.isPlayer) sfx.playWater();
+    }
+
+    function triggerSpecialAbility(animal) {
+        if (animal.abilityCooldown > 0 || animal.stunTimer > 0) return;
+        const def = ANIMAL_TIERS[animal.tierIndex];
+        animal.abilityCooldown = def.abilityCooldown;
+
+        // If in water and not Dragon/Black Dragon, allow brief Dive if stationary or Tier >= 4
+        if (animal.inWater && animal.tier >= 4 && animal.tier <= 13 && !animal.diving && Math.hypot(animal.vx, animal.vy) < 90) {
+            animal.diving = true;
+            animal.abilityActiveTimer = 3.0;
+            spawnEffect('ring', animal.x, animal.y, animal.radius * 1.4, '#4fc3f7', 0.4);
+            return;
+        }
+
+        animal.diving = false;
+        animal.hiding = false;
+
+        switch (def.name) {
+            case "Mouse":
+            case "Rabbit":
+            case "Pig":
+            case "Deer":
+            case "Fox": {
+                // High-speed hop / pounce
+                animal.digging = false;
+                const leap = def.speed * 2.5;
+                animal.vx += Math.cos(animal.angle) * leap;
+                animal.vy += Math.sin(animal.angle) * leap;
+                spawnEffect('ring', animal.x, animal.y, animal.radius * 1.3, '#fff59d', 0.3);
+                if (animal.isPlayer) sfx.playBoost();
+                break;
+            }
+            case "Mole": {
+                // Toggle digging underground
+                animal.digging = !animal.digging;
+                animal.abilityActiveTimer = animal.digging ? 4.0 : 0;
+                spawnEffect('ring', animal.x, animal.y, animal.radius * 1.3, '#795548', 0.35);
+                if (animal.isPlayer) sfx.playBoost();
+                break;
+            }
+            case "Zebra": {
+                // Donkey/Zebra Kick behind!
+                const kickX = animal.x - Math.cos(animal.angle) * (animal.radius + 28);
+                const kickY = animal.y - Math.sin(animal.angle) * (animal.radius + 28);
+                spawnEffect('slash', kickX, kickY, 48, '#ffffff', 0.35, animal.angle + Math.PI);
+                if (animal.isPlayer) sfx.playRoar();
+                applyAreaImpact(animal, kickX, kickY, 68, 16, 1.3, 420);
+                break;
+            }
+            case "Cheetah": {
+                // Supersonic dash
+                const dash = def.speed * 3.1;
+                animal.vx += Math.cos(animal.angle) * dash;
+                animal.vy += Math.sin(animal.angle) * dash;
+                spawnEffect('ring', animal.x, animal.y, animal.radius * 1.5, '#ffeb3b', 0.35);
+                if (animal.isPlayer) sfx.playBoost();
+                break;
+            }
+            case "Lion": {
+                // Mighty Roar shockwave
+                spawnEffect('shockwave', animal.x, animal.y, 185, '#ffb300', 0.45);
+                if (animal.isPlayer) sfx.playRoar();
+                applyAreaImpact(animal, animal.x, animal.y, 185, 14, 1.35, 480);
+                break;
+            }
+            case "Bear": {
+                // Claw Slash in front
+                const slashX = animal.x + Math.cos(animal.angle) * (animal.radius + 32);
+                const slashY = animal.y + Math.sin(animal.angle) * (animal.radius + 32);
+                spawnEffect('slash', slashX, slashY, 65, '#ff5252', 0.35, animal.angle);
+                if (animal.isPlayer) sfx.playRoar();
+                applyAreaImpact(animal, slashX, slashY, 75, 22, 1.1, 360);
+                break;
+            }
+            case "Crocodile": {
+                // Ambush lunge
+                const lunge = def.speed * 2.8;
+                animal.vx += Math.cos(animal.angle) * lunge;
+                animal.vy += Math.sin(animal.angle) * lunge;
+                spawnEffect('ring', animal.x, animal.y, animal.radius * 1.4, '#66bb6a', 0.35);
+                if (animal.isPlayer) sfx.playRoar();
+                break;
+            }
+            case "Rhino": {
+                // Horn Charge
+                animal.abilityActiveTimer = 1.1;
+                const charge = def.speed * 3.0;
+                animal.vx += Math.cos(animal.angle) * charge;
+                animal.vy += Math.sin(animal.angle) * charge;
+                spawnEffect('ring', animal.x, animal.y, animal.radius * 1.5, '#cfd8dc', 0.4);
+                if (animal.isPlayer) sfx.playRoar();
+                break;
+            }
+            case "Hippo": {
+                // Earthquake Groan
+                spawnEffect('shockwave', animal.x, animal.y, 225, '#9575cd', 0.5);
+                if (animal.isPlayer) sfx.playRoar();
+                applyAreaImpact(animal, animal.x, animal.y, 225, 18, 1.5, 520);
+                break;
+            }
+            case "Dragon": {
+                // Shoot Fireball
+                spawnFireball(animal, animal.angle);
+                if (animal.isPlayer) sfx.playFireball();
+                break;
+            }
+            case "Black Dragon": {
+                // Shoot 3 Fireballs in spread
+                spawnFireball(animal, animal.angle);
+                spawnFireball(animal, animal.angle - 0.24);
+                spawnFireball(animal, animal.angle + 0.24);
+                if (animal.isPlayer) sfx.playFireball();
+                break;
+            }
+        }
+    }
+
+    function spawnFireball(owner, angle) {
+        const speed = 560;
+        const startDist = owner.radius + 18;
+        state.projectiles.push({
+            type: 'fireball',
+            ownerId: owner.id,
+            ownerTier: owner.tier,
+            x: owner.x + Math.cos(angle) * startDist,
+            y: owner.y + Math.sin(angle) * startDist,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: 16,
+            life: 1.35
+        });
+    }
+
+    function applyAreaImpact(attacker, cx, cy, range, damage, stunDuration, knockback) {
+        state.animals.forEach(target => {
+            if (target.id === attacker.id || target.hiding || target.digging || target.diving) return;
+            const d = dist(cx, cy, target.x, target.y);
+            if (d <= range + target.radius) {
+                const pushAng = Math.atan2(target.y - cy, target.x - cx);
+                target.vx += Math.cos(pushAng) * knockback;
+                target.vy += Math.sin(pushAng) * knockback;
+                target.stunTimer = Math.max(target.stunTimer, stunDuration);
+                target.hurtTimer = 0.25;
+                target.hp -= damage;
+                if (target.hp <= 0) {
+                    handleAnimalDeath(target, attacker);
+                }
+            }
+        });
+    }
+
+    // ============================================================================
+    // 8. COMBAT, EATING, TAIL-BITING & DEATH HANDLING
+    // ============================================================================
+    function handleAnimalDeath(victim, killer) {
+        // Drop meat chunks where victim died
+        const meatCount = Math.min(8, 2 + Math.floor(victim.tier / 2));
+        const xpPerMeat = Math.max(15, Math.floor((victim.xp * 0.45) / meatCount));
+        for (let i = 0; i < meatCount; i++) {
+            const ang = (Math.PI * 2 * i) / meatCount + Math.random() * 0.4;
+            const spd = randRange(70, 170);
+            state.foods.push({
+                type: 'meat',
+                x: victim.x,
+                y: victim.y,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                radius: 15,
+                xp: xpPerMeat,
+                water: 8,
+                minTier: 1,
+                maxTier: 15,
+                color: '#d32f2f',
+                outline: '#ffcdd2',
+                hp: 1,
+                pulse: 0
+            });
+        }
+
+        if (killer) {
+            const rewardXP = Math.max(25, Math.floor(victim.xp * 0.55) + victim.tier * 20);
+            addXP(killer, rewardXP, victim.x, victim.y);
+            killer.water = Math.min(100, killer.water + 25);
+            if (killer.isPlayer) sfx.playEat(true);
+        }
+
+        spawnEffect('shockwave', victim.x, victim.y, victim.radius * 1.8, '#ef5350', 0.4);
+
+        if (victim.isPlayer) {
+            sfx.playHurt();
+            state.running = false;
+            const killerName = killer ? `${killer.name} (${ANIMAL_TIERS[killer.tierIndex].name})` : "dehydration";
+            const deathBox = document.getElementById('deathMessage');
+            deathBox.style.display = 'block';
+            deathBox.innerHTML = `💀 You were eaten by <strong>${killerName}</strong>!<br>Final Score: <strong>${Math.floor(victim.xp).toLocaleString()} XP</strong>`;
+            document.getElementById('startMenu').style.display = 'flex';
+            document.getElementById('hudLayer').style.display = 'none';
+            document.getElementById('upgradeModal').style.display = 'none';
+        } else {
+            // Respawn AI bot at a random low/mid tier to keep world lively
+            const respawnTier = Math.floor(Math.random() * 6);
+            const idx = state.animals.indexOf(victim);
+            if (idx !== -1) {
+                state.animals[idx] = createAnimal(victim.name, false, respawnTier);
+            }
+        }
+    }
+
+    function resolveAnimalInteractions() {
+        const list = state.animals;
+        for (let i = 0; i < list.length; i++) {
+            const a = list[i];
+            if (a.hiding || a.digging || a.diving) continue;
+
+            for (let j = i + 1; j < list.length; j++) {
+                const b = list[j];
+                if (b.hiding || b.digging || b.diving) continue;
+
+                const d = dist(a.x, a.y, b.x, b.y);
+                const minDist = a.radius + b.radius;
+                if (d >= minDist || d === 0) continue;
+
+                // Determine predator vs prey
+                let pred = null, prey = null;
+                if (a.tier > b.tier) { pred = a; prey = b; }
+                else if (b.tier > a.tier) { pred = b; prey = a; }
+
+                const nx = (b.x - a.x) / d;
+                const ny = (b.y - a.y) / d;
+                const overlap = minDist - d;
+
+                if (!pred) {
+                    // Same tier: gentle elastic push
+                    a.x -= nx * overlap * 0.5;
+                    a.y -= ny * overlap * 0.5;
+                    b.x += nx * overlap * 0.5;
+                    b.y += ny * overlap * 0.5;
+                    continue;
+                }
+
+                // Check TAIL-BITE mechanic!
+                // Predator's tail is directly opposite pred.angle
+                const tailX = pred.x - Math.cos(pred.angle) * (pred.radius * 0.92);
+                const tailY = pred.y - Math.sin(pred.angle) * (pred.radius * 0.92);
+                const mouthX = prey.x + Math.cos(prey.angle) * (prey.radius * 0.75);
+                const mouthY = prey.y + Math.sin(prey.angle) * (prey.radius * 0.75);
+
+                const tailDist = dist(tailX, tailY, mouthX, mouthY);
+                if (tailDist < prey.radius * 0.85 + 14 && prey.hurtTimer <= 0 && pred.hurtTimer <= 0) {
+                    // Successful Tail-Bite!
+                    const stolenXP = Math.max(25, Math.floor(pred.xp * 0.04));
+                    pred.xp = Math.max(ANIMAL_TIERS[pred.tierIndex].xpReq, pred.xp - stolenXP);
+                    pred.hp -= 18;
+                    pred.hurtTimer = 0.65;
+                    pred.stunTimer = 0.45;
+
+                    addXP(prey, stolenXP, tailX, tailY);
+                    prey.vx += Math.cos(prey.angle + Math.PI) * 260;
+                    prey.vy += Math.sin(prey.angle + Math.PI) * 260;
+
+                    if (prey.isPlayer || pred.isPlayer) sfx.playEat(true);
+                    spawnFloatingText("TAIL BITE!", tailX, tailY - 12, "#69f0ae");
+                    spawnEffect('ring', tailX, tailY, 34, '#69f0ae', 0.35);
+
+                    if (pred.hp <= 0) {
+                        handleAnimalDeath(pred, prey);
+                    }
+                    continue;
+                }
+
+                // Normal Predator Bite on Prey
+                const pnx = (prey.x - pred.x) / d;
+                const pny = (prey.y - pred.y) / d;
+                prey.x += pnx * overlap * 0.85;
+                prey.y += pny * overlap * 0.85;
+
+                if (prey.hurtTimer <= 0) {
+                    // Rhino charge deals extra damage
+                    const dmg = (pred.tier === 12 && pred.abilityActiveTimer > 0) ? 55 : 34;
+                    prey.hp -= dmg;
+                    prey.hurtTimer = 0.42;
+                    prey.vx += pnx * 310;
+                    prey.vy += pny * 310;
+                    pred.vx -= pnx * 90;
+                    pred.vy -= pny * 90;
+
+                    if (pred.isPlayer) sfx.playEat(false);
+                    if (prey.isPlayer) sfx.playHurt();
+                    spawnEffect('ring', (pred.x + prey.x) / 2, (pred.y + prey.y) / 2, 26, '#ff5252', 0.25);
+
+                    if (prey.hp <= 0) {
+                        handleAnimalDeath(prey, pred);
+                    }
+                }
+            }
+        }
+    }
+
+    // ============================================================================
+    // 9. AI BOT CONTROLLER (Hunts prey, flees predators, drinks water, uses skills)
+    // ============================================================================
+    function updateBotAI(bot, dt) {
+        bot.aiDecisionTimer -= dt;
+        const def = ANIMAL_TIERS[bot.tierIndex];
+
+        // Find nearest threat, prey, or food
+        let nearestPred = null, predDist = 360;
+        let nearestPrey = null, preyDist = 340;
+        let nearestFood = null, foodDist = 320;
+
+        for (const other of state.animals) {
+            if (other.id === bot.id || other.hiding || other.digging || other.diving) continue;
+            const d = dist(bot.x, bot.y, other.x, other.y);
+            if (other.tier > bot.tier && d < predDist) {
+                predDist = d;
+                nearestPred = other;
+            } else if (other.tier < bot.tier && d < preyDist) {
+                preyDist = d;
+                nearestPrey = other;
+            }
+        }
+
+        // Need water urgently?
+        const thirsty = bot.water < 38;
+        if (!nearestPred) {
+            for (const f of state.foods) {
+                if (!thirsty && (bot.tier < f.minTier || bot.tier > f.maxTier)) continue;
+                if (thirsty && f.type !== 'waterDrop' && f.type !== 'lilypad') continue;
+                const d = dist(bot.x, bot.y, f.x, f.y);
+                if (d < foodDist) {
+                    foodDist = d;
+                    nearestFood = f;
+                }
+            }
+        }
+
+        let desiredAngle = bot.aiWanderAngle;
+
+        if (nearestPred) {
+            // Flee away from predator!
+            desiredAngle = Math.atan2(bot.y - nearestPred.y, bot.x - nearestPred.x);
+            if (predDist < 190 && bot.abilityCooldown <= 0) {
+                triggerSpecialAbility(bot);
+            } else if (predDist < 220 && bot.boostCooldown <= 0 && bot.water > 25) {
+                triggerBoost(bot);
+            }
+        } else if (thirsty && !nearestFood) {
+            // Head toward nearest lake
+            let bestLake = state.lakes[0], bestD = Infinity;
+            for (const l of state.lakes) {
+                const d = dist(bot.x, bot.y, l.x, l.y);
+                if (d < bestD) { bestD = d; bestLake = l; }
+            }
+            desiredAngle = Math.atan2(bestLake.y - bot.y, bestLake.x - bot.x);
+        } else if (nearestPrey && bot.water > 20) {
+            // Hunt prey
+            desiredAngle = Math.atan2(nearestPrey.y - bot.y, nearestPrey.x - bot.x);
+            if (preyDist < 190 && bot.abilityCooldown <= 0) {
+                triggerSpecialAbility(bot);
+            } else if (preyDist < 160 && bot.boostCooldown <= 0 && bot.water > 35) {
+                triggerBoost(bot);
+            }
+        } else if (nearestFood) {
+            desiredAngle = Math.atan2(nearestFood.y - bot.y, nearestFood.x - bot.x);
+        } else {
+            if (bot.aiDecisionTimer <= 0) {
+                bot.aiDecisionTimer = randRange(1.2, 3.0);
+                bot.aiWanderAngle += randRange(-1.4, 1.4);
+            }
+            // Keep away from world borders
+            if (bot.x < 250) desiredAngle = 0;
+            else if (bot.x > WORLD_SIZE - 250) desiredAngle = Math.PI;
+            else if (bot.y < 250) desiredAngle = Math.PI / 2;
+            else if (bot.y > WORLD_SIZE - 250) desiredAngle = -Math.PI / 2;
+            bot.aiWanderAngle = desiredAngle;
+        }
+
+        // Smooth angle turn
+        let diff = desiredAngle - bot.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        bot.angle += diff * Math.min(1, dt * 6.5);
+
+        return 1.0; // full throttle
+    }
+
+    // ============================================================================
+    // 10. MAIN SIMULATION UPDATE LOOP
+    // ============================================================================
+    function update(dt) {
+        // Spawn berries from berry bushes periodically
+        for (const bush of state.berryBushes) {
+            bush.spawnTimer -= dt;
+            if (bush.spawnTimer <= 0) {
+                bush.spawnTimer = randRange(3.2, 6.0);
+                if (state.foods.length < 440) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const d = bush.radius + randRange(8, 22);
+                    spawnFood('berry', bush.x + Math.cos(ang) * d, bush.y + Math.sin(ang) * d, Math.cos(ang) * 35, Math.sin(ang) * 35);
+                }
+            }
+        }
+
+        // Maintain ambient food density
+        if (state.foods.length < 360 && Math.random() < 0.45) {
+            spawnRandomFood();
+        }
+
+        // Update foods (gentle velocity damping & eating checks)
+        for (let i = state.foods.length - 1; i >= 0; i--) {
+            const f = state.foods[i];
+            f.pulse += dt * 4;
+            if (Math.abs(f.vx) > 0.5 || Math.abs(f.vy) > 0.5) {
+                f.x += f.vx * dt;
+                f.y += f.vy * dt;
+                f.vx *= 0.9;
+                f.vy *= 0.9;
+            }
+
+            // Check if any animal eats this food
+            let eaten = false;
+            for (const a of state.animals) {
+                if (a.hiding || a.digging || a.diving) continue;
+                if (a.tier < f.minTier || a.tier > f.maxTier) continue;
+                if (dist(a.x, a.y, f.x, f.y) < a.radius + f.radius) {
+                    if (f.type === 'mushroomBush' && f.hp > 1) {
+                        if (a.hurtTimer <= 0) {
+                            f.hp--;
+                            a.vx -= Math.cos(a.angle) * 140;
+                            a.vy -= Math.sin(a.angle) * 140;
+                            a.hurtTimer = 0.25;
+                            spawnEffect('ring', f.x, f.y, f.radius, '#ef5350', 0.25);
+                        }
+                        break;
+                    }
+
+                    addXP(a, f.xp, f.x, f.y);
+                    a.water = Math.min(a.maxWater, a.water + f.water);
+                    a.hp = Math.min(a.maxHp, a.hp + 2);
+                    if (a.isPlayer) {
+                        if (f.type === 'waterDrop') sfx.playWater();
+                        else sfx.playEat(false);
+                    }
+                    state.foods.splice(i, 1);
+                    eaten = true;
+                    break;
+                }
+            }
+            if (eaten) continue;
+        }
+
+        // Update projectiles (Water drops & Fireballs)
+        for (let i = state.projectiles.length - 1; i >= 0; i--) {
+            const p = state.projectiles[i];
+            p.life -= dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+
+            if (p.life <= 0 || p.x < 0 || p.x > WORLD_SIZE || p.y < 0 || p.y > WORLD_SIZE) {
+                state.projectiles.splice(i, 1);
+                continue;
+            }
+
+            if (p.type === 'water') {
+                // Watering mushroom bushes or berry bushes grants XP!
+                let hitBush = false;
+                for (const bush of state.berryBushes) {
+                    if (dist(p.x, p.y, bush.x, bush.y) < bush.radius + p.radius) {
+                        const owner = state.animals.find(a => a.id === p.ownerId);
+                        if (owner) addXP(owner, 8, bush.x, bush.y);
+                        const ang = Math.random() * Math.PI * 2;
+                        spawnFood('berry', bush.x + Math.cos(ang) * (bush.radius + 12), bush.y + Math.sin(ang) * (bush.radius + 12));
+                        spawnEffect('ring', p.x, p.y, 20, '#4fc3f7', 0.25);
+                        hitBush = true;
+                        break;
+                    }
+                }
+                if (!hitBush) {
+                    for (const f of state.foods) {
+                        if ((f.type === 'mushroom' || f.type === 'mushroomBush') && dist(p.x, p.y, f.x, f.y) < f.radius + p.radius) {
+                            const owner = state.animals.find(a => a.id === p.ownerId);
+                            if (owner) addXP(owner, 14, f.x, f.y);
+                            spawnEffect('ring', p.x, p.y, 24, '#4fc3f7', 0.25);
+                            hitBush = true;
+                            break;
+                        }
+                    }
+                }
+                if (hitBush) {
+                    state.projectiles.splice(i, 1);
+                    continue;
+                }
+            } else if (p.type === 'fireball') {
+                // Fireball hits animals
+                let hit = false;
+                for (const target of state.animals) {
+                    if (target.id === p.ownerId || target.hiding || target.digging || target.diving) continue;
+                    if (dist(p.x, p.y, target.x, target.y) < target.radius + p.radius) {
+                        const owner = state.animals.find(a => a.id === p.ownerId);
+                        target.hp -= 24;
+                        target.hurtTimer = 0.35;
+                        target.vx += (p.vx / 560) * 260;
+                        target.vy += (p.vy / 560) * 260;
+                        spawnEffect('shockwave', p.x, p.y, 44, '#ff5722', 0.3);
+                        if (target.hp <= 0) handleAnimalDeath(target, owner);
+                        hit = true;
+                        break;
+                    }
+                }
+                if (hit) {
+                    state.projectiles.splice(i, 1);
+                    continue;
+                }
+            }
+        }
+
+        // Update all animals (Player & AI)
+        for (const a of state.animals) {
+            const def = ANIMAL_TIERS[a.tierIndex];
+            a.boostCooldown = Math.max(0, a.boostCooldown - dt);
+            a.abilityCooldown = Math.max(0, a.abilityCooldown - dt);
+            a.stunTimer = Math.max(0, a.stunTimer - dt);
+            a.hurtTimer = Math.max(0, a.hurtTimer - dt);
+
+            if (a.abilityActiveTimer > 0) {
+                a.abilityActiveTimer -= dt;
+                if (a.abilityActiveTimer <= 0) {
+                    a.digging = false;
+                    a.diving = false;
+                }
+            }
+
+            // Environment checks
+            a.inWater = state.lakes.some(l => dist(a.x, a.y, l.x, l.y) < l.radius);
+            a.inMud = !a.inWater && state.mudPatches.some(m => dist(a.x, a.y, m.x, m.y) < m.radius);
+
+            // Hiding holes & Fox berry bush hiding
+            let canHide = false;
+            if (Math.hypot(a.vx, a.vy) < 95 && !a.digging) {
+                for (const hole of state.hidingHoles) {
+                    const allowed = hole.isLarge ? (a.tier >= 8 && a.tier <= 14) : (a.tier >= 1 && a.tier <= 7);
+                    if (allowed && dist(a.x, a.y, hole.x, hole.y) < hole.radius * 0.75) {
+                        canHide = true;
+                        break;
+                    }
+                }
+                if (!canHide && def.hideBushes) {
+                    for (const bush of state.berryBushes) {
+                        if (dist(a.x, a.y, bush.x, bush.y) < bush.radius * 0.75) {
+                            canHide = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            a.hiding = canHide;
+
+            // Water regeneration in lakes or gradual depletion on land
+            if (a.inWater) {
+                a.water = Math.min(a.maxWater, a.water + dt * 22);
+            } else {
+                const drainRate = a.tier >= 14 ? 0.85 : 1.15;
+                a.water = Math.max(0, a.water - dt * drainRate);
+                if (a.water <= 0) {
+                    a.hp -= dt * 7;
+                    if (a.hp <= 0) {
+                        handleAnimalDeath(a, null);
+                        continue;
+                    }
+                }
+            }
+
+            // Passive health regeneration when well-hydrated
+            if (a.water > 30 && a.hp < a.maxHp && a.hurtTimer <= 0) {
+                a.hp = Math.min(a.maxHp, a.hp + dt * 4.5);
+            }
+
+            // Steering & Throttle
+            let throttle = 1.0;
+            if (a.isPlayer) {
+                const worldMouseX = (state.mouseX - width / 2) / state.camera.zoom + state.camera.x;
+                const worldMouseY = (state.mouseY - height / 2) / state.camera.zoom + state.camera.y;
+                const dx = worldMouseX - a.x;
+                const dy = worldMouseY - a.y;
+                const cursorDist = Math.hypot(dx, dy);
+
+                if (cursorDist > 6) {
+                    const targetAng = Math.atan2(dy, dx);
+                    let diff = targetAng - a.angle;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    a.angle += diff * Math.min(1, dt * 9.5);
+                }
+                throttle = Math.min(1.0, cursorDist / 75);
+
+                if ((state.mouseDown || state.keys['Space']) && a.boostCooldown <= 0) {
+                    triggerBoost(a);
+                }
+            } else {
+                throttle = updateBotAI(a, dt);
+            }
+
+            // Calculate terrain speed multiplier
+            let speedMult = 1.0;
+            if (a.inWater) speedMult = def.waterSpeed;
+            else if (a.inMud) speedMult = def.mudSpeed;
+            if (a.digging) speedMult *= 0.85;
+            if (a.stunTimer > 0) speedMult *= 0.25;
+
+            const targetVx = Math.cos(a.angle) * def.speed * speedMult * throttle;
+            const targetVy = Math.sin(a.angle) * def.speed * speedMult * throttle;
+
+            a.vx += (targetVx - a.vx) * Math.min(1, dt * 6.5);
+            a.vy += (targetVy - a.vy) * Math.min(1, dt * 6.5);
+
+            a.x += a.vx * dt;
+            a.y += a.vy * dt;
+
+            // Hill & Rock collision (unless Bear climbing hills or Dragon/Black Dragon flying)
+            a.onHill = false;
+            for (const hill of state.hills) {
+                const d = dist(a.x, a.y, hill.x, hill.y);
+                const minD = a.radius + hill.radius;
+                if (d < minD) {
+                    const canPass = hill.isRock ? def.flyHills : (def.climbHills || def.flyHills);
+                    if (canPass) {
+                        a.onHill = true;
+                    } else if (d > 0) {
+                        const nx = (a.x - hill.x) / d;
+                        const ny = (a.y - hill.y) / d;
+                        a.x = hill.x + nx * minD;
+                        a.y = hill.y + ny * minD;
+                    }
+                }
+            }
+
+            // World boundaries
+            a.x = Math.max(a.radius, Math.min(WORLD_SIZE - a.radius, a.x));
+            a.y = Math.max(a.radius, Math.min(WORLD_SIZE - a.radius, a.y));
+        }
+
+        // Resolve animal-to-animal combat & tail-biting
+        resolveAnimalInteractions();
+
+        // Update visual effects & floating texts
+        for (let i = state.effects.length - 1; i >= 0; i--) {
+            state.effects[i].timer -= dt;
+            if (state.effects[i].timer <= 0) state.effects.splice(i, 1);
+        }
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+            const ft = state.floatingTexts[i];
+            ft.y += ft.vy * dt;
+            ft.alpha -= dt * 0.95;
+            if (ft.alpha <= 0) state.floatingTexts.splice(i, 1);
+        }
+
+        // Smooth camera tracking on player
+        if (state.player) {
+            state.camera.x += (state.player.x - state.camera.x) * Math.min(1, dt * 10);
+            state.camera.y += (state.player.y - state.camera.y) * Math.min(1, dt * 10);
+            const targetZoom = Math.max(0.62, 1.05 - state.player.tierIndex * 0.025);
+            state.camera.zoom += (targetZoom - state.camera.zoom) * Math.min(1, dt * 3);
+            updateHUD();
+        }
+    }
+
+    // ============================================================================
+    // 11. CUSTOM TOP-DOWN VECTOR ANIMAL RENDERER (15 Unique Animals!)
+    // ============================================================================
+    function drawAnimalSprite(c, tierIndex, radius, color, earColor, angle = 0) {
+        const def = ANIMAL_TIERS[tierIndex];
+        c.save();
+        c.rotate(angle);
+
+        // Tail (drawn behind body)
+        c.fillStyle = earColor;
+        c.strokeStyle = "rgba(0,0,0,0.35)";
+        c.lineWidth = 2;
+        c.beginPath();
+        if (def.name === "Mouse" || def.name === "Fox" || def.name === "Cheetah" || def.name === "Lion") {
+            // Long tail
+            c.moveTo(-radius * 0.85, -radius * 0.14);
+            c.quadraticCurveTo(-radius * 1.45, -radius * 0.35, -radius * 1.55, 0);
+            c.quadraticCurveTo(-radius * 1.45, radius * 0.35, -radius * 0.85, radius * 0.14);
+        } else if (def.name === "Crocodile" || def.name === "Dragon" || def.name === "Black Dragon") {
+            // Reptile / Dragon spiked tail
+            c.moveTo(-radius * 0.8, -radius * 0.32);
+            c.lineTo(-radius * 1.65, 0);
+            c.lineTo(-radius * 0.8, radius * 0.32);
+        } else {
+            // Cute stubby tail (Rabbit, Pig, Bear, Deer, Hippo, Rhino)
+            c.arc(-radius * 0.95, 0, radius * 0.22, 0, Math.PI * 2);
+        }
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        // Dragon / Black Dragon Wings
+        if (def.name === "Dragon" || def.name === "Black Dragon") {
+            c.fillStyle = def.name === "Black Dragon" ? "#b71c1c" : "#00897b";
+            [-1, 1].forEach(side => {
+                c.beginPath();
+                c.moveTo(0, side * radius * 0.5);
+                c.quadraticCurveTo(-radius * 0.4, side * radius * 1.65, -radius * 1.15, side * radius * 1.35);
+                c.quadraticCurveTo(-radius * 0.7, side * radius * 0.75, -radius * 0.55, side * radius * 0.5);
+                c.closePath();
+                c.fill();
+                c.stroke();
+            });
+        }
+
+        // Main Circular Body
+        c.fillStyle = color;
+        c.beginPath();
+        c.arc(0, 0, radius, 0, Math.PI * 2);
+        c.fill();
+
+        // Zebra Stripes
+        if (def.name === "Zebra") {
+            c.fillStyle = "#263238";
+            [-0.45, 0, 0.42].forEach(offset => {
+                c.beginPath();
+                c.ellipse(radius * offset, 0, radius * 0.11, radius * 0.78, 0, 0, Math.PI * 2);
+                c.fill();
+            });
+        }
+
+        // Cheetah Spots
+        if (def.name === "Cheetah") {
+            c.fillStyle = "#3e2723";
+            const spots = [[-0.3, -0.4], [-0.4, 0.35], [0.05, -0.5], [0.1, 0.45], [-0.55, 0]];
+            spots.forEach(([sx, sy]) => {
+                c.beginPath();
+                c.arc(radius * sx, radius * sy, radius * 0.1, 0, Math.PI * 2);
+                c.fill();
+            });
+        }
+
+        // Lion Mane
+        if (def.name === "Lion") {
+            c.fillStyle = "#bf360c";
+            c.beginPath();
+            c.arc(radius * 0.15, 0, radius * 0.96, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = color;
+            c.beginPath();
+            c.arc(radius * 0.25, 0, radius * 0.76, 0, Math.PI * 2);
+            c.fill();
+        }
+
+        // Ears / Horns / Antlers
+        if (def.name === "Rabbit") {
+            // Long bunny ears
+            [-1, 1].forEach(side => {
+                c.fillStyle = color;
+                c.beginPath();
+                c.ellipse(-radius * 0.15, side * radius * 0.48, radius * 0.52, radius * 0.22, side * 0.35, 0, Math.PI * 2);
+                c.fill();
+                c.stroke();
+                c.fillStyle = earColor;
+                c.beginPath();
+                c.ellipse(-radius * 0.15, side * radius * 0.48, radius * 0.36, radius * 0.11, side * 0.35, 0, Math.PI * 2);
+                c.fill();
+            });
+        } else if (def.name === "Deer") {
+            // Antlers
+            c.strokeStyle = "#4e342e";
+            c.lineWidth = Math.max(3, radius * 0.1);
+            [-1, 1].forEach(side => {
+                c.beginPath();
+                c.moveTo(radius * 0.1, side * radius * 0.45);
+                c.lineTo(-radius * 0.25, side * radius * 1.15);
+                c.moveTo(-radius * 0.08, side * radius * 0.8);
+                c.lineTo(radius * 0.18, side * radius * 1.05);
+                c.stroke();
+            });
+        } else if (def.name === "Rhino") {
+            // Front Horn!
+            c.fillStyle = "#eceff1";
+            c.strokeStyle = "#455a64";
+            c.beginPath();
+            c.moveTo(radius * 0.85, -radius * 0.22);
+            c.lineTo(radius * 1.52, 0);
+            c.lineTo(radius * 0.85, radius * 0.22);
+            c.closePath();
+            c.fill();
+            c.stroke();
+        } else if (def.name === "Dragon" || def.name === "Black Dragon") {
+            // Swept-back horns
+            c.fillStyle = def.name === "Black Dragon" ? "#ff3d00" : "#ffd54f";
+            [-1, 1].forEach(side => {
+                c.beginPath();
+                c.moveTo(radius * 0.2, side * radius * 0.4);
+                c.lineTo(-radius * 0.65, side * radius * 0.85);
+                c.lineTo(-radius * 0.1, side * radius * 0.25);
+                c.closePath();
+                c.fill();
+            });
+        } else if (def.name !== "Crocodile") {
+            // Standard round/triangular ears (Mouse, Pig, Mole, Fox, Zebra, Cheetah, Bear, Hippo)
+            [-1, 1].forEach(side => {
+                c.fillStyle = earColor;
+                c.beginPath();
+                c.arc(radius * 0.18, side * radius * 0.72, radius * 0.3, 0, Math.PI * 2);
+                c.fill();
+                c.stroke();
+            });
+        }
+
+        // Snout / Nose
+        if (def.name === "Pig") {
+            c.fillStyle = "#f06292";
+            c.beginPath();
+            c.ellipse(radius * 0.85, 0, radius * 0.26, radius * 0.36, 0, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = "#880e4f";
+            c.beginPath();
+            c.arc(radius * 0.88, -radius * 0.12, radius * 0.06, 0, Math.PI * 2);
+            c.arc(radius * 0.88, radius * 0.12, radius * 0.06, 0, Math.PI * 2);
+            c.fill();
+        } else if (def.name === "Crocodile") {
+            c.fillStyle = "#2e7d32";
+            c.beginPath();
+            c.ellipse(radius * 0.9, 0, radius * 0.55, radius * 0.38, 0, 0, Math.PI * 2);
+            c.fill();
+        } else {
+            c.fillStyle = def.name === "Mole" ? "#ff8a80" : "#212121";
+            c.beginPath();
+            c.arc(radius * 0.92, 0, radius * 0.17, 0, Math.PI * 2);
+            c.fill();
+        }
+
+        // Iconic Mope.io Big Expressive Eyes
+        const eyeX = radius * 0.52;
+        const eyeY = radius * 0.42;
+        const eyeR = radius * 0.23;
+
+        [-1, 1].forEach(side => {
+            // White sclera
+            c.fillStyle = def.name === "Black Dragon" ? "#ff5252" : "#ffffff";
+            c.beginPath();
+            c.arc(eyeX, side * eyeY, eyeR, 0, Math.PI * 2);
+            c.fill();
+
+            // Black pupil looking forward
+            c.fillStyle = "#111111";
+            c.beginPath();
+            c.arc(eyeX + eyeR * 0.32, side * eyeY, eyeR * 0.56, 0, Math.PI * 2);
+            c.fill();
+
+            // Cute white shine dot
+            c.fillStyle = "#ffffff";
+            c.beginPath();
+            c.arc(eyeX + eyeR * 0.45, side * eyeY - eyeR * 0.2, eyeR * 0.22, 0, Math.PI * 2);
+            c.fill();
+        });
+
+        c.restore();
+    }
+
+    // ============================================================================
+    // 12. WORLD & HUD RENDERING
+    // ============================================================================
+    function render() {
+        ctx.clearRect(0, 0, width, height);
+
+        ctx.save();
+        ctx.translate(width / 2, height / 2);
+        ctx.scale(state.camera.zoom, state.camera.zoom);
+        ctx.translate(-state.camera.x, -state.camera.y);
+
+        // 1. Grass Biome Background
+        ctx.fillStyle = "#3da35d";
+        ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+
+        // Classic Mope.io Subtle Grid Lines
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.065)";
+        ctx.lineWidth = 2;
+        const viewW = width / state.camera.zoom;
+        const viewH = height / state.camera.zoom;
+        const startX = Math.max(0, Math.floor((state.camera.x - viewW / 2) / GRID_STEP) * GRID_STEP);
+        const endX = Math.min(WORLD_SIZE, state.camera.x + viewW / 2 + GRID_STEP);
+        const startY = Math.max(0, Math.floor((state.camera.y - viewH / 2) / GRID_STEP) * GRID_STEP);
+        const endY = Math.min(WORLD_SIZE, state.camera.y + viewH / 2 + GRID_STEP);
+
+        ctx.beginPath();
+        for (let x = startX; x <= endX; x += GRID_STEP) {
+            ctx.moveTo(x, startY);
+            ctx.lineTo(x, endY);
+        }
+        for (let y = startY; y <= endY; y += GRID_STEP) {
+            ctx.moveTo(startX, y);
+            ctx.lineTo(endX, y);
+        }
+        ctx.stroke();
+
+        // World Border
+        ctx.strokeStyle = "#1b5e20";
+        ctx.lineWidth = 18;
+        ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+
+        // 2. Mud Patches
+        for (const mud of state.mudPatches) {
+            ctx.fillStyle = "#795548";
+            ctx.beginPath();
+            ctx.arc(mud.x, mud.y, mud.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#5d4037";
+            ctx.lineWidth = 8;
+            ctx.stroke();
+        }
+
+        // 3. Water Lakes / Ponds
+        for (const lake of state.lakes) {
+            // Sandy shore rim
+            ctx.fillStyle = "#4db6ac";
+            ctx.beginPath();
+            ctx.arc(lake.x, lake.y, lake.radius + 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Deep blue water
+            ctx.fillStyle = "#039be5";
+            ctx.beginPath();
+            ctx.arc(lake.x, lake.y, lake.radius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 4. Hiding Holes
+        for (const hole of state.hidingHoles) {
+            ctx.fillStyle = "#3e2723";
+            ctx.beginPath();
+            ctx.arc(hole.x, hole.y, hole.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = hole.isLarge ? "#d84315" : "#6d4c41";
+            ctx.lineWidth = 5;
+            ctx.stroke();
+        }
+
+        // 5. Foods (Berries, Water Drops, Plankton, Carrots, Mushrooms, Lilypads, Bushes, Meat)
+        const pTier = state.player ? state.player.tier : 1;
+        for (const f of state.foods) {
+            if (Math.abs(f.x - state.camera.x) > viewW * 0.65 || Math.abs(f.y - state.camera.y) > viewH * 0.65) continue;
+            const edible = pTier >= f.minTier && pTier <= f.maxTier;
+            const r = f.radius + Math.sin(f.pulse) * 0.7;
+
+            ctx.save();
+            ctx.translate(f.x, f.y);
+
+            if (f.type === 'carrot') {
+                // Carrot shape
+                ctx.fillStyle = f.color;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, r * 1.25, r * 0.65, 0.4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = edible ? "#76ff03" : f.outline;
+                ctx.lineWidth = edible ? 3 : 2;
+                ctx.stroke();
+                // Green leaves
+                ctx.fillStyle = "#43a047";
+                ctx.beginPath();
+                ctx.arc(-r * 1.1, -r * 0.4, 5, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (f.type === 'mushroom' || f.type === 'mushroomBush') {
+                // Mushroom cap
+                ctx.fillStyle = f.color;
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = edible ? "#76ff03" : f.outline;
+                ctx.lineWidth = edible ? 4 : 3;
+                ctx.stroke();
+                // White spots on red mushroom bush
+                if (f.type === 'mushroomBush') {
+                    ctx.fillStyle = "#ffffff";
+                    [[-10, -8], [10, -6], [0, 11], [-8, 6], [9, 8]].forEach(([sx, sy]) => {
+                        ctx.beginPath();
+                        ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                }
+            } else {
+                // Circular food (Berry, Water Drop, Plankton, Lilypad, Meat)
+                ctx.fillStyle = f.color;
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = edible ? "#76ff03" : f.outline;
+                ctx.lineWidth = edible ? 3 : 2;
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // 6. Ground Animals (Sorted by tier so larger animals overlap smaller ones)
+        const sortedAnimals = [...state.animals].sort((a, b) => a.tier - b.tier);
+        for (const a of sortedAnimals) {
+            if (a.onHill || ANIMAL_TIERS[a.tierIndex].flyHills) continue;
+            drawAnimalEntity(a);
+        }
+
+        // 7. Hills, Rocks & Berry Bushes (rendered above ground animals so Foxes hide underneath!)
+        for (const hill of state.hills) {
+            ctx.fillStyle = hill.isRock ? "#757575" : "#2e7d32";
+            ctx.beginPath();
+            ctx.arc(hill.x, hill.y, hill.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = hill.isRock ? "#424242" : "#1b5e20";
+            ctx.lineWidth = 7;
+            ctx.stroke();
+        }
+
+        for (const bush of state.berryBushes) {
+            ctx.fillStyle = "#2e7d32";
+            ctx.beginPath();
+            ctx.arc(bush.x, bush.y, bush.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#1b5e20";
+            ctx.lineWidth = 5;
+            ctx.stroke();
+            // Decorative berries on bush
+            ctx.fillStyle = "#e53935";
+            [[-18, -15], [20, -12], [-12, 22], [16, 18], [0, -26]].forEach(([bx, by]) => {
+                ctx.beginPath();
+                ctx.arc(bush.x + bx, bush.y + by, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        // 8. High-altitude Animals (Bears climbing hills, Dragons & Black Dragons flying over all obstacles!)
+        for (const a of sortedAnimals) {
+            if (a.onHill || ANIMAL_TIERS[a.tierIndex].flyHills) {
+                drawAnimalEntity(a);
+            }
+        }
+
+        // 9. Projectiles (Water drops & Fireballs)
+        for (const p of state.projectiles) {
+            ctx.save();
+            if (p.type === 'water') {
+                ctx.fillStyle = "#29b6f6";
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                // Fireball glow
+                ctx.fillStyle = "#ff5722";
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#ffeb3b";
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius * 0.55, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        // 10. Visual Effects (Roars, Slashes, Rings)
+        for (const ef of state.effects) {
+            const progress = 1 - ef.timer / ef.duration;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, 1 - progress);
+            ctx.strokeStyle = ef.color;
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(ef.x, ef.y, ef.radius * (0.4 + progress * 0.75), 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // 11. Floating XP / Tail-Bite Texts
+        for (const ft of state.floatingTexts) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, ft.alpha);
+            ctx.font = "700 16px 'Fredoka', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillStyle = ft.color;
+            ctx.strokeStyle = "rgba(0,0,0,0.8)";
+            ctx.lineWidth = 3;
+            ctx.strokeText(ft.text, ft.x, ft.y);
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+        }
+
+        ctx.restore();
+
+        // 12. Minimap (Bottom-Right Corner)
+        if (state.running) {
+            drawMinimap();
+        }
+    }
+
+    function drawAnimalEntity(a) {
+        const def = ANIMAL_TIERS[a.tierIndex];
+        const pTier = state.player ? state.player.tier : 1;
+
+        // If digging (Mole) or diving in water, render semi-transparent mound/ripples
+        if (a.digging || a.diving) {
+            ctx.save();
+            ctx.globalAlpha = a.isPlayer ? 0.45 : 0.22;
+            ctx.fillStyle = a.digging ? "#5d4037" : "#81d4fa";
+            ctx.beginPath();
+            ctx.arc(a.x, a.y, a.radius * 0.85, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            if (!a.isPlayer) return;
+        }
+
+        if (a.hiding && !a.isPlayer) return;
+
+        ctx.save();
+        if (a.hiding && a.isPlayer) ctx.globalAlpha = 0.5;
+
+        // Color-Coded Outline Ring (Iconic Mope.io Gameplay Cue!)
+        let outlineColor = "rgba(0,0,0,0.35)";
+        let outlineWidth = 3;
+        if (!a.isPlayer && state.player) {
+            if (a.tier < pTier) {
+                outlineColor = "#76ff03"; // Bright Green = Edible Prey!
+                outlineWidth = 4.5;
+            } else if (a.tier > pTier) {
+                outlineColor = "#ff1744"; // Red = Dangerous Predator!
+                outlineWidth = 4.5;
+            }
+        }
+
+        // Draw Predator's Green Tail-Bite Target Indicator!
+        if (!a.isPlayer && state.player && a.tier > pTier) {
+            const tailX = a.x - Math.cos(a.angle) * (a.radius * 0.95);
+            const tailY = a.y - Math.sin(a.angle) * (a.radius * 0.95);
+            ctx.fillStyle = "#69f0ae";
+            ctx.beginPath();
+            ctx.arc(tailX, tailY, 9, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Outer outline circle
+        ctx.strokeStyle = a.hurtTimer > 0 ? "#ff5252" : outlineColor;
+        ctx.lineWidth = outlineWidth;
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.radius + 1, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Draw custom animal body & details
+        ctx.translate(a.x, a.y);
+        drawAnimalSprite(ctx, a.tierIndex, a.radius, def.color, def.earColor, a.angle);
+        ctx.restore();
+
+        // Nickname & Status Bars above/below animal
+        ctx.save();
+        ctx.font = "600 13px 'Fredoka', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = a.isPlayer ? "#fff59d" : "#ffffff";
+        ctx.strokeStyle = "rgba(0,0,0,0.75)";
+        ctx.lineWidth = 3;
+        const nameY = a.y - a.radius - 10;
+        ctx.strokeText(a.name, a.x, nameY);
+        ctx.fillText(a.name, a.x, nameY);
+
+        // Health bar (shown when damaged)
+        if (a.hp < a.maxHp) {
+            const bw = a.radius * 1.6;
+            const bh = 6;
+            const bx = a.x - bw / 2;
+            const by = a.y + a.radius + 8;
+            ctx.fillStyle = "rgba(0,0,0,0.6)";
+            ctx.fillRect(bx, by, bw, bh);
+            ctx.fillStyle = "#66bb6a";
+            ctx.fillRect(bx, by, bw * Math.max(0, a.hp / a.maxHp), bh);
+        }
+
+        // Water bar (always shown for player below animal)
+        if (a.isPlayer) {
+            const bw = a.radius * 1.7;
+            const bh = 6;
+            const bx = a.x - bw / 2;
+            const by = a.y + a.radius + (a.hp < a.maxHp ? 17 : 8);
+            ctx.fillStyle = "rgba(0,0,0,0.6)";
+            ctx.fillRect(bx, by, bw, bh);
+            ctx.fillStyle = "#29b6f6";
+            ctx.fillRect(bx, by, bw * Math.max(0, a.water / a.maxWater), bh);
+        }
+        ctx.restore();
+    }
+
+    function drawMinimap() {
+        const size = width < 600 ? 115 : 150;
+        const pad = 14;
+        const mx = width - size - pad;
+        const my = height - size - pad;
+        const scale = size / WORLD_SIZE;
+
+        ctx.save();
+        ctx.fillStyle = "rgba(18, 48, 22, 0.72)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(mx, my, size, size, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        // Lakes on minimap
+        ctx.fillStyle = "#039be5";
+        for (const l of state.lakes) {
+            ctx.beginPath();
+            ctx.arc(mx + l.x * scale, my + l.y * scale, Math.max(3, l.radius * scale), 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Hills on minimap
+        ctx.fillStyle = "#1b5e20";
+        for (const h of state.hills) {
+            ctx.beginPath();
+            ctx.arc(mx + h.x * scale, my + h.y * scale, Math.max(1.5, h.radius * scale), 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Other players/bots dots
+        for (const a of state.animals) {
+            if (a.isPlayer) continue;
+            ctx.fillStyle = a.tier > state.player.tier ? "#ff5252" : "#a5d6a7";
+            ctx.beginPath();
+            ctx.arc(mx + a.x * scale, my + a.y * scale, 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Player white dot
+        if (state.player) {
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(mx + state.player.x * scale, my + state.player.y * scale, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    // ============================================================================
+    // 13. HUD, EVOLUTION MODAL & LEADERBOARD UPDATES
+    // ============================================================================
+    function showUpgradeModal(nextIdx) {
+        const nextDef = ANIMAL_TIERS[nextIdx];
+        const modal = document.getElementById('upgradeModal');
+        document.getElementById('upgradeName').textContent = `${nextDef.name} (Tier ${nextDef.tier})`;
+        document.getElementById('upgradeDesc').textContent = nextDef.desc;
+
+        // Draw preview sprite in modal
+        const pCanvas = document.getElementById('upgradePreviewCanvas');
+        const pCtx = pCanvas.getContext('2d');
+        pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+        pCtx.save();
+        pCtx.translate(40, 40);
+        drawAnimalSprite(pCtx, nextIdx, 22, nextDef.color, nextDef.earColor, -0.35);
+        pCtx.restore();
+
+        modal.style.display = 'flex';
+    }
+
+    function confirmPlayerUpgrade() {
+        const p = state.player;
+        if (!p || p.pendingUpgrade === null) return;
+        applyTierStats(p, p.pendingUpgrade);
+        sfx.playEvolve();
+        document.getElementById('upgradeModal').style.display = 'none';
+        spawnEffect('shockwave', p.x, p.y, p.radius * 2.2, '#ffeb3b', 0.55);
+        spawnFloatingText(`EVOLVED TO ${ANIMAL_TIERS[p.tierIndex].name.toUpperCase()}!`, p.x, p.y - p.radius - 20, '#ffeb3b');
+
+        // Check if player already has enough XP for another consecutive evolution
+        const nextIdx = p.tierIndex + 1;
+        if (nextIdx < ANIMAL_TIERS.length && p.xp >= ANIMAL_TIERS[nextIdx].xpReq) {
+            p.pendingUpgrade = nextIdx;
+            showUpgradeModal(nextIdx);
+        }
+    }
+
+    function updateHUD() {
+        const p = state.player;
+        if (!p) return;
+        const def = ANIMAL_TIERS[p.tierIndex];
+        const nextDef = ANIMAL_TIERS[p.tierIndex + 1];
+
+        document.getElementById('hudAnimalBadge').textContent = `Tier ${def.tier}: ${def.name}`;
+        document.getElementById('hudBiomeBadge').textContent = p.inWater ? "💧 Lake" : (p.inMud ? "🟤 Mud" : "🌿 Land");
+
+        const cdText = p.abilityCooldown > 0 ? `Cooldown (${p.abilityCooldown.toFixed(1)}s)` : `READY!`;
+        document.getElementById('abilityHint').textContent =
+            `[W / Right-Click] ${def.abilityName}: ${cdText} • [Space / Click] Boost • [S] Spit Water`;
+
+        // XP Progress Bar
+        if (nextDef) {
+            const span = nextDef.xpReq - def.xpReq;
+            const prog = Math.min(100, Math.max(0, ((p.xp - def.xpReq) / span) * 100));
+            document.getElementById('xpBarFill').style.width = `${prog}%`;
+            document.getElementById('xpBarText').textContent =
+                `${Math.floor(p.xp).toLocaleString()} / ${nextDef.xpReq.toLocaleString()} XP (Next: ${nextDef.name})`;
+        } else {
+            document.getElementById('xpBarFill').style.width = `100%`;
+            document.getElementById('xpBarText').textContent =
+                `${Math.floor(p.xp).toLocaleString()} XP — APEX BLACK DRAGON!`;
+        }
+
+        // Update Leaderboard every ~0.5s
+        state.lbTimer -= 0.016;
+        if (state.lbTimer <= 0) {
+            state.lbTimer = 0.5;
+            const top = [...state.animals].sort((a, b) => b.xp - a.xp).slice(0, 8);
+            const listEl = document.getElementById('leaderboardList');
+            listEl.innerHTML = top.map((item, idx) => {
+                const xpStr = item.xp >= 1000 ? `${(item.xp / 1000).toFixed(1)}k` : Math.floor(item.xp);
+                return `<div class="lb-row ${item.isPlayer ? 'is-player' : ''}">
+                    <span class="lb-name">${idx + 1}. ${item.name}</span>
+                    <span>${xpStr}</span>
+                </div>`;
+            }).join('');
+        }
+    }
+
+    // ============================================================================
+    // 14. INPUT LISTENERS & GAME STARTUP
+    // ============================================================================
+    window.addEventListener('mousemove', e => {
+        state.mouseX = e.clientX;
+        state.mouseY = e.clientY;
+    });
+
+    window.addEventListener('mousedown', e => {
+        if (!state.running || !state.player) return;
+        if (e.button === 0) {
+            state.mouseDown = true;
+            triggerBoost(state.player);
+        } else if (e.button === 2) {
+            triggerSpecialAbility(state.player);
+        }
+    });
+
+    window.addEventListener('mouseup', e => {
+        if (e.button === 0) state.mouseDown = false;
+    });
+
+    window.addEventListener('contextmenu', e => e.preventDefault());
+
+    window.addEventListener('keydown', e => {
+        state.keys[e.code] = true;
+        if (!state.running || !state.player) return;
+
+        if (e.code === 'KeyW' || e.code === 'ArrowUp') {
+            triggerSpecialAbility(state.player);
+        } else if (e.code === 'KeyS' || e.code === 'ArrowDown') {
+            triggerSpitWater(state.player);
+        } else if (e.code === 'Space') {
+            triggerBoost(state.player);
+        } else if (e.code === 'Digit1' && state.player.pendingUpgrade !== null) {
+            confirmPlayerUpgrade();
+        }
+    });
+
+    window.addEventListener('keyup', e => {
+        state.keys[e.code] = false;
+    });
+
+    // Touch controls for mobile/tablet
+    canvas.addEventListener('touchmove', e => {
+        if (e.touches.length > 0) {
+            state.mouseX = e.touches[0].clientX;
+            state.mouseY = e.touches[0].clientY;
+        }
+    }, { passive: true });
+
+    document.getElementById('btnTouchBoost').addEventListener('click', () => {
+        if (state.player) triggerBoost(state.player);
+    });
+    document.getElementById('btnTouchAbility').addEventListener('click', () => {
+        if (state.player) triggerSpecialAbility(state.player);
+    });
+    document.getElementById('btnTouchSpit').addEventListener('click', () => {
+        if (state.player) triggerSpitWater(state.player);
+    });
+
+    document.getElementById('upgradeCardBtn').addEventListener('click', confirmPlayerUpgrade);
+
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        sfx.enabled = !sfx.enabled;
+        document.getElementById('soundToggleBtn').textContent = sfx.enabled ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+    });
+
+    function startGame() {
+        sfx.init();
+        const nick = document.getElementById('nicknameInput').value.trim() || "mope.io player";
+
+        if (state.animals.length === 0) {
+            initWorld();
+            // Spawn 26 AI bots across varied tiers for a rich living ecosystem
+            for (let i = 0; i < 26; i++) {
+                const botName = BOT_NAMES[i % BOT_NAMES.length];
+                const botTier = Math.min(13, Math.floor(Math.pow(Math.random(), 1.6) * 14));
+                state.animals.push(createAnimal(botName, false, botTier));
+            }
+        } else {
+            // Remove any previous player instance
+            state.animals = state.animals.filter(a => !a.isPlayer);
+        }
+
+        state.player = createAnimal(nick, true, 0);
+        state.animals.push(state.player);
+        state.camera.x = state.player.x;
+        state.camera.y = state.player.y;
+        state.running = true;
+
+        document.getElementById('startMenu').style.display = 'none';
+        document.getElementById('deathMessage').style.display = 'none';
+        document.getElementById('hudLayer').style.display = 'block';
+    }
+
+    document.getElementById('playBtn').addEventListener('click', startGame);
+    document.getElementById('nicknameInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') startGame();
+    });
+
+    // Main Animation Loop
+    function gameLoop(timestamp) {
+        const dt = Math.min(0.05, (timestamp - state.lastTime) / 1000 || 0.016);
+        state.lastTime = timestamp;
+
+        if (state.running) {
+            update(dt);
+        } else if (state.animals.length > 0) {
+            // Live background ecosystem preview while on menu
+            update(dt);
+            state.camera.x = WORLD_SIZE / 2 + Math.cos(timestamp * 0.00015) * 900;
+            state.camera.y = WORLD_SIZE / 2 + Math.sin(timestamp * 0.00015) * 900;
+        }
+
+        render();
+        requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = () => {
+        initWorld();
+        for (let i = 0; i < 24; i++) {
+            const botName = BOT_NAMES[i % BOT_NAMES.length];
+            const botTier = Math.min(13, Math.floor(Math.pow(Math.random(), 1.6) * 14));
+            state.animals.push(createAnimal(botName, false, botTier));
+        }
+        requestAnimationFrame(gameLoop);
+    };
+    </script>
+</body>
+</html>
